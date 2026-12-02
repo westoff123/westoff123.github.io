@@ -2,105 +2,78 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%230a0f1c' width='16' height='16'/%3E%3Cpath fill='%2322d3ee' d='M2 13l5-5 2 2-5 5z'/%3E%3Cpath fill='%23a3e635' d='M8 2l6 6-2 2-6-6z'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Easton's Games (The Tutorial Left Early)</title>
-<style>
-  :root{--bg:#0a0f1c;--card:#121a2c;--line:#24324f;--txt:#eef3ff;--muted:#93a3c6;--a:#22d3ee;--b:#a3e635;--hot:#f97316}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:radial-gradient(1100px 600px at 50% -200px,#1d2f55,var(--bg));color:var(--txt);min-height:100vh}
-  .ticker{background:var(--hot);color:#111;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;padding:8px 0}
-  .ticker span{display:inline-block;padding-left:100%;animation:scroll 28s linear infinite}
-  @keyframes scroll{to{transform:translateX(-100%)}}
-  header{text-align:center;padding:48px 20px 10px}
-  .badge{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--b);border:1px solid var(--b);padding:5px 10px;border-radius:999px;transform:rotate(-2deg)}
-  h1{margin:16px 0 0;font-size:clamp(40px,8vw,72px);letter-spacing:-1.5px;line-height:1;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-  header p{color:var(--muted);margin:14px auto 0;font-size:18px;max-width:560px}
-  header p s{color:#64748b}
-  .vs{max-width:720px;margin:34px auto 6px;padding:0 20px}
-  .vs table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:15px}
-  .vs th,.vs td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line)}
-  .vs tr:last-child td{border-bottom:0}
-  .vs th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-  .vs td:nth-child(2){color:var(--b);font-weight:700}
-  .vs td:nth-child(3){color:#94a3b8}
-  h3{text-align:center;margin:44px 0 0;font-size:24px}
-  main{max-width:980px;margin:0 auto;padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
-  .card{position:relative;display:block;padding:22px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .15s,border-color .15s,box-shadow .15s}
-  .card:hover{transform:translateY(-4px) rotate(-.5deg);border-color:var(--a);box-shadow:0 12px 30px -10px rgba(34,211,238,.45)}
-  .icon{font-size:42px;line-height:1}
-  .card h2{margin:14px 0 6px;font-size:21px}
-  .card p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
-  .card .burn{margin-top:10px;font-size:13px;color:var(--hot);font-style:italic}
-  .tag{position:absolute;top:16px;right:16px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:4px 8px;border-radius:999px;background:#1f2b45;color:var(--muted)}
-  .tag.live{background:linear-gradient(90deg,var(--a),var(--b));color:#0a0f1c;transform:rotate(2deg);box-shadow:0 0 0 1px rgba(163,230,53,.45),0 8px 18px -8px rgba(34,211,238,.95)}
-  .reviews{max-width:980px;margin:20px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-  .review{background:transparent;border:1px dashed var(--line);border-radius:14px;padding:16px;font-size:14px;color:var(--muted)}
-  .review b{display:block;color:#fbbf24;margin-bottom:6px;letter-spacing:2px}
-  .stories{max-width:980px;margin:20px auto 0;padding:0 20px;display:grid;gap:12px}
-  .story{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
-  .story:hover{transform:translateX(6px);border-color:var(--hot)}
-  .rank{font-weight:900;font-size:22px;color:var(--hot);min-width:36px}
-  .sicon{font-size:30px}
-  .stxt b{display:block;font-size:17px;line-height:1.3}
-  .stxt small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
-  footer{text-align:center;color:var(--muted);font-size:13px;padding:44px 20px}
-  footer a{color:var(--a)}
-  .way{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(10,15,28,.82);position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
-  .way a.front{color:var(--muted);text-decoration:none;font-size:13px;font-weight:600}
-  .way a.front:hover{color:var(--a)}
-  .pills{display:flex;gap:6px;flex-wrap:wrap}
-  .pills a{text-decoration:none;font-size:13px;font-weight:700;color:var(--muted);border:1px solid var(--line);padding:6px 11px;border-radius:999px}
-  .pills a:hover{border-color:var(--a);color:var(--txt)}
-  .pills a[aria-current="page"]{color:#0a0f1c;background:linear-gradient(90deg,var(--a),var(--b));border-color:transparent}
-  .way a:focus-visible{outline:2px solid var(--a);outline-offset:2px}
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-<nav class="way" aria-label="Site">
-  <a class="front" href="./">← What are you here for?</a>
-  <div class="pills">
-    <a href="games.html" aria-current="page">Pleasure / games</a>
-    <a href="christmas.html">Christmas list</a>
-  </div>
+<nav aria-label="Site">
+  <a href="./">Home</a>
+  <a href="games.html" aria-current="page">Games</a>
+  <a href="games.html#stories">Stories</a>
+  <a href="christmas.html">Christmas list</a>
+  <a href="gladiator/feedback.html">Feedback</a>
 </nav>
-<div class="ticker"><span>🚨 BREAKING: Local developer ships one game and immediately opens a news desk about it 🚨 &nbsp; Scientists confirm these games are 100% more Easton than the tab you meant to close &nbsp; 🕯️ &nbsp; Independent playtester calls the pause button emotionally supportive &nbsp; 🚨 &nbsp; Experts agree: it is not a competition, unless the lion is keeping score</span></div>
-
-<header>
-  <span class="badge">Officially unsupervised*</span>
+<main>
+  <p class="kicker">Officially unsupervised*</p>
   <h1>Easton's Games</h1>
   <p>Browser games made by someone with <s>a lot of free time</s> actual talent. The tutorial clocked out. The lion did not.</p>
-</header>
+  <p>BREAKING: Local developer ships one game and immediately opens a news desk about it. Scientists confirm these games are 100% more Easton than the tab you meant to close. Independent playtester calls the pause button emotionally supportive. Experts agree: it is not a competition, unless the lion is keeping score.</p>
 
-<section class="vs">
   <table>
-    <tr><th>The facts</th><th>Easton's Games</th><th>A Normal Game</th></tr>
-    <tr><td>Vibes</td><td>Immaculate</td><td>Present, technically</td></tr>
-    <tr><td>Built by</td><td>A legend</td><td>A patch note and a deadline</td></tr>
-    <tr><td>Tutorials</td><td>Optional. The sand is not.</td><td>Fourteen popups, then a quiz</td></tr>
-    <tr><td>Games you can click today</td><td>1 (game #1 is live)</td><td>However many fit in a thumbnail</td></tr>
-    <tr><td>Chance of a rage quit</td><td>Character-building</td><td>Have you met a boss?</td></tr>
+    <thead>
+      <tr><th>The facts</th><th>Easton's Games</th><th>A Normal Game</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Vibes</td><td>Immaculate</td><td>Present, technically</td></tr>
+      <tr><td>Built by</td><td>A legend</td><td>A patch note and a deadline</td></tr>
+      <tr><td>Tutorials</td><td>Optional. The sand is not.</td><td>Fourteen popups, then a quiz</td></tr>
+      <tr><td>Games you can click today</td><td>1 (game #1 is live)</td><td>However many fit in a thumbnail</td></tr>
+      <tr><td>Chance of a rage quit</td><td>Character-building</td><td>Have you met a boss?</td></tr>
+    </tbody>
   </table>
-</section>
 
-<h3>🎮 The Lineup</h3>
-<main>
-  <a class="card" href="gladiator/"><span class="tag live">Play now</span><div class="icon">⚔️</div><h2>Gladiator Secret</h2><p>Pixel-art top-down gladiator rogue-lite. Pit fights open into a Roman arena career. Works on a computer and a phone.</p><div class="burn">Brandon asked for a respawn. Rome said no.</div></a>
-  <a class="card"><span class="tag">Coming soon</span><div class="icon">🧩</div><h2>Game Two</h2><p>Top secret. The sticky note says "soon" and has hired a lawyer.</p><div class="burn">Playtesting opens when the game exists. Bold timeline.</div></a>
-  <a class="card"><span class="tag">Coming soon</span><div class="icon">👾</div><h2>Game Three</h2><p>Something enormous. The icon is already asking for a raise.</p><div class="burn">Will contain zero unskippable lore dumps. You're welcome.</div></a>
+  <h2 id="lineup">The Lineup</h2>
+  <section>
+    <h3><a href="gladiator/">Gladiator Secret</a></h3>
+    <p>Play now. Pixel-art top-down gladiator rogue-lite. Pit fights open into a Roman arena career. Works on a computer and a phone.</p>
+    <p>Brandon asked for a respawn. Rome said no.</p>
+  </section>
+  <section>
+    <h3>Game Two</h3>
+    <p>Coming soon. Top secret. The sticky note says "soon" and has hired a lawyer.</p>
+    <p>Playtesting opens when the game exists. Bold timeline.</p>
+  </section>
+  <section>
+    <h3>Game Three</h3>
+    <p>Coming soon. Something enormous. The icon is already asking for a raise.</p>
+    <p>Will contain zero unskippable lore dumps. You're welcome.</p>
+  </section>
+
+  <h2 id="stories">Trending Top Stories</h2>
+  <ol>
+    <li><a href="stories/candle.html">Local Candle Reviews the Catalog, Melts Before the Credits</a><span class="detail">It held through the title screen. The second fight was a heat advisory.</span></li>
+    <li><a href="stories/tokens.html">Developer One-Shots the Idea Budget on a Single Sword Swing</a><span class="detail">Game Two was left a note that says "eat whatever is in the fridge."</span></li>
+    <li><a href="stories/overwhelmed.html">Day-One Player Opens the Settings, Is Declared Missing by the Pause Menu</a><span class="detail">"The buttons had a good thing going," says a former fan of the title screen.</span></li>
+    <li><a href="stories/no-content.html">Champion Clears Rome, Now Stares at the Title Screen Waiting for a New Crime</a><span class="detail">Every trophy except the one that needs the credits to grow a second page.</span></li>
+    <li><a href="stories/expansion.html">Big Update Review Is In: "It Added a Button and Took My Weekend"</a><span class="detail">Critics everywhere agree, and by critics we mean the patch notes.</span></li>
+  </ol>
+
+  <h2>What People Are Saying</h2>
+  <blockquote>
+    <p>★★★★★</p>
+    <p>"I came for one fight and left with a Roman mortgage." (Totally real person)</p>
+  </blockquote>
+  <blockquote>
+    <p>★★★★★</p>
+    <p>"Gladiator Secret launched and it's already my favorite." (My mom, probably)</p>
+  </blockquote>
+  <blockquote>
+    <p>★☆☆☆☆</p>
+    <p>"This is unfair and I want a rematch." (Brandon)</p>
+  </blockquote>
 </main>
-
-
-<h3>🔥 Trending Top Stories</h3>
-<section class="stories"><a class="story" href="stories/candle.html"><span class="rank">#1</span><span class="sicon">🕯️</span><span class="stxt"><b>Local Candle Reviews the Catalog, Melts Before the Credits</b><small>It held through the title screen. The second fight was a heat advisory.</small></span></a><a class="story" href="stories/tokens.html"><span class="rank">#2</span><span class="sicon">🪙</span><span class="stxt"><b>Developer One-Shots the Idea Budget on a Single Sword Swing</b><small>Game Two was left a note that says "eat whatever is in the fridge."</small></span></a><a class="story" href="stories/overwhelmed.html"><span class="rank">#3</span><span class="sicon">😵</span><span class="stxt"><b>Day-One Player Opens the Settings, Is Declared Missing by the Pause Menu</b><small>"The buttons had a good thing going," says a former fan of the title screen.</small></span></a><a class="story" href="stories/no-content.html"><span class="rank">#4</span><span class="sicon">🏆</span><span class="stxt"><b>Champion Clears Rome, Now Stares at the Title Screen Waiting for a New Crime</b><small>Every trophy except the one that needs the credits to grow a second page.</small></span></a><a class="story" href="stories/expansion.html"><span class="rank">#5</span><span class="sicon">📉</span><span class="stxt"><b>Big Update Review Is In: "It Added a Button and Took My Weekend"</b><small>Critics everywhere agree, and by critics we mean the patch notes.</small></span></a></section>
-
-<h3>⭐ What People Are Saying</h3>
-<section class="reviews">
-  <div class="review"><b>★★★★★</b>"I came for one fight and left with a Roman mortgage." (Totally real person)</div>
-  <div class="review"><b>★★★★★</b>"Gladiator Secret launched and it's already my favorite." (My mom, probably)</div>
-  <div class="review"><b>★☆☆☆☆</b>"This is unfair and I want a rematch." (Brandon)</div>
-</section>
-
 <footer>*Not verified by any scientific body. Doesn't need to be.<br>Made by Easton · 2026 · Still love you Brandon · <a href="https://brandon-games-2026.github.io">See the competition</a></footer>
 </body>
 </html>
