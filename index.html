@@ -2,49 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a0f1c">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>What are you here for? · Easton</title>
-<style>
-  :root{--bg:#0a0f1c;--card:#121a2c;--line:#24324f;--txt:#eef3ff;--muted:#93a3c6;--a:#22d3ee;--b:#a3e635;color-scheme:dark}
-  *{box-sizing:border-box}
-  [hidden]{display:none !important}
-  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:radial-gradient(1100px 600px at 50% -200px,#1d2f55,var(--bg));color:var(--txt);padding:max(28px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom))}
-  .gate{width:min(760px,100%)}
-  .kicker{margin:0;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--b)}
-  h1{margin:12px 0 0;font-size:clamp(40px,8vw,68px);letter-spacing:-1.6px;line-height:1.02;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .lede{margin:14px 0 0;color:var(--muted);font-size:18px;min-height:1.4em}
-  .choices{margin-top:28px;display:grid;gap:14px}
-  @media(min-width:720px){.choices{grid-template-columns:1fr 1fr}}
-  .choice{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:148px;width:100%;padding:22px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;font:inherit;text-align:left;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
-  .choice:hover,.choice:focus-visible{transform:translateY(-4px) rotate(-.4deg);border-color:var(--a);box-shadow:0 12px 30px -10px rgba(34,211,238,.45);outline:none}
-  .choice .emoji{font-size:34px;line-height:1}
-  .choice strong{display:block;font-size:clamp(18px,2.4vw,22px);letter-spacing:-.02em}
-  .choice small{display:block;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.4}
-  .choice .go{margin-top:auto;color:var(--a);font-weight:800}
-  .back{margin-top:16px;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px 0}
-  .back:hover,.back:focus-visible{color:var(--a);outline:none}
-  .note{margin:14px 0 0;color:#fdba74;font-size:14px}
-  footer{margin-top:28px;color:var(--muted);font-size:13px}
-  @media(prefers-reduced-motion:reduce){.choice{transition:none}}
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-<main class="gate">
+<main>
   <p class="kicker">Easton</p>
   <h1 id="prompt" tabindex="-1">What are you here for?</h1>
-  <p class="lede" id="lede">Pick one. You can switch later.</p>
-  <div id="options" class="choices"></div>
-  <p class="note" id="note" hidden></p>
-  <button type="button" class="back" id="back" hidden>← Previous question</button>
-  <noscript>
-    <div class="choices">
-      <a class="choice" href="games.html"><span class="emoji">🎮</span><span><strong>Pleasure / games</strong><small>Easton's Games. One live, two still plotting.</small></span></a>
-      <a class="choice" href="christmas.html"><span class="emoji">🎁</span><span><strong>Christmas list</strong><small>The wish list, and a place to request something.</small></span></a>
-    </div>
-  </noscript>
-  <footer>Easton · 2026</footer>
+  <p id="lede">Pick one. You can switch later.</p>
+  <ul id="options">
+    <li><a href="games.html">Pleasure / games</a><span class="detail">Easton's Games. One live, two still plotting.</span></li>
+    <li><a href="christmas.html">Christmas list</a><span class="detail">The wish list, and a place to request something.</span></li>
+  </ul>
+  <p id="note" class="error" hidden></p>
+  <button type="button" id="back" hidden>Previous question</button>
+  <h2>Or go directly</h2>
+  <ul>
+    <li><a href="games.html#stories">Stories</a><span class="detail">Five short ones from the news desk. All satire.</span></li>
+    <li><a href="gladiator/feedback.html">Playtest feedback</a><span class="detail">About 2–3 minutes. Honest answers help way more than polite ones.</span></li>
+    <li><a href="gladiator/">Play Gladiator Secret</a><span class="detail">Pixel-art top-down gladiator rogue-lite. Works on a computer and a phone.</span></li>
+  </ul>
 </main>
+<footer>Easton · 2026</footer>
 <script src="questions.js"></script>
 <script>
 (function () {
@@ -72,8 +53,8 @@
 
   function optionElement(option) {
     var href = safeHref(option.href);
+    var li = document.createElement("li");
     var el = href ? document.createElement("a") : document.createElement("button");
-    el.className = "choice";
     if (href) {
       el.href = href;
     } else {
@@ -90,29 +71,15 @@
         show(option.next, true);
       });
     }
-    if (option.emoji) {
-      var emoji = document.createElement("span");
-      emoji.className = "emoji";
-      emoji.setAttribute("aria-hidden", "true");
-      emoji.textContent = option.emoji;
-      el.appendChild(emoji);
-    }
-    var text = document.createElement("span");
-    var label = document.createElement("strong");
-    label.textContent = option.label || "Option";
-    text.appendChild(label);
+    el.textContent = option.label || "Option";
+    li.appendChild(el);
     if (option.detail) {
-      var detail = document.createElement("small");
+      var detail = document.createElement("span");
+      detail.className = "detail";
       detail.textContent = option.detail;
-      text.appendChild(detail);
+      li.appendChild(detail);
     }
-    el.appendChild(text);
-    var go = document.createElement("span");
-    go.className = "go";
-    go.setAttribute("aria-hidden", "true");
-    go.textContent = href ? "Open \u2192" : "Next \u2192";
-    el.appendChild(go);
-    return el;
+    return li;
   }
 
   function show(id, recordHistory) {
@@ -153,7 +120,7 @@
     }
   };
 
-  show(cfg.start, false);
+  if (cfg.start && questions[cfg.start]) show(cfg.start, false);
 })();
 </script>
 </body>

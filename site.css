@@ -1,0 +1,212 @@
+/* Shared text styles for every page except the Gladiator game. */
+:root { color-scheme: light; }
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 1.25rem 1rem 3rem;
+  font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #1c1c1c;
+  background: #fff;
+}
+
+a { color: #0b3d91; }
+a:visited { color: #0b3d91; }
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #0b3d91;
+  outline-offset: 2px;
+}
+
+nav {
+  margin: 0 0 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #ccc;
+  line-height: 1.4;
+}
+
+nav a {
+  display: inline-block;
+  margin: 0.2rem 0.9rem 0.2rem 0;
+  padding: 0.35rem 0;
+}
+
+nav a[aria-current="page"] {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+h1 { font-size: 1.8rem; line-height: 1.2; font-weight: 650; margin: 0.2rem 0 0.6rem; }
+h2 { font-size: 1.3rem; line-height: 1.25; font-weight: 650; margin: 1.8rem 0 0.4rem; }
+h3 { font-size: 1.08rem; line-height: 1.3; font-weight: 650; margin: 1.15rem 0 0.2rem; }
+
+p { margin: 0.55rem 0; }
+
+.kicker { margin: 0; color: #333; }
+.muted, .detail, .hint, .by, .dek, .fine, .played, .anchors, .sub { color: #333; }
+.detail { display: block; margin-top: 0.12rem; }
+
+li { margin: 0.55rem 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; margin-top: 1.4rem; }
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.7rem 0.4rem 0;
+  border-bottom: 1px solid #ddd;
+}
+th { font-weight: 650; }
+
+blockquote { margin: 0.9rem 0; }
+blockquote p { margin: 0.15rem 0; }
+
+footer {
+  margin-top: 2.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #ccc;
+  color: #333;
+  font-size: 0.95rem;
+}
+
+label { font-weight: 650; }
+.hint, .tag { font-weight: 450; font-size: 0.92rem; }
+
+input[type="text"],
+input[type="email"],
+input[type="url"],
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.45rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #888;
+  border-radius: 0;
+}
+
+textarea { min-height: 6.5rem; resize: vertical; }
+
+button {
+  font: inherit;
+  margin-top: 0.8rem;
+  padding: 0.5rem 0.85rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button:disabled { cursor: progress; }
+
+#options button,
+#back {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  color: #0b3d91;
+  text-decoration: underline;
+  text-align: left;
+}
+
+#back { margin-top: 0.35rem; }
+
+.error, .miss, .banner.error { color: #8a1c1c; }
+.banner.error { margin: 0.75rem 0; }
+
+dl.notes { margin: 0.4rem 0 0; }
+dl.notes div { margin: 0.75rem 0; }
+dl.notes dt { font-weight: 650; }
+dl.notes dd { margin: 0.1rem 0 0; }
+
+.gift { margin: 1rem 0 0; }
+.gift h3 { display: inline; font-size: 1.05rem; }
+.gift .emoji { margin-right: 0.3rem; }
+.gift p { margin: 0.2rem 0 0; }
+
+form { margin-top: 0.5rem; }
+form .field { margin: 0.9rem 0; }
+
+fieldset {
+  margin: 1.15rem 0 0;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid #ddd;
+  min-width: 0;
+}
+
+legend {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  font-weight: 650;
+  white-space: normal;
+}
+.ask { font-weight: 650; }
+.num { font-weight: 650; margin-right: 0.2rem; }
+.sub { font-weight: 450; }
+
+.choices label {
+  display: block;
+  margin: 0.1rem 0;
+  padding: 0.35rem 0;
+  font-weight: 450;
+}
+
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin-top: 0.45rem;
+}
+
+.scale label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 450;
+}
+
+input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0 0.4rem 0 0;
+  accent-color: #0b3d91;
+}
+
+.row-card, .subq { margin-top: 0.85rem; }
+.check.invalid { outline: 2px solid #8a1c1c; outline-offset: 3px; }
+.anchors span { display: block; }
+
+.hp, .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 520px) {
+  body { font-size: 1rem; padding: 1rem 0.85rem 2.5rem; }
+  h1 { font-size: 1.5rem; }
+  table, th, td { font-size: 0.88rem; }
+  th, td { padding-right: 0.4rem; }
+}
