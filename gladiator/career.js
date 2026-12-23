@@ -38,13 +38,13 @@
   };
 
   const WEAPONS = {
-    gladius: { id: "gladius", name: "Pit gladius", style: "gladius", dmg: 0, price: 0, len: 18, thick: 1, color: "#e4e7ee", edge: "#2a3038", shield: true, blurb: "Honest, short, and already nicked. Bash with the shield." },
-    arena: { id: "arena", name: "Arena gladius", style: "gladius", dmg: 3, price: 42, len: 20, thick: 1, color: "#d5dbe6", edge: "#e8c070", shield: true, blurb: "+3 damage. A smith finally looked at the edge." },
-    sica: { id: "sica", name: "Thracian sica", style: "dual", dmg: 4, price: 78, len: 16, thick: 2, color: "#e8c070", edge: "#7a1618", blurb: "+4 damage. Twin-blade rhythm. Flurry special." },
-    spatha: { id: "spatha", name: "Champion spatha", style: "gladius", dmg: 8, price: 130, len: 26, thick: 1, color: "#f6f1e6", edge: "#e8c070", shield: true, blurb: "+8 damage. Long enough to settle an argument early." },
-    spear: { id: "spear", name: "Net & trident", style: "spear", dmg: 5, price: 95, len: 28, thick: 1, color: "#9aa3b2", edge: "#e8c070", blurb: "+5 damage. Reach. Lunge special punches a lane." },
-    dual: { id: "dual", name: "Twin blades", style: "dual", dmg: 6, price: 110, len: 15, thick: 1, color: "#f6f1e6", edge: "#7a1618", blurb: "+6 damage. Faster swings. Flurry special." },
-    hammer: { id: "hammer", name: "Warhammer", style: "hammer", dmg: 10, price: 145, len: 22, thick: 3, color: "#c48848", edge: "#3a2414", blurb: "+10 damage. Slow cleaves. The stands feel every hit." },
+    gladius: { id: "gladius", name: "Pit gladius", style: "gladius", dmg: 0, price: 0, len: 18, thick: 1, color: "#d8dde8", edge: "#050308", shield: true, jagged: true, blurb: "Honest, short, already nicked. Bash with the spiked shield." },
+    arena: { id: "arena", name: "Arena gladius", style: "gladius", dmg: 3, price: 42, len: 20, thick: 1, color: "#2ef0e0", edge: "#050308", shield: true, jagged: true, blurb: "+3 damage. A smith finally looked at the edge." },
+    sica: { id: "sica", name: "Thracian sica", style: "dual", dmg: 4, price: 78, len: 16, thick: 2, color: "#ffe14a", edge: "#9a1028", jagged: true, blurb: "+4 damage. Twin-blade rhythm. Flurry special." },
+    spatha: { id: "spatha", name: "Champion spatha", style: "gladius", dmg: 8, price: 130, len: 26, thick: 1, color: "#f4efe6", edge: "#ff2d4a", shield: true, jagged: true, blurb: "+8 damage. Long enough to settle an argument early." },
+    spear: { id: "spear", name: "Net & trident", style: "spear", dmg: 5, price: 95, len: 28, thick: 1, color: "#9aa3b2", edge: "#ff3db8", barbed: true, blurb: "+5 damage. Reach. Lunge special punches a lane." },
+    dual: { id: "dual", name: "Twin blades", style: "dual", dmg: 6, price: 110, len: 15, thick: 1, color: "#f4efe6", edge: "#ff2d4a", jagged: true, blurb: "+6 damage. Faster swings. Flurry special." },
+    hammer: { id: "hammer", name: "Warhammer", style: "hammer", dmg: 10, price: 145, len: 22, thick: 3, color: "#c48848", edge: "#050308", brutal: true, blurb: "+10 damage. Slow cleaves. The stands feel every hit." },
   };
 
   const RELICS = {
@@ -65,9 +65,9 @@
 
   const LOOKS = {
     none: { id: "none", name: "Bare shoulders", price: 0, cape: null, helm: null, blurb: "Nothing between you and the weather." },
-    cloak: { id: "cloak", name: "Red cloak", price: 24, cape: "#7a1618", helm: null, blurb: "A cloak. The cheap seats can find you." },
-    laurel: { id: "laurel", name: "Gold laurel", price: 36, cape: null, helm: "#e8c070", blurb: "A laurel. It does not block a sword. It blocks anonymity." },
-    pelt: { id: "pelt", name: "Lion pelt", price: 58, cape: "#8a5a34", helm: null, blurb: "A pelt. Something already lost this fight." },
+    cloak: { id: "cloak", name: "Torn crimson scarf", price: 24, cape: "#ff2d4a", helm: null, blurb: "A shredded scarf. The cheap seats can find you." },
+    laurel: { id: "laurel", name: "Warning-tape crown", price: 36, cape: null, helm: "#ffe14a", blurb: "Tape and spikes. It does not block a sword. It blocks anonymity." },
+    pelt: { id: "pelt", name: "Rebel pelt", price: 58, cape: "#ff3db8", helm: null, blurb: "A pelt stitched with chalk sigils. Something already lost this fight." },
   };
 
   const TRAIN = {
@@ -520,15 +520,15 @@
   };
 
   const KINDS = {
-    retiarius: { sprite: "retiarius", hp: 84, speed: 42, r: 8, prefer: 50, think: 0.3, weapon: { len: 20, thick: 1, color: "#9aa3b2", edge: "#e8c070" } },
-    murmillo: { sprite: "murmillo", hp: 116, speed: 30, r: 10, prefer: 26, think: 0.34, weapon: { len: 16, thick: 2, color: "#d5dbe6", edge: "#2a3038" } },
-    veteran: { sprite: "veteran", hp: 150, speed: 36, r: 9, prefer: 30, think: 0.24, weapon: { len: 20, thick: 1, color: "#e4e7ee", edge: "#7a1618" } },
+    retiarius: { sprite: "retiarius", hp: 84, speed: 42, r: 8, prefer: 50, think: 0.3, weapon: { len: 20, thick: 1, color: "#9aa3b2", edge: "#ff3db8", barbed: true } },
+    murmillo: { sprite: "murmillo", hp: 116, speed: 30, r: 10, prefer: 26, think: 0.34, weapon: { len: 16, thick: 2, color: "#d5dbe6", edge: "#050308", jagged: true } },
+    veteran: { sprite: "veteran", hp: 150, speed: 36, r: 9, prefer: 30, think: 0.24, weapon: { len: 20, thick: 1, color: "#e4e7ee", edge: "#ff2d4a", jagged: true } },
     lion: { sprite: "lion", hp: 126, speed: 66, r: 10, prefer: 30, think: 0.16, weapon: null },
-    twin: { sprite: "twin", hp: 74, speed: 36, r: 8, prefer: 26, think: 0.26, weapon: { len: 16, thick: 1, color: "#c8d0dc", edge: "#1c2838" } },
-    varro: { sprite: "varro", hp: 210, speed: 40, r: 9, prefer: 32, think: 0.2, weapon: { len: 22, thick: 1, color: "#f6f1e6", edge: "#1c2838" } },
-    aelia: { sprite: "aelia", hp: 255, speed: 36, r: 10, prefer: 34, think: 0.18, weapon: { len: 26, thick: 1, color: "#e8c070", edge: "#fff6d8" } },
-    archer: { sprite: "archer", hp: 72, speed: 38, r: 8, prefer: 72, think: 0.28, weapon: { len: 18, thick: 1, color: "#c8a060", edge: "#3a2414" } },
-    rusher: { sprite: "rusher", hp: 68, speed: 78, r: 7, prefer: 22, think: 0.14, weapon: { len: 12, thick: 1, color: "#e4e7ee", edge: "#7a1618" } },
+    twin: { sprite: "twin", hp: 74, speed: 36, r: 8, prefer: 26, think: 0.26, weapon: { len: 16, thick: 1, color: "#c8d0dc", edge: "#ff2d4a", jagged: true } },
+    varro: { sprite: "varro", hp: 210, speed: 40, r: 9, prefer: 32, think: 0.2, weapon: { len: 22, thick: 1, color: "#f4efe6", edge: "#ff3db8", jagged: true } },
+    aelia: { sprite: "aelia", hp: 255, speed: 36, r: 10, prefer: 34, think: 0.18, weapon: { len: 26, thick: 1, color: "#ffe14a", edge: "#050308", jagged: true } },
+    archer: { sprite: "archer", hp: 72, speed: 38, r: 8, prefer: 72, think: 0.28, weapon: { len: 18, thick: 1, color: "#2ef0e0", edge: "#050308" } },
+    rusher: { sprite: "rusher", hp: 68, speed: 78, r: 7, prefer: 22, think: 0.14, weapon: { len: 12, thick: 1, color: "#f4efe6", edge: "#ff2d4a", jagged: true } },
   };
 
   const ARENAS = {
@@ -1064,14 +1064,17 @@
     if (hasRelic(run, "liontooth")) dmg += Math.min(4, run.frenzyStacks | 0);
     let def = a.def || 0;
     if (run.armor === "rags" && owned.scar) def = Math.max(def, 2);
-    const edge = (run.weapon === "gladius" && owned.blade) ? "#e8c070" : w.edge;
+    const edge = (run.weapon === "gladius" && owned.blade) ? "#ffe14a" : w.edge;
     return {
       dmg: dmg,
       def: def,
       speed: 74 + run.spd * 7,
       stamMax: 100 + (owned.breath ? 15 : 0) + run.sta * 12,
       hpMax: hpMax(run),
-      weaponLook: { len: w.len, thick: w.thick, color: w.color, edge: edge, shield: !!w.shield },
+      weaponLook: {
+        len: w.len, thick: w.thick, color: w.color, edge: edge, shield: !!w.shield,
+        jagged: !!w.jagged, barbed: !!w.barbed, brutal: !!w.brutal,
+      },
       look: { cape: look.cape, helm: look.helm },
       oil: run.oil || 0,
       style: style,
