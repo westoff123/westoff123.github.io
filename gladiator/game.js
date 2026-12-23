@@ -11,7 +11,8 @@
   const SCALE = 3;
   const RW = W * SCALE;
   const RH = H * SCALE;
-  const ARENA = { cx: 160, cy: 102, rx: 118, ry: 58 };
+  /* Pit floor only — keep feet on scarred stone inside the painted walls/gates */
+  const ARENA = { cx: 160, cy: 114, rx: 98, ry: 40 };
 
   const PLAYER = {
     hp: 100,
@@ -199,7 +200,7 @@
   buf.height = RH;
   const ctx = buf.getContext("2d", { alpha: false });
   const screenCtx = screen.getContext("2d");
-  if (window.GS_ASSETS) window.GS_ASSETS.loadAll();
+  let assetsReady = !(window.GS_ASSETS);
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -484,8 +485,38 @@
   }
 
   function floater(x, y, text, color) {
-    numbers.push({ x: x + (Math.random() * 6 - 3), y, text: String(text), color, life: 0.75, vy: -22 });
+    const str = String(text);
+    const big = /CRIT|PARRY|STAGGER|FRENZY|ROARS|THUMBS|SURGE|BREAK|COUNTER|RIPOSTE|WHIFF|SNARE/i.test(str);
+    numbers.push({
+      x: x + (Math.random() * 6 - 3),
+      y,
+      text: str,
+      color,
+      life: big ? 0.95 : 0.75,
+      vy: big ? -28 : -22,
+      big: !!big,
+    });
     if (numbers.length > 18) numbers.shift();
+  }
+
+  function pitPoint(ang, radFrac) {
+    const f = radFrac == null ? 0.55 : radFrac;
+    return {
+      x: ARENA.cx + Math.cos(ang) * ARENA.rx * f,
+      y: ARENA.cy + Math.sin(ang) * ARENA.ry * f,
+    };
+  }
+
+  function clampToPit(x, y, pad) {
+    const p = pad || 0;
+    const rx = Math.max(8, ARENA.rx - p);
+    const ry = Math.max(8, ARENA.ry - p);
+    const nx = (x - ARENA.cx) / rx;
+    const ny = (y - ARENA.cy) / ry;
+    const d2 = nx * nx + ny * ny;
+    if (d2 <= 1) return { x, y };
+    const d = Math.sqrt(d2) || 1;
+    return { x: ARENA.cx + (nx / d) * rx, y: ARENA.cy + (ny / d) * ry };
   }
 
   function splatter(x, y, color) {
@@ -635,9 +666,9 @@
     else if (roll < 0.7) kind = "stam";
     else if (roll < 0.85) kind = "buff";
     const ang = Math.random() * Math.PI * 2;
-    const rad = 28 + Math.random() * 40;
-    const tx = clamp(ARENA.cx + Math.cos(ang) * rad, 40, 280);
-    const ty = clamp(ARENA.cy + Math.sin(ang) * rad, 55, 145);
+    const land = pitPoint(ang, 0.25 + Math.random() * 0.55);
+    const tx = land.x;
+    const ty = land.y;
     /* Throw from a random upper-stand spectator */
     const thrower = crowd[(Math.random() * Math.min(40, crowd.length)) | 0] || { x: ARENA.cx, tier: 0 };
     const sx = thrower.x;
@@ -749,9 +780,9 @@
       : { hazards: [] };
     const list = (spec && spec.hazards) || [];
     const spots = [
-      { x: 88, y: 88 }, { x: 232, y: 88 }, { x: 160, y: 62 },
-      { x: 110, y: 120 }, { x: 210, y: 120 }, { x: 160, y: 130 },
-    ];
+      pitPoint(-2.4, 0.72), pitPoint(-0.7, 0.72), pitPoint(0.7, 0.72),
+      pitPoint(2.4, 0.72), pitPoint(Math.PI, 0.55), pitPoint(0, 0.55),
+    ].map((p) => clampToPit(p.x, p.y, 14));
     list.forEach((kind, i) => {
       const s = spots[i % spots.length];
       if (kind === "pillar") hazards.push({ kind: "pillar", x: s.x, y: s.y, r: 10, solid: true });
@@ -818,7 +849,7 @@
     const k = KINDS[kind];
     return {
       kind, sprite: k.sprite, weapon: k.weapon,
-      x: 160, y: 74, r: k.r,
+      x: 160, y: ARENA.cy - 18, r: k.r,
       hp: k.hp, hpMax: k.hp, speed: k.speed, prefer: k.prefer, thinkGap: k.think,
       facing: Math.PI / 2, alive: true, enraged: false,
       vx: 0, vy: 0, flash: 0, hitstun: 0,
@@ -1985,7 +2016,7 @@
     hubNear = null;
     mode = "hub";
     player.x = 160;
-    player.y = 118;
+    player.y = 128;
     player.action = "none";
     player.alive = true;
     player.vx = player.vy = 0;
@@ -2002,7 +2033,7 @@
     const kind = waveQueue.shift();
     enemy = spawnEnemy(kind);
     enemy.x = 160 + (Math.random() * 40 - 20);
-    enemy.y = 70;
+    enemy.y = ARENA.cy - 18;
     partner = null;
     showBanner("Wave", kind.toUpperCase(), "They keep coming.", 0.9);
     sfx("horn");
@@ -2019,7 +2050,7 @@
       enemy.x = 124;
       partner = spawnEnemy(card.kind === "twin" ? "twin" : "rusher");
       partner.x = 196;
-      partner.y = 70;
+      partner.y = ARENA.cy - 16;
     }
     const scale = 1 + (run.endlessWave | 0) * 0.08;
     [enemy, partner].forEach((e) => {
@@ -2330,12 +2361,26 @@
     const mag = Math.hypot(inp.mx, inp.my);
     if (mag > 0.12 && player.alive) {
       const sp = 68;
-      player.x = clamp(player.x + (inp.mx / mag) * sp * dt, 18, 302);
-      player.y = clamp(player.y + (inp.my / mag) * sp * dt, 52, 164);
+      player.x = clamp(player.x + (inp.mx / mag) * sp * dt, 22, 298);
+      /* Keep walk line on the wet cobblestone street */
+      player.y = clamp(player.y + (inp.my / mag) * sp * dt, 108, 152);
       player.facing = Math.atan2(inp.my, inp.mx);
       player.lastDir = player.facing;
     }
-    const st = window.GS_CAREER.stationAt(player.x, player.y, 0);
+    let st = window.GS_CAREER.stationAt(player.x, player.y, 10);
+    if (!st) {
+      /* Street proximity: upper shops by X, lower row by full box */
+      const stations = window.GS_CAREER.STATIONS;
+      let best = null;
+      let bestD = 56;
+      stations.forEach((s) => {
+        const cx = s.x + s.w / 2;
+        const cy = s.y > 90 ? s.y + s.h / 2 : 118;
+        const d = Math.hypot(player.x - cx, player.y - cy);
+        if (d < bestD) { bestD = d; best = s; }
+      });
+      st = best;
+    }
     const id = st ? st.id : null;
     if (id && id !== hubNear) {
       hubNear = id;
@@ -2550,24 +2595,26 @@
     checkLesson();
   }
 
-  function drawText(g, text, x, y, color, scale) {
-    const s = scale || 2;
-    let cx = Math.round(x);
-    const cy = Math.round(y);
-    g.fillStyle = color;
+  function drawText(g, text, x, y, color, scale, opt) {
     const str = String(text).toUpperCase();
-    const width = str.length * 4 * s;
-    cx -= Math.floor(width / 2);
-    for (let i = 0; i < str.length; i++) {
-      const glyph = GLYPH[str[i]];
-      if (!glyph) { cx += 4 * s; continue; }
-      for (let gy = 0; gy < glyph.length; gy++) {
-        for (let gx = 0; gx < glyph[gy].length; gx++) {
-          if (glyph[gy][gx] === "1") g.fillRect(cx + gx * s, cy + gy * s, s, s);
-        }
-      }
-      cx += 4 * s;
-    }
+    const o = opt || {};
+    /* Crisp callouts at 960×540 — vector text under the logical→physical scale */
+    const px = (scale == null ? 5 : (scale <= 1 ? 4.2 : scale >= 2 ? 6.5 : 5.5));
+    const size = o.size || px;
+    g.save();
+    g.font = "700 " + size + "px \"Share Tech Mono\", \"Courier New\", monospace";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.lineJoin = "round";
+    g.miterLimit = 2;
+    g.lineWidth = o.outline == null ? 1.15 : o.outline;
+    g.strokeStyle = "rgba(5,3,8,0.92)";
+    g.fillStyle = color;
+    const tx = Math.round(x * 10) / 10;
+    const ty = Math.round(y * 10) / 10;
+    g.strokeText(str, tx, ty);
+    g.fillText(str, tx, ty);
+    g.restore();
   }
 
   function drawWeapon(g, x, y, angle, len, thick, fill, edge, style) {
@@ -2626,10 +2673,20 @@
   }
 
   function drawShadow(g, x, y, r) {
-    g.fillStyle = "rgba(0,0,0,0.35)";
+    const rx = Math.max(6, r * 1.15);
+    const ry = Math.max(2.5, r * 0.42);
+    const cx = Math.round(x);
+    const cy = Math.round(y) + 1;
+    g.save();
+    const rad = g.createRadialGradient(cx, cy, 0.5, cx, cy, rx);
+    rad.addColorStop(0, "rgba(0,0,0,0.55)");
+    rad.addColorStop(0.55, "rgba(0,0,0,0.28)");
+    rad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = rad;
     g.beginPath();
-    g.ellipse(Math.round(x), Math.round(y), r, Math.max(3, r * 0.45), 0, 0, Math.PI * 2);
+    g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     g.fill();
+    g.restore();
   }
 
   function artSpriteKey(ent, isPlayer) {
@@ -3491,10 +3548,7 @@
     const bob = recentlyWalked
       ? Math.round(Math.sin(time * 16) * 1)
       : Math.round(Math.sin(time * 2.4) * 1);
-    g.fillStyle = "rgba(0,0,0,0.5)";
-    g.beginPath();
-    g.ellipse(Math.round(player.x), Math.round(player.y) + 1, 11, 3.5, 0, 0, Math.PI * 2);
-    g.fill();
+    drawShadow(g, player.x, player.y, 10);
     if (window.GS_ASSETS && window.GS_ASSETS.get("hero")) {
       window.GS_ASSETS.drawSprite(g, "hero", player.x, player.y + bob, {
         facingRight,
@@ -3556,22 +3610,39 @@
     }
 
     const stations = window.GS_CAREER.STATIONS;
+    /* Painted YARD plaque (SMITH/MARKET/HEAL already have signs in the art) */
+    (function drawYardSign() {
+      const sx = 28, sy = 58;
+      g.fillStyle = "#2a1c14";
+      g.fillRect(sx, sy, 36, 12);
+      g.fillStyle = "#5a4434";
+      g.fillRect(sx + 1, sy + 1, 34, 10);
+      g.fillStyle = "#050308";
+      g.fillRect(sx, sy, 36, 1);
+      g.fillRect(sx, sy + 11, 36, 1);
+      drawText(g, "YARD", sx + 18, sy + 6, hubSheet === "yard" ? "#ffe14a" : "#e8dcc8", 1, { size: 4.2, outline: 0.9 });
+    })();
     /* Proximity / selection highlight — signs are already in the art */
     stations.forEach((s) => {
       const here = hubSheet === s.id;
-      const near = player && Math.hypot(player.x - (s.x + s.w / 2), player.y - (s.y + s.h / 2)) < 42;
+      const cx = s.x + s.w / 2;
+      const cy = s.y > 90 ? s.y + s.h / 2 : 118;
+      const near = player && Math.hypot(player.x - cx, player.y - cy) < 48;
       if (!here && !near) return;
       g.save();
-      g.globalAlpha = here ? 0.55 : 0.28;
+      g.globalAlpha = here ? 0.5 : 0.22;
       g.strokeStyle = here ? "#ffe14a" : "#2ef0e0";
       g.lineWidth = here ? 2 : 1;
-      g.strokeRect(s.x + 1, s.y + 1, s.w - 2, s.h - 2);
+      const hx = s.x + 1;
+      const hy = s.y > 90 ? s.y + 1 : s.y + 1;
+      const hw = s.w - 2;
+      const hh = s.y > 90 ? s.h - 2 : Math.min(s.h - 2, 36);
+      g.strokeRect(hx, hy, hw, hh);
       g.restore();
-      /* Only label stations missing from the painted signs (lower row) or active Yard cue */
-      if (s.id === "home" || s.id === "court" || s.id === "gate" || (here && s.id === "yard")) {
-        const labelY = s.y > 90 ? s.y - 5 : s.y + s.h + 2;
+      if (s.id === "home" || s.id === "court" || s.id === "gate") {
+        const labelY = s.y - 5;
         hubPix(g, s.x + s.w / 2 - 14, labelY - 1, "rgba(5,3,8,0.65)", 28, 7);
-        drawText(g, s.label, s.x + s.w / 2, labelY, here ? "#ffe14a" : "#f4efe6", 1);
+        drawText(g, s.label, s.x + s.w / 2, labelY, here ? "#ffe14a" : "#f4efe6", 1, { size: 4 });
       }
     });
 
@@ -3586,78 +3657,69 @@
   function drawArenaCrowdOverlay(g) {
     const hypeN = hype / 100;
     const frenzy = frenzyT > 0;
-    const excited = crowdExcited();
-    const strobe = frenzy && ((Math.floor(time * 14) % 2) === 0);
-    /* Torch pulse along painted upper stands */
+    /* Soft torch glows over the painted upper stands — no chunky silhouette bars */
     g.save();
     g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 10; i++) {
-      const tx = 18 + i * 30;
-      const col = (i % 2) ? "rgba(46,240,224," : "rgba(255,61,184,";
-      const a = (0.12 + hypeN * 0.18 + (frenzy ? 0.12 : 0)) * (0.7 + 0.3 * Math.sin(time * 8 + i));
-      const rad = g.createRadialGradient(tx, 14, 1, tx, 14, 16);
-      rad.addColorStop(0, col + a.toFixed(2) + ")");
+    const torches = [
+      { x: 36, y: 18 }, { x: 72, y: 14 }, { x: 108, y: 16 }, { x: 148, y: 12 },
+      { x: 188, y: 12 }, { x: 228, y: 16 }, { x: 264, y: 14 }, { x: 296, y: 18 },
+    ];
+    torches.forEach((t, i) => {
+      const cyan = i % 2 === 0;
+      const a = (0.14 + hypeN * 0.22 + (frenzy ? 0.16 : 0)) * (0.65 + 0.35 * Math.sin(time * 7.5 + i * 0.9));
+      const r = 11 + hypeN * 6 + (frenzy ? 4 : 0);
+      const rad = g.createRadialGradient(t.x, t.y, 1, t.x, t.y, r);
+      rad.addColorStop(0, (cyan ? "rgba(46,240,224," : "rgba(255,61,184,") + a.toFixed(2) + ")");
       rad.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = rad;
       g.beginPath();
-      g.arc(tx, 14, 16, 0, Math.PI * 2);
+      g.arc(t.x, t.y, r, 0, Math.PI * 2);
       g.fill();
-    }
-    if (frenzy) {
-      g.fillStyle = "rgba(255,61,184," + (0.1 + 0.08 * Math.sin(time * 18)).toFixed(2) + ")";
-      g.fillRect(0, 0, W, 28);
+    });
+    /* Hype rim-light / vignette pulse along the upper stands */
+    if (hypeN > 0.15 || frenzy) {
+      const pulse = (0.04 + hypeN * 0.1) * (0.7 + 0.3 * Math.sin(time * (frenzy ? 14 : 5)));
+      const band = g.createLinearGradient(0, 0, 0, 36);
+      band.addColorStop(0, frenzy
+        ? ("rgba(255,61,184," + (pulse + 0.08).toFixed(2) + ")")
+        : ("rgba(46,240,224," + pulse.toFixed(2) + ")"));
+      band.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = band;
+      g.fillRect(0, 0, W, 36);
     }
     g.restore();
-    /* Cheering silhouettes / raised fists along the top gallery */
-    const rows = 3;
-    for (let row = 0; row < rows; row++) {
-      const count = 26 + row * 3;
-      for (let i = 0; i < count; i++) {
-        const x = 2 + (i / Math.max(1, count - 1)) * (W - 4) + (row % 2) * 1.5;
-        const ph = i * 0.55 + row * 1.3;
-        const leap = (excited || frenzy) && Math.sin(time * (4 + hypeN * 5) + ph) > 0.55 ? -2.5 : 0;
-        const bob = Math.sin(time * (2.4 + hypeN * 4) + ph) * (1.2 + hypeN * 1.5) + leap;
-        const y = 4 + row * 4 + bob;
-        const raise = Math.sin(time * (3.2 + hypeN * 4) + ph) > (excited ? -0.35 : 0.7);
-        g.fillStyle = strobe && i % 2 === 0
-          ? (i % 4 === 0 ? "#ff3db8" : "#2ef0e0")
-          : (i % 3 === 0 ? "#4a2030" : i % 3 === 1 ? "#243848" : "#2a1820");
-        g.globalAlpha = 0.72 + hypeN * 0.28;
-        g.fillRect(x | 0, y | 0, 3, 6 + row);
-        g.globalAlpha = 1;
-        g.fillStyle = "#0a0608";
-        g.fillRect((x + 0.5) | 0, (y - 2) | 0, 2, 2);
-        if (raise || frenzy) {
-          g.fillStyle = frenzy ? "#ffe14a" : (hypeN > 0.55 ? "#ff2d4a" : "#d8c8b0");
-          g.fillRect((x + 2) | 0, (y - 7) | 0, 2, 6);
-          if (frenzy || hypeN > 0.75) g.fillRect((x - 1) | 0, (y - 6) | 0, 2, 5);
-        }
-      }
-    }
   }
 
   function drawArenaBrazierFX(g) {
+    /* Six pit braziers matching the painted arena corners / rim */
     const spots = [
-      { x: 48, y: 128 }, { x: 272, y: 128 },
-      { x: 70, y: 70 }, { x: 250, y: 70 },
-      { x: 100, y: 148 }, { x: 220, y: 148 },
-      { x: 130, y: 58 }, { x: 190, y: 58 },
+      { x: 52, y: 78 }, { x: 268, y: 78 },
+      { x: 42, y: 128 }, { x: 278, y: 128 },
+      { x: 96, y: 148 }, { x: 224, y: 148 },
     ];
     g.save();
     g.globalCompositeOperation = "lighter";
     spots.forEach((s, i) => {
-      const flick = 0.7 + 0.3 * Math.sin(time * (10 + i * 0.7) + i);
-      const rad = g.createRadialGradient(s.x, s.y, 2, s.x, s.y, 22);
-      rad.addColorStop(0, "rgba(255,150,40," + (0.28 * flick).toFixed(2) + ")");
+      const flick = 0.7 + 0.3 * Math.sin(time * (9.5 + i * 0.8) + i);
+      const rad = g.createRadialGradient(s.x, s.y, 1, s.x, s.y, 20 + flick * 4);
+      rad.addColorStop(0, "rgba(255,170,50," + (0.32 * flick).toFixed(2) + ")");
+      rad.addColorStop(0.45, "rgba(255,90,20," + (0.12 * flick).toFixed(2) + ")");
       rad.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = rad;
       g.beginPath();
-      g.arc(s.x, s.y, 22, 0, Math.PI * 2);
+      g.arc(s.x, s.y, 24, 0, Math.PI * 2);
       g.fill();
-      if ((Math.floor(time * 14) + i) % 4 === 0) {
-        g.fillStyle = "#ffe14a";
-        g.fillRect((s.x + Math.sin(time * 5 + i) * 4) | 0, (s.y - 6 - ((time * 22 + i * 9) % 14)) | 0, 1, 2);
+      /* Rising sparks */
+      const sparkN = 2 + ((Math.floor(time * 10) + i) % 2);
+      for (let k = 0; k < sparkN; k++) {
+        const rise = ((time * 26 + i * 13 + k * 7) % 16);
+        const sx = s.x + Math.sin(time * 4 + i + k) * 3;
+        const sy = s.y - 4 - rise;
+        g.fillStyle = k % 2 ? "#ffe14a" : "#ff8a3a";
+        g.globalAlpha = Math.max(0, 1 - rise / 16) * 0.85;
+        g.fillRect(sx, sy, 1.2, 1.8);
       }
+      g.globalAlpha = 1;
     });
     g.restore();
   }
@@ -3761,73 +3823,71 @@
 
     /* Visible throw arcs from the stands */
     throwArcs.forEach((arc) => {
-      const t = 1 - arc.life / arc.max;
       g.save();
-      g.globalAlpha = Math.max(0, arc.life / arc.max) * 0.55;
+      g.globalAlpha = Math.max(0, arc.life / arc.max) * 0.75;
       g.strokeStyle = "#ffe14a";
-      g.lineWidth = 1;
-      g.setLineDash([2, 2]);
+      g.lineWidth = 1.4;
+      g.lineCap = "round";
       g.beginPath();
       g.moveTo(arc.x0, arc.y0);
       const mx = (arc.x0 + arc.x1) / 2;
-      const my = Math.min(arc.y0, arc.y1) - 22;
+      const my = Math.min(arc.y0, arc.y1) - 28;
       g.quadraticCurveTo(mx, my, arc.x1, arc.y1);
       g.stroke();
-      g.setLineDash([]);
+      g.fillStyle = "#ffe14a";
+      g.globalAlpha = Math.max(0, arc.life / arc.max) * 0.9;
+      g.beginPath();
+      g.arc(arc.x1, arc.y1, 2.2, 0, Math.PI * 2);
+      g.fill();
       g.restore();
     });
 
     gifts.forEach((gf) => {
-      const bob = gf.landed ? Math.sin(time * 6 + gf.bob) * 2 : 0;
-      /* Landing ring so you can dash to grab it */
-      if (gf.landed && gf.ring > 0) {
+      if (gf.landed) return; /* landed gifts Y-sort with fighters */
+      if (gf.tx != null) {
         g.save();
-        g.globalAlpha = Math.min(1, gf.ring) * 0.85;
-        g.strokeStyle = gf.kind === "heal" ? "#b8ff3a" : gf.kind === "buff" ? "#ff3db8" : "#ffe14a";
-        g.lineWidth = 2;
-        g.beginPath();
-        g.arc(gf.tx || gf.x, gf.ty || gf.y, 10 + (1 - gf.ring) * 8, 0, Math.PI * 2);
-        g.stroke();
-        g.restore();
-      } else if (!gf.landed && gf.tx != null) {
-        g.save();
-        g.globalAlpha = 0.35;
+        g.globalAlpha = 0.4;
         g.strokeStyle = "#ffe14a";
-        g.lineWidth = 1;
+        g.lineWidth = 1.2;
         g.beginPath();
         g.arc(gf.tx, gf.ty, 8, 0, Math.PI * 2);
         g.stroke();
         g.restore();
       }
       g.fillStyle = gf.kind === "heal" ? "#b8ff3a" : gf.kind === "stam" ? "#2ef0e0" : gf.kind === "buff" ? "#ff2d4a" : "#ffe14a";
-      g.fillRect(Math.round(gf.x - 3), Math.round(gf.y - 3 + bob), 6, 6);
-      g.fillStyle = "#f4efe6";
-      g.fillRect(Math.round(gf.x - 1), Math.round(gf.y - 5 + bob), 2, 2);
-      g.fillStyle = "#050308";
-      g.fillRect(Math.round(gf.x - 3), Math.round(gf.y - 3 + bob), 6, 1);
+      g.beginPath();
+      g.arc(gf.x, gf.y, 3, 0, Math.PI * 2);
+      g.fill();
     });
 
     swingArcs.forEach((arc) => {
       const life = Math.max(0, arc.life / arc.max);
       g.save();
-      g.globalAlpha = life * 0.7;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.globalAlpha = life * 0.82;
       g.strokeStyle = "#ff3db8";
-      g.lineWidth = 3;
+      g.lineWidth = 2.4;
       g.beginPath();
       g.arc(arc.x, arc.y - 8, arc.range * 0.72, arc.facing - arc.arc / 2, arc.facing + arc.arc / 2);
       g.stroke();
-      g.strokeStyle = "#2ef0e0";
-      g.lineWidth = 1;
+      g.strokeStyle = "rgba(46,240,224,0.9)";
+      g.lineWidth = 1.1;
       g.beginPath();
       g.arc(arc.x, arc.y - 8, arc.range * 0.62, arc.facing - arc.arc / 2 + 0.08, arc.facing + arc.arc / 2 - 0.08);
       g.stroke();
-      /* Jagged ink dashes along the slash */
+      /* Fine spark ticks along the slash */
       g.fillStyle = "#ffe14a";
-      for (let i = 0; i < 5; i++) {
-        const t = i / 4;
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6;
         const a = arc.facing - arc.arc / 2 + arc.arc * t;
         const r = arc.range * 0.7;
-        g.fillRect(Math.round(arc.x + Math.cos(a) * r) - 1, Math.round(arc.y - 8 + Math.sin(a) * r) - 1, 2, 2);
+        const px = arc.x + Math.cos(a) * r;
+        const py = arc.y - 8 + Math.sin(a) * r;
+        g.globalAlpha = life * (0.35 + 0.45 * Math.sin(t * Math.PI));
+        g.beginPath();
+        g.arc(px, py, 0.9, 0, Math.PI * 2);
+        g.fill();
       }
       g.restore();
     });
@@ -3857,6 +3917,31 @@
     corpses.forEach((c) => actors.push({ y: c.y, draw: () => drawActor(g, c, c.sprite, false) }));
     if (enemy) actors.push({ y: enemy.y, draw: () => drawActor(g, enemy, enemy.sprite, false) });
     if (partner) actors.push({ y: partner.y, draw: () => drawActor(g, partner, partner.sprite, false) });
+    gifts.forEach((gf) => {
+      if (!gf.landed) return;
+      actors.push({
+        y: gf.y,
+        draw: () => {
+          const bob = Math.sin(time * 6 + gf.bob) * 2;
+          if (gf.ring > 0) {
+            g.save();
+            g.globalAlpha = Math.min(1, gf.ring) * 0.85;
+            g.strokeStyle = gf.kind === "heal" ? "#b8ff3a" : gf.kind === "buff" ? "#ff3db8" : "#ffe14a";
+            g.lineWidth = 1.6;
+            g.beginPath();
+            g.arc(gf.tx || gf.x, gf.ty || gf.y, 10 + (1 - gf.ring) * 8, 0, Math.PI * 2);
+            g.stroke();
+            g.restore();
+          }
+          g.fillStyle = gf.kind === "heal" ? "#b8ff3a" : gf.kind === "stam" ? "#2ef0e0" : gf.kind === "buff" ? "#ff2d4a" : "#ffe14a";
+          g.beginPath();
+          g.arc(gf.x, gf.y + bob, 3.2, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = "#f4efe6";
+          g.fillRect(Math.round(gf.x - 1), Math.round(gf.y - 5 + bob), 2, 2);
+        },
+      });
+    });
     actors.sort((a, b) => a.y - b.y);
     actors.forEach((a) => a.draw());
 
@@ -3871,11 +3956,13 @@
 
     livingFoes().forEach((foe) => {
       const ph = currentPhase(foe);
-      const barW = (foe.kind === "boss" || foe.kind === "aelia" || foe.kind === "varro") ? 36 : 20;
+      const barW = (foe.kind === "boss" || foe.kind === "aelia" || foe.kind === "varro") ? 34 : 22;
+      const headH = (foe.kind === "boss" || foe.kind === "aelia" || foe.kind === "varro") ? 40
+        : (foe.kind === "brute" || foe.kind === "murmillo" || foe.kind === "veteran") ? 36 : 32;
       const bx = Math.round(foe.x - barW / 2);
-      const by = Math.round(foe.y + 3);
-      g.fillStyle = "#050308";
-      g.fillRect(bx - 1, by - 1, barW + 2, 5);
+      const by = Math.round(foe.y - headH);
+      g.fillStyle = "rgba(5,3,8,0.75)";
+      g.fillRect(bx - 2, by - 2, barW + 4, 6);
       g.fillStyle = "#2a1018";
       g.fillRect(bx, by, barW, 3);
       g.fillStyle = (foe.kind === "boss" || foe.kind === "aelia") ? "#ffe14a" : "#ff2d4a";
@@ -3903,8 +3990,9 @@
     });
 
     numbers.forEach((n) => {
-      g.globalAlpha = Math.max(0, n.life / 0.75);
-      drawText(g, n.text, n.x, n.y, n.color, n.text.length > 3 ? 1 : 2);
+      const life = n.big ? 0.95 : 0.75;
+      g.globalAlpha = Math.max(0, n.life / life);
+      drawText(g, n.text, n.x, n.y, n.color, n.big ? 2 : 1, { size: n.big ? 6.8 : 5 });
       g.globalAlpha = 1;
     });
 
@@ -4233,11 +4321,22 @@
     syncHud();
   }
 
-  buildFloor();
-  bind();
-  setMuted(muted);
-  bootTitle();
-  layout();
-  last = performance.now();
-  requestAnimationFrame(frame);
+  function startGameLoop() {
+    assetsReady = true;
+    document.documentElement.classList.remove("gs-booting");
+    buildFloor();
+    bind();
+    setMuted(muted);
+    bootTitle();
+    layout();
+    last = performance.now();
+    requestAnimationFrame(frame);
+  }
+
+  document.documentElement.classList.add("gs-booting");
+  if (window.GS_ASSETS && window.GS_ASSETS.loadAll) {
+    window.GS_ASSETS.loadAll().then(startGameLoop).catch(startGameLoop);
+  } else {
+    startGameLoop();
+  }
 })();

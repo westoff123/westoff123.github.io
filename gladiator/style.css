@@ -140,16 +140,29 @@ body.touch canvas { cursor: default; }
 #app[data-mode="free"] #prompt,
 #app[data-mode="paused"] #prompt { display: none; }
 
-.bars { display: flex; flex-direction: column; gap: 5px; }
-
-.bar {
-  position: relative;
-  height: 13px;
-  width: min(220px, 34vw);
-  background: var(--soot);
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px 7px;
+  background: rgba(5, 3, 8, 0.72);
   border: 2px solid #050308;
   box-shadow:
     3px 3px 0 #000,
+    0 0 0 1px rgba(255, 45, 74, 0.55);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  min-width: min(168px, 42vw);
+}
+
+.bar {
+  position: relative;
+  height: 14px;
+  width: min(200px, 32vw);
+  min-width: 112px;
+  background: var(--soot);
+  border: 2px solid #050308;
+  box-shadow:
+    2px 2px 0 #000,
     0 0 0 1px var(--blood);
   clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
 }
@@ -233,11 +246,25 @@ body.touch canvas { cursor: default; }
   position: absolute;
   left: 5px;
   top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
   font-size: 9px;
-  letter-spacing: 0.1em;
-  color: #050308;
-  mix-blend-mode: multiply;
+  letter-spacing: 0.12em;
+  color: #f4efe6;
+  text-shadow: 1px 1px 0 #000, 0 0 3px rgba(0, 0, 0, 0.9);
   font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+html.gs-booting #game {
+  opacity: 0;
+}
+html:not(.gs-booting) #game {
+  opacity: 1;
+  transition: opacity 0.18s ease;
 }
 
 #fight-label {
