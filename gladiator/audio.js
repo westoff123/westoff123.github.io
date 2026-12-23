@@ -156,6 +156,55 @@
     osc("sawtooth", 90, 0.28, 0.04 + (Number(intensity) || 0) * 0.04, 40);
   }
 
+  function gasp(intensity) {
+    if (muted) return;
+    const a = ctx();
+    if (!a) return;
+    ensureCrowd();
+    const i = Number(intensity) || 0.5;
+    noiseBurst(0.12, 0.05 + i * 0.06, "bandpass", 1400, 1.2);
+    osc("triangle", 420, 0.08, 0.025 + i * 0.02, 180);
+    try {
+      const t = now(a);
+      const cur = Number.isFinite(crowdGain.gain.value) ? crowdGain.gain.value : 0;
+      crowdGain.gain.cancelScheduledValues(t);
+      crowdGain.gain.setValueAtTime(Math.max(cur, 0.03), t);
+      crowdGain.gain.linearRampToValueAtTime(0.08 + i * 0.1, t + 0.04);
+      crowdGain.gain.linearRampToValueAtTime(crowdLevel * 0.22, t + 0.28);
+    } catch (err) { /* ignore */ }
+  }
+
+  function stomp(intensity) {
+    if (muted) return;
+    const i = Number(intensity) || 0.4;
+    osc("sine", 55, 0.08, 0.04 + i * 0.05, 40);
+    noiseBurst(0.06, 0.04 + i * 0.04, "lowpass", 160, 0.7);
+    osc("triangle", 90, 0.05, 0.015 + i * 0.02, 60);
+  }
+
+  function boo(intensity) {
+    if (muted) return;
+    const a = ctx();
+    if (!a) return;
+    ensureCrowd();
+    const i = Number(intensity) || 0.5;
+    osc("sawtooth", 110, 0.35, 0.035 + i * 0.03, 70);
+    osc("sawtooth", 85, 0.4, 0.025 + i * 0.02, 50);
+    noiseBurst(0.3, 0.05 + i * 0.04, "lowpass", 320, 0.5);
+    try {
+      const t = now(a);
+      crowdGain.gain.cancelScheduledValues(t);
+      crowdGain.gain.setValueAtTime(0.06 + i * 0.08, t);
+      crowdGain.gain.linearRampToValueAtTime(crowdLevel * 0.14, t + 0.5);
+      if (crowdNodes) {
+        crowdNodes.forEach((n, idx) => {
+          n.o.frequency.setTargetAtTime(40 + idx * 8, t, 0.15);
+          n.f.frequency.setTargetAtTime(160 + idx * 20, t, 0.15);
+        });
+      }
+    } catch (err) { /* ignore */ }
+  }
+
   function horn() {
     osc("sawtooth", 220, 0.35, 0.06, 180);
     osc("square", 330, 0.42, 0.035, 260);
@@ -242,6 +291,12 @@
       coin();
     } else if (name === "crowd") {
       roar(arg == null ? 0.5 : arg);
+    } else if (name === "gasp") {
+      gasp(arg == null ? 0.55 : arg);
+    } else if (name === "stomp") {
+      stomp(arg == null ? 0.4 : arg);
+    } else if (name === "boo") {
+      boo(arg == null ? 0.5 : arg);
     } else if (name === "bash") {
       metal(140, 0.1, 0.07);
       osc("square", 90, 0.1, 0.04, 50);
@@ -285,5 +340,8 @@
     isMuted: function () { return muted; },
     setCrowd: setCrowd,
     roar: roar,
+    gasp: gasp,
+    stomp: stomp,
+    boo: boo,
   };
 })();
