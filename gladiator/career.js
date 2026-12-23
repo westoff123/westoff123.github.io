@@ -3,19 +3,57 @@
 (function () {
   "use strict";
 
-  const KEY = "gs-legend-v1";
-  const RUN_KEY = "gs-run-v1";
+  const KEY = "gs-legend-v2";
+  const KEY_LEGACY = "gs-legend-v1";
+  const RUN_KEY = "gs-run-v2";
+  const RUN_KEY_LEGACY = "gs-run-v1";
   const PHYSICIAN = 20;
   const DAYS = 3;
 
   const PRAE = ["Marcus", "Titus", "Gaius", "Quintus", "Servius", "Appius", "Sextus", "Numerius"];
   const COG = ["Sura", "Pullo", "Cotta", "Flaccus", "Nasica", "Strabo", "Cursor", "Pavo", "Corvus", "Falco"];
 
+  /* style drives attack cadence + special: bash / lunge / flurry / cleave */
+  const STYLES = {
+    gladius: {
+      id: "gladius", special: "bash", specialName: "Shield Bash", specialStam: 28, specialCd: 2.4,
+      stam: 20, range: 30, arc: 1.75, lock: 0.17, hitStart: 0.05, hitEnd: 0.16, total: 0.34, step: 36,
+      blurb: "Honest cuts. Special: Shield Bash stuns and opens a counter.",
+    },
+    spear: {
+      id: "spear", special: "lunge", specialName: "Trident Lunge", specialStam: 32, specialCd: 2.8,
+      stam: 24, range: 44, arc: 0.85, lock: 0.2, hitStart: 0.08, hitEnd: 0.2, total: 0.4, step: 58,
+      blurb: "Reach and thrust. Special: a long lunge through the sand.",
+    },
+    dual: {
+      id: "dual", special: "flurry", specialName: "Blade Flurry", specialStam: 30, specialCd: 2.2,
+      stam: 14, range: 24, arc: 2.05, lock: 0.1, hitStart: 0.03, hitEnd: 0.12, total: 0.22, step: 28,
+      blurb: "Fast twin blades. Special: three cuts in a blink.",
+    },
+    hammer: {
+      id: "hammer", special: "cleave", specialName: "Warhammer Cleave", specialStam: 36, specialCd: 3.2,
+      stam: 28, range: 34, arc: 2.2, lock: 0.28, hitStart: 0.12, hitEnd: 0.24, total: 0.52, step: 22,
+      blurb: "Slow and brutal. Special: a cleave that shakes the stands.",
+    },
+  };
+
   const WEAPONS = {
-    gladius: { id: "gladius", name: "Pit gladius", dmg: 0, price: 0, len: 18, thick: 1, color: "#e4e7ee", edge: "#2a3038", blurb: "The sword they threw you. Honest, short, and already nicked." },
-    arena: { id: "arena", name: "Arena gladius", dmg: 3, price: 42, len: 20, thick: 1, color: "#d5dbe6", edge: "#e8c070", blurb: "+3 damage. A smith finally looked at the edge." },
-    sica: { id: "sica", name: "Thracian sica", dmg: 5, price: 78, len: 16, thick: 2, color: "#e8c070", edge: "#7a1618", blurb: "+5 damage. Short, curved, and rude about it." },
-    spatha: { id: "spatha", name: "Champion spatha", dmg: 8, price: 130, len: 26, thick: 1, color: "#f6f1e6", edge: "#e8c070", blurb: "+8 damage. Long enough to settle an argument early." },
+    gladius: { id: "gladius", name: "Pit gladius", style: "gladius", dmg: 0, price: 0, len: 18, thick: 1, color: "#e4e7ee", edge: "#2a3038", shield: true, blurb: "Honest, short, and already nicked. Bash with the shield." },
+    arena: { id: "arena", name: "Arena gladius", style: "gladius", dmg: 3, price: 42, len: 20, thick: 1, color: "#d5dbe6", edge: "#e8c070", shield: true, blurb: "+3 damage. A smith finally looked at the edge." },
+    sica: { id: "sica", name: "Thracian sica", style: "dual", dmg: 4, price: 78, len: 16, thick: 2, color: "#e8c070", edge: "#7a1618", blurb: "+4 damage. Twin-blade rhythm. Flurry special." },
+    spatha: { id: "spatha", name: "Champion spatha", style: "gladius", dmg: 8, price: 130, len: 26, thick: 1, color: "#f6f1e6", edge: "#e8c070", shield: true, blurb: "+8 damage. Long enough to settle an argument early." },
+    spear: { id: "spear", name: "Net & trident", style: "spear", dmg: 5, price: 95, len: 28, thick: 1, color: "#9aa3b2", edge: "#e8c070", blurb: "+5 damage. Reach. Lunge special punches a lane." },
+    dual: { id: "dual", name: "Twin blades", style: "dual", dmg: 6, price: 110, len: 15, thick: 1, color: "#f6f1e6", edge: "#7a1618", blurb: "+6 damage. Faster swings. Flurry special." },
+    hammer: { id: "hammer", name: "Warhammer", style: "hammer", dmg: 10, price: 145, len: 22, thick: 3, color: "#c48848", edge: "#3a2414", blurb: "+10 damage. Slow cleaves. The stands feel every hit." },
+  };
+
+  const RELICS = {
+    sandglass: { id: "sandglass", name: "Cracked sandglass", price: 40, blurb: "Hits build Crowd Hype 25% faster." },
+    bloodcharm: { id: "bloodcharm", name: "Blood charm", price: 48, blurb: "Critical hits heal 2 HP." },
+    ironveil: { id: "ironveil", name: "Iron veil", price: 52, blurb: "Perfect blocks refund 6 stamina." },
+    crowneye: { id: "crowneye", name: "Crowd's eye", price: 56, blurb: "Arena gifts drop healing more often." },
+    liontooth: { id: "liontooth", name: "Lion tooth", price: 60, blurb: "+1 damage per recent Frenzy (max +4)." },
+    echo: { id: "echo", name: "Echoing steel", price: 64, blurb: "Specials deal +20% damage." },
   };
 
   const ARMORS = {
@@ -67,6 +105,7 @@
   const FIGHTS = [
     {
       id: "cassia",
+      match: "duel",
       kind: "retiarius",
       tier: "provincial",
       venue: "provincial",
@@ -80,6 +119,7 @@
     },
     {
       id: "vitus",
+      match: "duel",
       kind: "murmillo",
       tier: "provincial",
       venue: "provincial",
@@ -93,6 +133,7 @@
     },
     {
       id: "decimus",
+      match: "duel",
       kind: "veteran",
       tier: "colosseum",
       venue: "colosseum",
@@ -106,6 +147,7 @@
     },
     {
       id: "lion",
+      match: "beast",
       kind: "lion",
       tier: "colosseum",
       venue: "colosseum",
@@ -118,11 +160,55 @@
       purse: 60,
     },
     {
+      id: "vela",
+      kind: "archer",
+      tier: "provincial",
+      venue: "provincial",
+      match: "duel",
+      kicker: "Provincial",
+      title: "Vela the Javelin",
+      risk: "Ranged",
+      tagline: "She keeps distance. The pillars help. Standing still does not.",
+      sub: "Wood stands. Javelins in the sand.",
+      tip: "Orange lanes are javelins. Dodge, then close. Pillars block her line.",
+      purse: 38,
+    },
+    {
+      id: "nox",
+      kind: "rusher",
+      tier: "provincial",
+      venue: "provincial",
+      match: "duel",
+      kicker: "Provincial",
+      title: "Nox the Swift",
+      risk: "Rush",
+      tagline: "He never stops moving. A patient block gets punished.",
+      sub: "A blur with knives.",
+      tip: "Yellow flurries come in pairs. Perfect-block the white flare. Dodge the orange dash.",
+      purse: 42,
+    },
+    {
+      id: "gauntlet",
+      kind: "prisoner",
+      tier: "colosseum",
+      venue: "colosseum",
+      match: "gauntlet",
+      waves: ["prisoner", "rusher", "brute"],
+      kicker: "Gauntlet",
+      title: "Wave Pit",
+      risk: "Three waves",
+      tagline: "Three waves. No purse until the last one falls.",
+      sub: "The gate keeps opening.",
+      tip: "Survive the waves. Heal gifts can drop if the crowd loves you.",
+      purse: 80,
+    },
+    {
       id: "brothers",
       kind: "twin",
       duo: true,
       tier: "colosseum",
       venue: "colosseum",
+      match: "duel",
       kicker: "Colosseum",
       title: "The Brothers",
       risk: "Two of them",
@@ -133,6 +219,7 @@
     },
     {
       id: "varro",
+      match: "rival",
       kind: "varro",
       tier: "booked",
       booked: true,
@@ -147,6 +234,7 @@
     },
     {
       id: "aelia",
+      match: "champion",
       kind: "aelia",
       tier: "booked",
       booked: true,
@@ -394,6 +482,41 @@
         { t: 0.7, tag: "recover" },
       ],
     },
+    javelinThrow: {
+      superArmor: false,
+      phases: [
+        { t: 0.55, tag: "windup", track: 0.4, flare: 0.16, armor: 0.25, telegraph: { shape: "lane", length: 118, width: 14, color: "#f08a3a" } },
+        { t: 0.12, tag: "strike", armor: 0.25, hit: { shape: "lane", length: 118, width: 14, dmg: 14, kb: 70, hitstun: 0.2, blockStam: 8, stagger: 0.35 } },
+        { t: 0.7, tag: "recover" },
+      ],
+    },
+    archerSidestep: {
+      superArmor: false,
+      phases: [
+        { t: 0.28, tag: "windup", flare: 0.12, armor: 0.3, telegraph: { shape: "cone", range: 26, arc: 1.0, color: "#f0c84a" } },
+        { t: 0.1, tag: "strike", hit: { shape: "cone", range: 28, arc: 1.1, dmg: 8, kb: 60, hitstun: 0.14, stagger: 0.4, blockStam: 5 } },
+        { t: 0.4, tag: "recover" },
+      ],
+    },
+    rushDash: {
+      superArmor: true,
+      phases: [
+        { t: 0.38, tag: "windup", track: 0.2, flare: 0.14, armor: 0.35, telegraph: { shape: "lane", length: 70, width: 16, color: "#f08a3a" } },
+        { t: 0.18, tag: "strike", move: 280, armor: 0.35, hit: { shape: "circle", range: 11, persist: true, dmg: 12, kb: 110, hitstun: 0.18, dirty: true, chip: 8, perfectChip: 4, stagger: 0.25 } },
+        { t: 0.42, tag: "recover" },
+      ],
+    },
+    rushFlurry: {
+      superArmor: false,
+      phases: [
+        { t: 0.28, tag: "windup", track: 0.16, flare: 0.12, cock: 0.8, telegraph: { shape: "cone", range: 26, arc: 1.3, color: "#f0c84a" } },
+        { t: 0.08, tag: "strike", hit: { shape: "cone", range: 28, arc: 1.4, dmg: 7, kb: 50, hitstun: 0.1, stagger: 0.3, blockStam: 4 } },
+        { t: 0.12, tag: "gap" },
+        { t: 0.22, tag: "windup", track: 0.1, flare: 0.12, cock: 0.8, telegraph: { shape: "cone", range: 28, arc: 1.4, color: "#f0c84a" } },
+        { t: 0.08, tag: "strike", hit: { shape: "cone", range: 30, arc: 1.5, dmg: 8, kb: 70, hitstun: 0.14, stagger: 0.45, blockStam: 5 } },
+        { t: 0.45, tag: "recover" },
+      ],
+    },
   };
 
   const KINDS = {
@@ -404,6 +527,16 @@
     twin: { sprite: "twin", hp: 74, speed: 36, r: 8, prefer: 26, think: 0.26, weapon: { len: 16, thick: 1, color: "#c8d0dc", edge: "#1c2838" } },
     varro: { sprite: "varro", hp: 210, speed: 40, r: 9, prefer: 32, think: 0.2, weapon: { len: 22, thick: 1, color: "#f6f1e6", edge: "#1c2838" } },
     aelia: { sprite: "aelia", hp: 255, speed: 36, r: 10, prefer: 34, think: 0.18, weapon: { len: 26, thick: 1, color: "#e8c070", edge: "#fff6d8" } },
+    archer: { sprite: "archer", hp: 72, speed: 38, r: 8, prefer: 72, think: 0.28, weapon: { len: 18, thick: 1, color: "#c8a060", edge: "#3a2414" } },
+    rusher: { sprite: "rusher", hp: 68, speed: 78, r: 7, prefer: 22, think: 0.14, weapon: { len: 12, thick: 1, color: "#e4e7ee", edge: "#7a1618" } },
+  };
+
+  const ARENAS = {
+    pit: { hazards: ["brazier", "brazier"], theme: "night" },
+    provincial: { hazards: ["pillar", "pillar"], theme: "wood" },
+    colosseum: { hazards: ["pillar", "brazier", "spikes"], theme: "marble" },
+    finals: { hazards: ["pillar", "brazier", "brazier", "spikes"], theme: "imperial" },
+    endless: { hazards: ["pillar", "brazier", "spikes"], theme: "challenge" },
   };
 
   function weighted(e, pairs) {
@@ -468,6 +601,18 @@
         ["aeliaWheel", e.enraged ? 4 : 0],
       ]);
     }
+    if (e.kind === "archer") {
+      return weighted(e, [
+        ["javelinThrow", d > 40 ? 7 : 3],
+        ["archerSidestep", d < 36 ? 6 : 2],
+      ]);
+    }
+    if (e.kind === "rusher") {
+      return weighted(e, [
+        ["rushDash", d > 34 || blocking ? 6 : 3],
+        ["rushFlurry", d < 40 ? 6 : 3],
+      ]);
+    }
     return "trident";
   }
 
@@ -476,30 +621,47 @@
   }
 
   function emptyLegend() {
-    return { v: 1, points: 0, owned: { blade: false, breath: false, scar: false }, hall: [] };
+    return {
+      v: 2,
+      points: 0,
+      owned: { blade: false, breath: false, scar: false },
+      hall: [],
+      endlessBest: 0,
+    };
+  }
+
+  function migrateLegend(data) {
+    const base = emptyLegend();
+    if (!data || typeof data !== "object") return base;
+    base.points = Math.max(0, data.points | 0);
+    if (data.owned) {
+      base.owned.blade = !!data.owned.blade;
+      base.owned.breath = !!data.owned.breath;
+      base.owned.scar = !!data.owned.scar;
+    }
+    if (Array.isArray(data.hall)) {
+      base.hall = data.hall.slice(0, 12).map((h) => ({
+        name: String(h.name || "Unknown"),
+        fate: String(h.fate || ""),
+        points: h.points | 0,
+        fame: h.fame | 0,
+      }));
+    }
+    base.endlessBest = Math.max(0, data.endlessBest | 0);
+    return base;
   }
 
   function load() {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (err) { raw = null; }
+    if (!raw) {
+      try { raw = localStorage.getItem(KEY_LEGACY); } catch (err) { raw = null; }
+    }
     if (!raw) return emptyLegend();
     try {
-      const data = JSON.parse(raw);
-      const base = emptyLegend();
-      base.points = Math.max(0, data.points | 0);
-      if (data.owned) {
-        base.owned.blade = !!data.owned.blade;
-        base.owned.breath = !!data.owned.breath;
-        base.owned.scar = !!data.owned.scar;
-      }
-      if (Array.isArray(data.hall)) {
-        base.hall = data.hall.slice(0, 12).map((h) => ({
-          name: String(h.name || "Unknown"),
-          fate: String(h.fate || ""),
-          points: h.points | 0,
-          fame: h.fame | 0,
-        }));
-      }
+      const base = migrateLegend(JSON.parse(raw));
+      save(base);
+      try { localStorage.removeItem(KEY_LEGACY); } catch (err) { /* ignore */ }
       return base;
     } catch (err) {
       return emptyLegend();
@@ -572,7 +734,11 @@
       partyTip: 0,
       wins: 0,
       beaten: {},
+      relics: [],
+      frenzyStacks: 0,
       currentId: null,
+      endless: false,
+      endlessWave: 0,
       note: "Three days. The gate has more than one name.",
     };
   }
@@ -650,6 +816,10 @@
     run.weapon = WEAPONS[run.weapon] ? run.weapon : "gladius";
     run.armor = ARMORS[run.armor] ? run.armor : "rags";
     run.cosmetic = LOOKS[run.cosmetic] ? run.cosmetic : "none";
+    run.relics = Array.isArray(run.relics) ? run.relics.filter((id) => !!RELICS[id]) : [];
+    run.frenzyStacks = Math.max(0, Math.min(4, run.frenzyStacks | 0));
+    run.endless = !!run.endless;
+    run.endlessWave = run.endlessWave | 0;
     run.currentId = null;
     if (!run.note) run.note = "The gate still has your name.";
     return run;
@@ -670,9 +840,15 @@
 
   function loadRun() {
     try {
-      const raw = localStorage.getItem(RUN_KEY);
+      let raw = localStorage.getItem(RUN_KEY);
+      if (!raw) raw = localStorage.getItem(RUN_KEY_LEGACY);
       if (!raw) return null;
-      return normalizeRun(JSON.parse(raw));
+      const run = normalizeRun(JSON.parse(raw));
+      if (run) {
+        saveRun(run);
+        try { localStorage.removeItem(RUN_KEY_LEGACY); } catch (err) { /* ignore */ }
+      }
+      return run;
     } catch (err) {
       return null;
     }
@@ -813,12 +989,28 @@
       }
       return { ok: false, msg: "That party already ended." };
     }
+    if (action === "relic") {
+      const item = RELICS[arg];
+      if (!item) return { ok: false, msg: "They do not sell that charm." };
+      if (hasRelic(run, arg)) return { ok: false, msg: "Already yours." };
+      if ((run.relics || []).length >= 3) return { ok: false, msg: "Three relics. The belt is full." };
+      const err = pay(run, item.price, true);
+      if (err) return { ok: false, msg: err };
+      run.relics = (run.relics || []).concat([arg]);
+      return { ok: true, msg: item.name + ". It hangs on the belt for the next sand." };
+    }
     if (action === "fight") {
       const offers = card(run);
       const f = offers.find((x) => x.id === arg);
       if (!f) return { ok: false, msg: "That bout is not on today's card." };
       run.currentId = f.id;
       return { ok: true, fight: true, msg: f.title };
+    }
+    if (action === "endless") {
+      run.endless = true;
+      run.endlessWave = 0;
+      run.currentId = "endless";
+      return { ok: true, fight: true, endless: true, msg: "Arena Challenge" };
     }
     return { ok: false, msg: "Nothing happens." };
   }
@@ -851,14 +1043,25 @@
     return { purse: purse + rent, note: bits.join(" ") };
   }
 
+  function hasRelic(run, id) {
+    return !!(run && Array.isArray(run.relics) && run.relics.indexOf(id) >= 0);
+  }
+
+  function styleFor(run) {
+    const w = WEAPONS[(run && run.weapon) || "gladius"] || WEAPONS.gladius;
+    return STYLES[w.style] || STYLES.gladius;
+  }
+
   function combatMods(run, meta) {
     const owned = (meta && meta.owned) || {};
     const w = WEAPONS[run.weapon] || WEAPONS.gladius;
     const a = ARMORS[run.armor] || ARMORS.rags;
     const look = LOOKS[run.cosmetic] || LOOKS.none;
+    const style = STYLES[w.style] || STYLES.gladius;
     let dmg = 12 + run.str * 2 + (w.dmg || 0);
     if (run.weapon === "gladius" && owned.blade) dmg += 2;
     dmg += run.oil || 0;
+    if (hasRelic(run, "liontooth")) dmg += Math.min(4, run.frenzyStacks | 0);
     let def = a.def || 0;
     if (run.armor === "rags" && owned.scar) def = Math.max(def, 2);
     const edge = (run.weapon === "gladius" && owned.blade) ? "#e8c070" : w.edge;
@@ -868,9 +1071,21 @@
       speed: 74 + run.spd * 7,
       stamMax: 100 + (owned.breath ? 15 : 0) + run.sta * 12,
       hpMax: hpMax(run),
-      weaponLook: { len: w.len, thick: w.thick, color: w.color, edge: edge },
+      weaponLook: { len: w.len, thick: w.thick, color: w.color, edge: edge, shield: !!w.shield },
       look: { cape: look.cape, helm: look.helm },
       oil: run.oil || 0,
+      style: style,
+      styleId: style.id,
+      special: style.special,
+      specialName: style.specialName,
+      specialStam: style.specialStam,
+      specialCd: style.specialCd,
+      relics: (run.relics || []).slice(),
+      hypeMul: hasRelic(run, "sandglass") ? 1.25 : 1,
+      critHeal: hasRelic(run, "bloodcharm") ? 2 : 0,
+      perfectStam: hasRelic(run, "ironveil") ? 6 : 0,
+      giftHealBias: hasRelic(run, "crowneye") ? 1.6 : 1,
+      specialMul: hasRelic(run, "echo") ? 1.2 : 1,
     };
   }
 
@@ -933,10 +1148,12 @@
     root.appendChild(top);
     root.appendChild(el("p", "hub-note", run.note || ""));
     const preview = el("p", "hub-preview");
-    preview.textContent = "Next sand: hit " + mods.dmg + " · defense " + mods.def + " · wind " + mods.stamMax +
+    preview.textContent = "Next sand: hit " + mods.dmg + " · " + (mods.specialName || "Special") +
+      " · defense " + mods.def + " · wind " + mods.stamMax +
       (mods.speed > 74 ? " · quick feet" : "") +
       " · walk in at " + run.hp + "/" + max +
-      (run.oil ? " · oil +" + run.oil : "");
+      (run.oil ? " · oil +" + run.oil : "") +
+      ((run.relics && run.relics.length) ? (" · relics " + run.relics.length) : "");
     root.appendChild(preview);
 
     const row = el("div", "hub-row");
@@ -972,14 +1189,14 @@
       });
     } else if (sheet === "smith") {
       sheetEl.appendChild(el("p", null, "A day at the forge. The number is what the next opponent feels."));
-      ["arena", "sica", "spatha"].forEach((id) => {
+      ["arena", "sica", "spear", "dual", "spatha", "hammer"].forEach((id) => {
         const item = WEAPONS[id];
         const ghost = Object.assign({}, run, { weapon: id });
-        const next = combatMods(ghost, meta).dmg;
+        const next = combatMods(ghost, meta);
         const line = el("div", "hub-line");
         const owned = run.weapon === id;
-        line.appendChild(el("span", null, item.name + ". Hits for " + next + (owned ? " (wearing it)." : ", not " + mods.dmg + ".")));
-        line.appendChild(actButton(owned ? "Wearing" : item.price + " denarii", "weapon", id, owned || noDay || run.gold < item.price));
+        line.appendChild(el("span", null, item.name + ". Hits " + next.dmg + ". " + (STYLES[item.style] ? STYLES[item.style].specialName : "Special") + (owned ? " (equipped)." : ".")));
+        line.appendChild(actButton(owned ? "Equipped" : item.price + " denarii", "weapon", id, owned || noDay || run.gold < item.price));
         sheetEl.appendChild(line);
       });
       ["leather", "scale", "lorica"].forEach((id) => {
@@ -993,7 +1210,7 @@
         sheetEl.appendChild(line);
       });
     } else if (sheet === "market") {
-      sheetEl.appendChild(el("p", null, "No defense. Marcia pays people who already look like someone."));
+      sheetEl.appendChild(el("p", null, "Looks for the cheap seats. Relics for the sand. Three relics max."));
       Object.keys(LOOKS).forEach((id) => {
         if (id === "none") return;
         const item = LOOKS[id];
@@ -1001,6 +1218,16 @@
         const owned = run.cosmetic === id;
         line.appendChild(el("span", null, item.name + ". " + item.blurb));
         line.appendChild(actButton(owned ? "Wearing" : item.price + " denarii", "cosmetic", id, owned || noDay || run.gold < item.price));
+        sheetEl.appendChild(line);
+      });
+      sheetEl.appendChild(el("h3", null, "Relics"));
+      Object.keys(RELICS).forEach((id) => {
+        const item = RELICS[id];
+        const owned = hasRelic(run, id);
+        const full = (run.relics || []).length >= 3;
+        const line = el("div", "hub-line");
+        line.appendChild(el("span", null, item.name + ". " + item.blurb));
+        line.appendChild(actButton(owned ? "Owned" : item.price + " denarii", "relic", id, owned || full || noDay || run.gold < item.price));
         sheetEl.appendChild(line);
       });
     } else if (sheet === "heal") {
@@ -1060,8 +1287,13 @@
         sheetEl.appendChild(el("p", null, RIVAL + " paid the next ordinary bout. They have more blood."));
       }
       if (!offers.length) {
-        sheetEl.appendChild(el("p", null, "The card is blank."));
+        sheetEl.appendChild(el("p", null, "The card is blank. The Arena Challenge still waits."));
       }
+      const endlessLine = el("div", "fight-card");
+      endlessLine.appendChild(el("b", null, "Arena Challenge — Endless"));
+      endlessLine.appendChild(el("span", null, "Waves that do not stop. Best wave is remembered. Purse grows with the count."));
+      endlessLine.appendChild(actButton("Enter the Challenge", "endless", "", false));
+      sheetEl.appendChild(endlessLine);
       offers.forEach((f) => {
         const cardEl = el("div", "fight-card" + (f.booked ? " booked" : ""));
         cardEl.appendChild(el("b", null, f.kicker + " — " + f.title));
@@ -1128,6 +1360,29 @@
     return "";
   }
 
+  function endlessCard(wave) {
+    const roster = ["prisoner", "rusher", "archer", "brute", "retiarius", "murmillo", "hound", "veteran", "lion", "twin"];
+    const kind = roster[Math.min(roster.length - 1, wave % roster.length)];
+    const duo = kind === "twin" || (wave > 4 && wave % 5 === 0);
+    return {
+      id: "endless",
+      kind: kind,
+      duo: duo,
+      match: "endless",
+      venue: wave >= 8 ? "finals" : wave >= 4 ? "colosseum" : "provincial",
+      kicker: "Wave " + (wave + 1),
+      title: "Arena Challenge",
+      sub: "They keep coming.",
+      tip: "Survive. Crowd gifts keep you in the sand.",
+      purse: 12 + wave * 6,
+      waves: null,
+    };
+  }
+
+  function arenaFor(venue) {
+    return ARENAS[venue] || ARENAS.pit;
+  }
+
   window.GS_CAREER = {
     DAYS: DAYS,
     RIVAL: RIVAL,
@@ -1135,12 +1390,15 @@
     WEAPONS: WEAPONS,
     ARMORS: ARMORS,
     LOOKS: LOOKS,
+    RELICS: RELICS,
+    STYLES: STYLES,
     VILLA: VILLA,
     UNLOCKS: UNLOCKS,
     STATIONS: STATIONS,
     FIGHTS: FIGHTS,
     PATTERNS: PATTERNS,
     KINDS: KINDS,
+    ARENAS: ARENAS,
     randomName: randomName,
     load: load,
     save: save,
@@ -1166,5 +1424,9 @@
     paintLegend: paintLegend,
     paintHall: paintHall,
     taunt: taunt,
+    hasRelic: hasRelic,
+    styleFor: styleFor,
+    endlessCard: endlessCard,
+    arenaFor: arenaFor,
   };
 })();

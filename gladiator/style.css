@@ -112,8 +112,64 @@ body.touch canvas { cursor: default; }
 
 .bar.hp .fill { background: linear-gradient(90deg, #7a1618, #e15a3a 70%, #f0c070); }
 .bar.st .fill { background: linear-gradient(90deg, #8a6230, #e8c070 80%, #fff1c4); }
+.bar.hy .fill { background: linear-gradient(90deg, #4a2818, #e8a040 55%, #fff1c4); }
 .bar.st.low .fill { background: #a33b2a; }
 .bar.st.low { animation: stamblink 0.35s steps(2) infinite; }
+.bar.hy.hot .fill { animation: stamblink 0.28s steps(2) infinite; }
+
+#boss-bar {
+  margin-top: 6px;
+  min-width: 140px;
+}
+#boss-bar[hidden] { display: none !important; }
+#boss-name {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 1px 1px 0 #000;
+  margin-bottom: 2px;
+}
+.boss-track {
+  height: 8px;
+  background: #140c0a;
+  border: 1px solid #6a5344;
+  box-shadow: 0 0 0 1px #140c0a;
+}
+.boss-track .fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #7a1618, #e8c070);
+}
+
+#frenzy-tag {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin-top: 2px;
+  padding: 2px 8px;
+  background: rgba(122, 22, 24, 0.85);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-shadow: 1px 1px 0 #000;
+  animation: stamblink 0.4s steps(2) infinite;
+}
+#frenzy-tag[hidden] { display: none !important; }
+
+#special-hint {
+  grid-column: 1 / -1;
+  justify-self: end;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 1px 1px 0 #000;
+  opacity: 0.9;
+}
 
 @keyframes stamblink { 50% { filter: brightness(1.6); } }
 
@@ -284,6 +340,15 @@ body.touch #banner {
 .act-attack { background: #e15a3a; width: 86px; height: 86px; font-size: 13px; }
 .act-block { background: #d5dbe6; }
 .act-dodge { background: #e8c070; width: 64px; height: 64px; }
+.act-special {
+  background: #8a3a28;
+  color: #f6f1e6;
+  width: 58px;
+  height: 58px;
+  font-size: 9px;
+}
+.act-special.is-ready { background: #c4452d; border-color: #e8c070; }
+.act-special:disabled, .act-special.is-down:disabled { opacity: 0.55; }
 
 #overlay {
   position: fixed;
@@ -582,8 +647,9 @@ body.hub-on .buttons { display: none; }
   .touch-controls .joy,
   .touch-controls .act { pointer-events: auto; }
   .joy { width: 96px; height: 96px; }
-  .act { width: 60px; height: 60px; }
-  .act-attack { width: 72px; height: 72px; }
+  .act { width: 56px; height: 56px; }
+  .act-attack { width: 68px; height: 68px; }
+  .act-special { width: 48px; height: 48px; font-size: 8px; }
   .panel { padding: 12px; }
   h1 { font-size: 34px; }
 }
