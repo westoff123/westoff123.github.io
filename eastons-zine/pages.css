@@ -1,0 +1,68 @@
+/* Home and News Desk */
+.home h1,.stories h1{
+  max-width:24ch;margin:22px 0 14px;
+  font:normal clamp(48px,5.4vw,78px)/1.06 var(--title);
+  text-transform:uppercase;letter-spacing:-.02em;
+  transform:skew(-4deg);mask-image:var(--distress);text-wrap:balance;
+}
+.home ul,.stories ul{list-style:none;margin:0;padding:0}
+.home h1{font-size:clamp(52px,7.5vw,104px)}
+.doorway{padding:clamp(45px,5vw,80px) 0 clamp(64px,6vw,95px)}
+#prompt:focus{outline:none}
+#lede,.dek{font-size:clamp(17px,1.6vw,22px);color:#e1ddd7}
+#options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:32px;margin-top:38px}
+#options li{position:relative;isolation:isolate;padding:clamp(22px,2.6vw,38px);color:var(--ink);transform:rotate(-1deg)}
+#options li:nth-child(even){transform:rotate(1deg)}
+#options li::before{content:"";position:absolute;inset:0;background:var(--pink);mask:var(--clip);z-index:-1}
+#options li:nth-child(even)::before{background:var(--lime)}
+#options li:hover::before{background:var(--paper)}
+#options a,#options button{font:normal clamp(28px,3.8vw,55px)/1.15 var(--title);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+#options a::before,#options button::before,.shortcuts a::before{content:"";position:absolute;inset:0}
+#options a::after,#options button::after{content:"";flex-shrink:0;width:.74em;height:.74em;background:currentColor;clip-path:polygon(13% 0,100% 0,100% 87%,86% 87%,86% 24%,10% 100%,0 90%,76% 14%,13% 14%)}
+.detail{display:block;margin-top:9px}
+#back,.return,.to-news,.by,.colophon{font:700 14px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.03em}
+#back{margin-top:24px;text-decoration:underline;min-height:44px}
+.shortcuts{padding:48px 0 65px}
+.shortcuts h2{font-size:36px}
+.shortcuts ul{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-top:27px}
+.shortcuts li{position:relative;padding-right:14px}
+.shortcuts a,.stories aside li a{font:normal 20px/1.2 var(--bold);letter-spacing:-.045em}
+.shortcuts a:hover,.stories aside li a:hover,.return:hover{color:#a70049;text-decoration:underline}
+.banner{padding:clamp(40px,4vw,65px) 0}
+.banner .wrap{display:grid;grid-template-columns:1fr 23%;align-items:center;gap:7%}
+.dek{max-width:62ch;line-height:1.4}
+.to-news{color:var(--pink);padding:12px 0}
+.to-news:hover{color:var(--lime)}
+.decal{position:relative;isolation:isolate;transform:rotate(9deg);display:grid;place-items:center;aspect-ratio:1;color:#15131b}
+.decal::before{content:'';position:absolute;inset:0;background:var(--lime);mask:url(assets/rip.svg) center/100% 100%;z-index:-1}
+.decal::after{content:'';position:absolute;width:55%;height:14%;left:-13%;top:1%;transform:rotate(-32deg);background:#e3d9bde3;mask:var(--clip)}
+.decal svg{width:63%}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) 31%;gap:8%;padding:clamp(38px,4vw,65px) 0 72px}
+.by{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid;padding-bottom:17px;margin-bottom:25px}
+.by span{background:var(--pink);padding:5px 9px;mask:var(--clip);transform:rotate(-2deg);white-space:nowrap}
+.article-copy{font:clamp(19px,1.6vw,24px)/1.6 Georgia,serif}
+.article-copy>p+p{margin-top:1.08em}
+.article-copy>p:nth-child(2)::first-letter{float:left;font:normal 3.7em/.9 var(--title);padding:6px 9px 2px 0}
+.colophon{border-top:1px solid;padding-top:18px;margin-bottom:20px}
+.stories aside h2{font-size:36px;padding-bottom:18px;border-bottom:2px solid}
+.stories aside li a{display:block;font-size:clamp(17px,1.34vw,20px);padding:18px 0;border-bottom:1px solid}
+.stories aside .play{margin-top:24px;padding-inline:10px;font-size:clamp(14px,1.27vw,19px)}
+.stories aside .play::after{background:var(--ink)}
+@media(max-width:800px){
+  .home h1{font-size:clamp(48px,12vw,70px)}
+  #options{grid-template-columns:auto;gap:15px;margin-top:24px}
+  #options a,#options button{font-size:clamp(27px,7vw,42px)}
+  .doorway{padding:32px 0 40px}
+  .detail{font-size:16px;margin-top:5px}
+  .shortcuts ul,.columns,.banner .wrap{display:block}
+  .shortcuts li{padding:17px 0;border-bottom:1px solid}
+  .shortcuts{padding:32px 0}
+  .shortcuts ul{margin-top:5px}
+  .stories aside{margin-top:40px}
+  .banner{padding:27px 0 35px}
+  .banner .wrap{position:relative}
+  .decal{position:absolute;right:0;top:-10px;width:54px}
+  .stories h1{font-size:clamp(38px,9vw,56px);margin-top:34px}
+  .columns{padding-top:28px}
+  .by{font-size:12px}
+}

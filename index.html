@@ -1,31 +1,55 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101012">
 <title>What are you here for? · Easton</title>
-<link rel="stylesheet" href="site.css">
+<link rel="icon" href="eastons-zine/assets/pad.svg">
+<link rel="stylesheet" href="eastons-zine/zine.css">
+<link rel="stylesheet" href="eastons-zine/pages.css">
+<script defer src="eastons-zine/menu.js"></script>
 </head>
-<body>
-<main>
-  <p class="kicker">Easton</p>
-  <h1 id="prompt" tabindex="-1">What are you here for?</h1>
-  <p id="lede">Pick one. You can switch later.</p>
-  <ul id="options">
+<body class="home">
+<a href="#content" class="skip">Skip to content</a>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="index.html" aria-label="Easton’s Games home"><img src="eastons-zine/assets/pad.svg" alt=""><span>Easton’s <em>Games</em></span></a>
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="nav" hidden>Menu <svg width="19" height="15" viewBox="0 0 19 15" aria-hidden="true"><path d="M0 2h19M0 8h19M4 14h15" stroke="currentColor" stroke-width="2"/></svg></button>
+    <nav aria-label="Main" id="nav">
+      <a href="games.html">Games</a>
+      <a href="games.html#crowd">The stands</a>
+      <a href="games.html#stories">Stories</a>
+      <a href="gladiator/feedback.html">Feedback <svg viewBox="0 0 15 15" width="14" height="14" aria-hidden="true"><path d="M2 13L13 2M3 2h10v10" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main id="content">
+<section class="cover doorway">
+  <div class="wrap">
+    <p class="tag">Officially unsupervised</p>
+    <h1 id="prompt" tabindex="-1">What are you here for?</h1>
+    <p id="lede">Pick one. You can switch later.</p>
+    <ul id="options">
     <li><a href="games.html">Pleasure / games</a><span class="detail">Easton's Games. One live, two still plotting.</span></li>
     <li><a href="christmas.html">Christmas list</a><span class="detail">The wish list, and a place to request something.</span></li>
   </ul>
-  <p id="note" class="error" hidden></p>
-  <button type="button" id="back" hidden>Previous question</button>
-  <h2>Or go directly</h2>
-  <ul>
+    <p id="note" class="error" hidden></p>
+    <button type="button" id="back" hidden>Previous question</button>
+  </div>
+</section>
+<section class="paper shortcuts">
+  <div class="wrap">
+    <div class="row"><h2>Or go directly</h2></div>
+    <ul>
     <li><a href="games.html#stories">Stories</a><span class="detail">Five short ones from the news desk. All satire.</span></li>
     <li><a href="gladiator/feedback.html">Playtest feedback</a><span class="detail">About 2–3 minutes. Honest answers help way more than polite ones.</span></li>
     <li><a href="gladiator/">Play Gladiator Secret</a><span class="detail">Pixel-art top-down gladiator rogue-lite. Works on a computer and a phone.</span></li>
   </ul>
+  </div>
+</section>
 </main>
-<footer>Easton · 2026</footer>
+<footer><div class="wrap"><span>Made by Easton · 2026 · Officially unsupervised</span><a href="index.html">Home</a><a href="christmas.html">Christmas list</a><a href="https://brandon-games-2026.github.io">See the competition ↗</a></div></footer>
 <script src="questions.js"></script>
 <script>
 (function () {
