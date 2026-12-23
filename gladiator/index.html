@@ -22,15 +22,24 @@
           <div class="bar st" id="st-bar" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
             <span class="fill" id="st-fill"></span><b>ST</b>
           </div>
+          <div class="bar hy" id="hy-bar" role="meter" aria-label="Crowd Hype" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="fill" id="hy-fill"></span><b>HYPE</b>
+          </div>
         </div>
         <div id="fight-label">
           <strong id="fight-name">Fight I</strong>
           <div class="pips" id="pips"><i></i><i></i><i></i><i></i></div>
+          <div id="boss-bar" hidden>
+            <span id="boss-name"></span>
+            <div class="boss-track"><span class="fill" id="boss-fill"></span></div>
+          </div>
         </div>
         <div class="hud-actions">
           <button type="button" id="btn-mute" aria-pressed="false">SFX</button>
           <button type="button" id="btn-pause">Pause</button>
         </div>
+        <div id="frenzy-tag" hidden>ARENA FRENZY</div>
+        <div id="special-hint"></div>
       </div>
       <p id="prompt" hidden></p>
       <div id="banner" hidden>
@@ -46,6 +55,7 @@
   <div id="touch" class="touch-controls" hidden>
     <div id="joy" class="joy" aria-label="Move joystick"><div id="knob" class="knob"></div></div>
     <div class="buttons">
+      <button type="button" id="btn-special" class="act act-special">Special</button>
       <button type="button" id="btn-dodge" class="act act-dodge">Dodge</button>
       <button type="button" id="btn-block" class="act act-block">Block</button>
       <button type="button" id="btn-attack" class="act act-attack">Attack</button>
@@ -60,7 +70,7 @@
       </div>
       <p class="eyebrow">The pit, then the city</p>
       <h1>Gladiator<br>Secret</h1>
-      <p class="lede">A prisoner. Three fights. If the gate opens, you pick the next name on the card.</p>
+      <p class="lede">A prisoner. Three fights. If the gate opens, you pick the next name on the card — and the crowd remembers every flashy kill.</p>
       <p class="controls-line" id="title-legend"></p>
       <p class="controls-line" id="title-save" hidden></p>
       <p class="controls-line" id="title-controls"></p>
@@ -113,6 +123,7 @@
 </div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
 <script src="sprites.js"></script>
+<script src="audio.js"></script>
 <script src="career.js"></script>
 <script src="game.js"></script>
 </body>
