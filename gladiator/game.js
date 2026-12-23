@@ -12,7 +12,7 @@
   const RW = W * SCALE;
   const RH = H * SCALE;
   /* Pit floor only — keep feet on scarred stone inside the painted walls/gates */
-  const ARENA = { cx: 160, cy: 114, rx: 98, ry: 40 };
+  const ARENA = { cx: 160, cy: 116, rx: 94, ry: 36 };
 
   const PLAYER = {
     hp: 100,
@@ -3630,14 +3630,30 @@
       const near = player && Math.hypot(player.x - cx, player.y - cy) < 48;
       if (!here && !near) return;
       g.save();
-      g.globalAlpha = here ? 0.5 : 0.22;
-      g.strokeStyle = here ? "#ffe14a" : "#2ef0e0";
-      g.lineWidth = here ? 2 : 1;
-      const hx = s.x + 1;
-      const hy = s.y > 90 ? s.y + 1 : s.y + 1;
-      const hw = s.w - 2;
-      const hh = s.y > 90 ? s.h - 2 : Math.min(s.h - 2, 36);
-      g.strokeRect(hx, hy, hw, hh);
+      if (s.y > 90) {
+        g.globalAlpha = here ? 0.55 : 0.25;
+        g.strokeStyle = here ? "#ffe14a" : "#2ef0e0";
+        g.lineWidth = here ? 2 : 1;
+        g.strokeRect(s.x + 1, s.y + 1, s.w - 2, s.h - 2);
+      } else {
+        /* Upper shops: soft floor wash + thin top rim — no big empty box over art */
+        const gx = s.x + s.w / 2;
+        const gy = 78;
+        const rad = g.createRadialGradient(gx, gy, 2, gx, gy, 28);
+        rad.addColorStop(0, here ? "rgba(255,225,74,0.22)" : "rgba(46,240,224,0.12)");
+        rad.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = rad;
+        g.beginPath();
+        g.ellipse(gx, gy, 30, 10, 0, 0, Math.PI * 2);
+        g.fill();
+        g.globalAlpha = here ? 0.7 : 0.35;
+        g.strokeStyle = here ? "#ffe14a" : "#2ef0e0";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(s.x + 4, s.y + s.h - 2);
+        g.lineTo(s.x + s.w - 4, s.y + s.h - 2);
+        g.stroke();
+      }
       g.restore();
       if (s.id === "home" || s.id === "court" || s.id === "gate") {
         const labelY = s.y - 5;
