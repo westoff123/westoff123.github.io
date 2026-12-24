@@ -1227,6 +1227,7 @@
         window.GS_CAREER.onMercy(run, player.hpMax);
         if (window.GS_BETTING) window.GS_BETTING.resetPitBets(run);
         if (diveLine) run.note = diveLine;
+        if (window.GS_STORY && window.GS_STORY.armStreetCheck) window.GS_STORY.armStreetCheck();
         $("mercy-blurb").textContent = (wave ? "You fell in wave " + wave + ". " : "") + run.note;
       }
     }

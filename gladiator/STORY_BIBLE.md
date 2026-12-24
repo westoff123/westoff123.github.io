@@ -323,4 +323,8 @@ Landed in code (Act I alignment + Act II missions pass):
 
 ---
 
-*Last updated: Act V · The Crown narrative + NG+ continuity; Leader final boss combat still deferred.*
+### District street events (Acts I–V)
+
+Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
+
+*Last updated: Street events across Acts I–V; Act V · The Crown narrative + NG+ continuity; Leader final boss combat still deferred.*
