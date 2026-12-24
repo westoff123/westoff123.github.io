@@ -3,21 +3,29 @@
 (function () {
   "use strict";
 
-  const WAGERS = [10, 25, 50, 100];
+  const HOUSE_WAGER_CAP = 60;
+  const PIT_BETS_PER_BOUT = 2;
+  const DIVE_COOLDOWN_BOUTS = 3;
+  const DIVE_PURSE_MIN = 75;
+  const DIVE_PURSE_MAX = 100;
+
+  const WAGERS = [10, 25, 40, 60];
   const TRICKS = [
     {
       id: "dull",
       name: "Dull Enemy Blade",
-      cost: 15,
-      blurb: "Grind the underdog's edge. Favorite hits softer.",
-      felix: "Greasing the scales? I never saw a thing.",
+      cost: 10,
+      blurb: "Favorite's edge goes soft. Big swing for cheap grease.",
+      felix: "Ten denarii of honesty. Don't tell the chalk.",
+      winNudge: 0.16,
     },
     {
       id: "spike",
       name: "Spiked Water",
-      cost: 20,
-      blurb: "Opponent starts woozy — less HP, short stagger.",
+      cost: 12,
+      blurb: "Opponent starts woozy — less HP, longer stagger.",
       felix: "Hydration is important. Especially when I poison it.",
+      winNudge: 0.18,
     },
   ];
 
@@ -37,8 +45,8 @@
     {
       id: "dive",
       name: "Take a Dive",
-      blurb: "Intentionally lose. Felix pays the refs — Mercy at 25 HP + a juicy dive purse.",
-      felix: "Fall pretty. The books love a tragedy.",
+      blurb: "Intentionally lose. Felix pays the refs — Mercy at 25 HP + a modest dive purse.",
+      felix: "Fall pretty. Save the big dive for when Rome actually calls.",
     },
   ];
 
@@ -46,6 +54,24 @@
     { id: "sand", name: "Slick Sand", cost: 18, blurb: "Opponent starts slower / staggered." },
     { id: "gate", name: "Bribed Gatekeeper", cost: 22, blurb: "Start the bout with +35 Crowd Hype." },
   ];
+
+  const CONDITIONS = [
+    { id: "fresh", label: "Fresh", mul: 1.1, tip: "Slept. Ate. Dangerous." },
+    { id: "bruised", label: "Bruised", mul: 0.86, tip: "Still limping from yesterday." },
+    { id: "hot", label: "Hot Streak", mul: 1.2, tip: "Crowd already chanting the name." },
+    { id: "sluggish", label: "Sluggish", mul: 0.8, tip: "Heavy feet. Cheap wine." },
+  ];
+
+  const STYLE_EDGES = {
+    "dual|hammer": { side: "a", label: "Fast vs Heavy", tip: "Speed cuts circles around iron." },
+    "hammer|dual": { side: "b", label: "Fast vs Heavy", tip: "Speed cuts circles around iron." },
+    "spear|gladius": { side: "a", label: "Reach Advantage", tip: "Trident owns the first step." },
+    "gladius|spear": { side: "b", label: "Reach Advantage", tip: "Trident owns the first step." },
+    "gladius|dual": { side: "a", label: "Shield Counter", tip: "Shield eats flurries for breakfast." },
+    "dual|gladius": { side: "b", label: "Shield Counter", tip: "Shield eats flurries for breakfast." },
+    "spear|hammer": { side: "a", label: "Keepaway", tip: "Reach before the cleave lands." },
+    "hammer|spear": { side: "b", label: "Keepaway", tip: "Reach before the cleave lands." },
+  };
 
   const POOL = [
     {
@@ -98,11 +124,51 @@
     },
   ];
 
+  const CALLS = {
+    crit: [
+      "Felix: “That’s a ledger entry with teeth!”",
+      "Felix: “CRIT! The chalk just blushed.”",
+      "Felix: “Somebody’s ticket just grew a spine.”",
+    ],
+    block: [
+      "Felix: “Shield says no. Crowd says louder.”",
+      "Felix: “Caught it cold. Beautiful manners.”",
+      "Felix: “That’s how you keep a payout breathing.”",
+    ],
+    combo: [
+      "Felix: “Chain’s cooking — don’t look away!”",
+      "Felix: “They’re painting the sand. I love this job.”",
+      "Felix: “Combo tax. Payable in blood.”",
+    ],
+    comeback: [
+      "Felix: “Comeback arc! Tear up the first ticket!”",
+      "Felix: “From the brink. The books hate this.”",
+      "Felix: “Underdog heartbeat. Feel that?”",
+    ],
+    upset: [
+      "Felix: “Upset brewing. I can smell the refunds.”",
+      "Felix: “Favorite’s wobbling. Smile wider.”",
+      "Felix: “If this lands, I’m raising drink prices.”",
+    ],
+    heavy: [
+      "Felix: “Heavy! The stands felt that one.”",
+      "Felix: “Iron meeting meat. Classic.”",
+    ],
+    low: [
+      "Felix: “Both on fumes. Somebody finish the math.”",
+      "Felix: “Sudden death energy. Don’t blink.”",
+    ],
+  };
+
   function el(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
     if (text != null) node.textContent = text;
     return node;
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
   }
 
   function emptyLedger() {
@@ -123,13 +189,42 @@
 
   function writeLedger(next) {
     if (!window.GS_STORY || !window.GS_STORY.debugSet) return;
-    const clean = {
-      betsWon: Math.max(0, next.betsWon | 0),
-      betsLost: Math.max(0, next.betsLost | 0),
-      netProfit: next.netProfit | 0,
-      divesTaken: Math.max(0, next.divesTaken | 0),
-    };
-    window.GS_STORY.debugSet({ betting: clean });
+    window.GS_STORY.debugSet({
+      betting: {
+        betsWon: Math.max(0, next.betsWon | 0),
+        betsLost: Math.max(0, next.betsLost | 0),
+        netProfit: next.netProfit | 0,
+        divesTaken: Math.max(0, next.divesTaken | 0),
+      },
+    });
+  }
+
+  function ensureHouse(run) {
+    if (!run) return;
+    if (run.pitBetsLeft == null) run.pitBetsLeft = PIT_BETS_PER_BOUT;
+    if (run.diveCooldown == null) run.diveCooldown = 0;
+    run.pitBetsLeft = clamp(run.pitBetsLeft | 0, 0, PIT_BETS_PER_BOUT);
+    run.diveCooldown = Math.max(0, run.diveCooldown | 0);
+  }
+
+  function pitBetsLeft(run) {
+    ensureHouse(run);
+    return run ? run.pitBetsLeft | 0 : 0;
+  }
+
+  function consumePitBet(run) {
+    ensureHouse(run);
+    if (!run || (run.pitBetsLeft | 0) <= 0) return false;
+    run.pitBetsLeft -= 1;
+    if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    return true;
+  }
+
+  function resetPitBets(run) {
+    if (!run) return;
+    run.pitBetsLeft = PIT_BETS_PER_BOUT;
+    if ((run.diveCooldown | 0) > 0) run.diveCooldown -= 1;
+    if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
   }
 
   const KIND_FALLBACK = {
@@ -145,25 +240,69 @@
     return (k.hp || 80) * 0.55 + (k.speed || 36) * 1.35;
   }
 
-  function oddsPair(a, b) {
-    const pa = powerScore(a);
-    const pb = powerScore(b);
-    const total = pa + pb || 1;
-    // Decimal multipliers from inverse win probability, house edge ~8%.
-    const pA = pa / total;
-    const pB = pb / total;
-    const edge = 0.92;
-    let oddA = edge / Math.max(0.12, pA);
-    let oddB = edge / Math.max(0.12, pB);
-    oddA = Math.round(oddA * 100) / 100;
-    oddB = Math.round(oddB * 100) / 100;
-    oddA = clamp(oddA, 1.2, 4.5);
-    oddB = clamp(oddB, 1.2, 4.5);
-    return { a: oddA, b: oddB, favor: pa >= pb ? "a" : "b" };
+  function pickCondition(seed, offset) {
+    const i = Math.abs((seed * 17 + offset * 31) | 0) % CONDITIONS.length;
+    return CONDITIONS[i];
   }
 
-  function clamp(v, lo, hi) {
-    return Math.max(lo, Math.min(hi, v));
+  function styleEdge(a, b) {
+    return STYLE_EDGES[a.style + "|" + b.style] || null;
+  }
+
+  function scoutMatchup(base, seed) {
+    const condA = pickCondition(seed, 1);
+    const condB = pickCondition(seed, 2);
+    const edge = styleEdge(base.a, base.b);
+    const a = Object.assign({}, base.a, {
+      condition: condA.label,
+      condId: condA.id,
+      condMul: condA.mul,
+    });
+    const b = Object.assign({}, base.b, {
+      condition: condB.label,
+      condId: condB.id,
+      condMul: condB.mul,
+    });
+    let trueA = powerScore(a) * condA.mul;
+    let trueB = powerScore(b) * condB.mul;
+    let matchupLabel = a.style + " vs " + b.style;
+    if (edge) {
+      matchupLabel = edge.label;
+      if (edge.side === "a") trueA *= 1.14;
+      else trueB *= 1.14;
+    }
+    // Soft posted odds: mild vig, under-prices condition swings so scouting pays.
+    const pubA = powerScore(a) * (0.92 + condA.mul * 0.08);
+    const pubB = powerScore(b) * (0.92 + condB.mul * 0.08);
+    const pubTotal = pubA + pubB || 1;
+    const vig = 0.98;
+    let oddA = vig / Math.max(0.14, pubA / pubTotal);
+    let oddB = vig / Math.max(0.14, pubB / pubTotal);
+    oddA = clamp(Math.round(oddA * 100) / 100, 1.25, 3.8);
+    oddB = clamp(Math.round(oddB * 100) / 100, 1.25, 3.8);
+
+    const trueTotal = trueA + trueB || 1;
+    const pTrueA = trueA / trueTotal;
+    const valueSide = (pTrueA * oddA > (1 - pTrueA) * oddB) ? "a" : "b";
+    const valueFighter = valueSide === "a" ? a : b;
+    const other = valueSide === "a" ? b : a;
+    const tips = [];
+    if (condA.mul !== condB.mul) {
+      tips.push(valueFighter.name + " looks " + valueFighter.condition.toLowerCase() +
+        " while " + other.name + " is " + other.condition.toLowerCase() + ".");
+    }
+    if (edge) tips.push(edge.tip);
+    tips.push("Felix slips: “Smart money’s sniffing " + valueFighter.name + ".”");
+    const scoutTip = tips[Math.abs(seed) % tips.length];
+
+    return {
+      a, b,
+      odds: { a: oddA, b: oddB, favor: pubA >= pubB ? "a" : "b" },
+      trueP: { a: pTrueA, b: 1 - pTrueA },
+      matchupLabel,
+      scoutTip,
+      valueSide,
+    };
   }
 
   function formatOdds(n) {
@@ -176,8 +315,8 @@
     const out = [];
     for (let i = 0; i < 3; i++) {
       const base = POOL[(start + i) % n];
-      const odds = oddsPair(base.a, base.b);
-      out.push(Object.assign({}, base, { odds }));
+      const scout = scoutMatchup(base, seed + i * 19);
+      out.push(Object.assign({}, base, scout));
     }
     return out;
   }
@@ -190,15 +329,17 @@
   }
 
   function isFree(run) {
-    // Career hub only exists after the pit gate opens — presence of a run means free.
     return !!(run && typeof run.gold === "number");
   }
 
+  function houseWagerMax(run) {
+    return Math.min(HOUSE_WAGER_CAP, (run && run.gold) | 0);
+  }
+
   function wagerCap(run, pick) {
-    const gold = (run && run.gold) | 0;
-    if (pick === "MAX") return Math.max(0, gold);
-    const n = pick | 0;
-    return Math.max(0, Math.min(n, gold));
+    const max = houseWagerMax(run);
+    if (pick === "MAX") return Math.max(0, max);
+    return Math.max(0, Math.min(pick | 0, max));
   }
 
   function boutOdds(run, fight) {
@@ -217,7 +358,8 @@
     const base = fight && fight.purse ? fight.purse : 40;
     const pressure = window.GS_CAREER && window.GS_CAREER.pressure
       ? window.GS_CAREER.pressure(run) : 0;
-    return Math.round(base * 1.35 + 20 + pressure * 8);
+    const raw = Math.round(base * 0.9 + 50 + pressure * 4);
+    return clamp(raw, DIVE_PURSE_MIN, DIVE_PURSE_MAX);
   }
 
   function activePlay(run) {
@@ -271,14 +413,23 @@
 
   function placeDive(run, fight) {
     if (!isFree(run)) return { ok: false, msg: "Win your freedom first—dead meat can't open a tab." };
+    ensureHouse(run);
     if (activePlay(run)) return { ok: false, msg: "Already have a play on your next bout." };
     if (fight && fight.final) return { ok: false, msg: "Even Felix won't insure a Crown dive. Pick a smaller bout." };
+    if ((run.diveCooldown | 0) > 0) {
+      return {
+        ok: false,
+        msg: "Felix waves you off. “Dive window closed — " + run.diveCooldown +
+          " bout" + (run.diveCooldown === 1 ? "" : "s") + " left. Act IV is the real payday.”",
+      };
+    }
     const purse = divePurse(run, fight);
     const res = setPlay(run, { type: "dive", purse: purse, fightId: fight && fight.id });
     if (!res.ok) return res;
     return {
       ok: true,
-      msg: "Dive locked. Lose on purpose — refs paid, Mercy at 25 HP, purse +" + purse + "d. “Fall pretty.”",
+      msg: "Dive locked. Lose on purpose — refs paid, Mercy at 25 HP, purse +" + purse +
+        "d. “Modest rescue. The big job comes later.”",
     };
   }
 
@@ -322,6 +473,7 @@
     clearPlay(run);
     run.gold += purse;
     run.hp = 25;
+    run.diveCooldown = DIVE_COOLDOWN_BOUTS;
     const ledger = readLedger();
     ledger.divesTaken += 1;
     ledger.betsWon += 1;
@@ -331,7 +483,8 @@
     return {
       ok: true,
       purse: purse,
-      msg: "Dive paid. Refs bought. +" + purse + "d. Bruised at 25 HP. Felix is already counting.",
+      msg: "Dive paid. Refs bought. +" + purse + "d. Bruised at 25 HP. Next dive in " +
+        DIVE_COOLDOWN_BOUTS + " bouts — Act IV still owns the real score.",
     };
   }
 
@@ -360,12 +513,12 @@
     const trick = TRICKS.find((t) => t.id === trickId);
     if (!trick) return null;
     if (trickId === "dull") {
-      spec.enemyDmgMul = 0.72;
+      spec.enemyDmgMul = 0.55;
       return trick;
     }
     if (trickId === "spike") {
-      spec.enemyHpMul = 0.82;
-      spec.enemyStagger = 0.9;
+      spec.enemyHpMul = 0.7;
+      spec.enemyStagger = 1.25;
       return trick;
     }
     return null;
@@ -389,10 +542,20 @@
     return FIGHTS.find((f) => !(run.beaten && run.beaten[f.id])) || FIGHTS[0] || null;
   }
 
+  function trueHeroWinP(spec) {
+    let p = 0.5;
+    if (spec && spec.trueP != null) p = spec.trueP;
+    else if (spec && spec.odds) p = 1 / Math.max(1.15, spec.odds);
+    const trick = TRICKS.find((t) => t.id === (spec && spec.trickId));
+    if (trick) p += trick.winNudge || 0;
+    return clamp(p, 0.12, 0.88);
+  }
+
   function buildSpectatorSpec(matchup, side, wager, trickId) {
     const pick = side === "b" ? matchup.b : matchup.a;
     const foe = side === "b" ? matchup.a : matchup.b;
     const odds = side === "b" ? matchup.odds.b : matchup.odds.a;
+    const trueP = side === "b" ? matchup.trueP.b : matchup.trueP.a;
     const spec = {
       matchupId: matchup.id,
       title: matchup.title,
@@ -400,6 +563,7 @@
       side: side === "b" ? "b" : "a",
       wager: wager | 0,
       odds: odds,
+      trueP: trueP,
       potential: Math.floor((wager | 0) * odds),
       fighter: Object.assign({}, pick),
       opponent: Object.assign({}, foe),
@@ -408,13 +572,21 @@
       enemyHpMul: 1,
       enemyStagger: 0,
       line: matchup.line,
+      scoutTip: matchup.scoutTip,
+      matchupLabel: matchup.matchupLabel,
     };
     if (trickId) applyTrick(spec, trickId);
     return spec;
   }
 
+  function commentaryLine(kind) {
+    const bag = CALLS[kind] || CALLS.heavy;
+    return bag[Math.floor(Math.random() * bag.length)];
+  }
+
   function paintBookie(sheetEl, run) {
     if (!sheetEl) return;
+    ensureHouse(run);
     sheetEl.replaceChildren();
     const who = (window.GS_STORY_DATA && window.GS_STORY_DATA.CHARACTERS.bookie) || {
       name: "Felix", role: "Town Bookie", hook: "Hustler. Hype merchant.",
@@ -443,7 +615,7 @@
       ? window.GS_STORY_DATA.FAN[(story && story.fanTier) | 0]
       : "Alley Whispers";
     sheetEl.appendChild(el("p", null, "Fan Club: " + fan + ". Purse: " + ((run && run.gold) | 0) + "d."));
-    sheetEl.appendChild(el("p", null, who.hook + " “The pit never sleeps. Neither does my chalk.”"));
+    sheetEl.appendChild(el("p", null, who.hook + " “Read the board. Blind tickets feed me.”"));
 
     const talkRow = el("div", "hub-line");
     const talk = el("button", "hub-btn story-talk", "Talk");
@@ -464,65 +636,82 @@
     sheetEl.appendChild(talkRow);
 
     /* ---- Pit Board ---- */
+    const left = pitBetsLeft(run);
     sheetEl.appendChild(el("h3", "bet-section", "Felix's Pit Board"));
-    sheetEl.appendChild(el("p", "bet-sub", "Live AI-vs-AI. Pick a side, grease the scales, watch the blood."));
+    sheetEl.appendChild(el("p", "bet-house",
+      left + "/" + PIT_BETS_PER_BOUT + " BETS LEFT THIS BOUT · house max " + HOUSE_WAGER_CAP + "d"));
+    sheetEl.appendChild(el("p", "bet-sub",
+      "“House limit's " + HOUSE_WAGER_CAP + "d and two tickets a bout, champ—I'm not funding your retirement till we pull a real job.”"));
+    sheetEl.appendChild(el("p", "bet-sub", "Scout the tells. Soft odds. Dirty tricks that actually swing."));
+
+    const locked = left <= 0;
+    if (locked) {
+      sheetEl.appendChild(el("p", "bet-mock",
+        "Board's closed till you fight your own bout. “Two tickets. Then earn the next card.”"));
+    }
 
     const card = rotateCard(daySeed(run));
     const board = el("div", "pit-board");
     card.forEach((m) => {
-      const box = el("div", "pit-card");
+      const box = el("div", "pit-card" + (locked ? " locked" : ""));
       box.dataset.match = m.id;
       box.appendChild(el("b", null, m.title));
       box.appendChild(el("p", "pit-line", "“" + m.line + "”"));
+
+      const scoutRow = el("div", "pit-scout");
+      scoutRow.appendChild(el("span", "cond", m.a.name + " · " + m.a.condition));
+      scoutRow.appendChild(el("span", "cond", m.b.name + " · " + m.b.condition));
+      box.appendChild(scoutRow);
+      box.appendChild(el("p", "pit-matchup", m.matchupLabel));
+      box.appendChild(el("p", "pit-tip", "Scout Tip: " + m.scoutTip));
 
       const row = el("div", "pit-sides");
       ["a", "b"].forEach((side) => {
         const f = m[side];
         const odd = m.odds[side];
-        const btn = el("button", "hub-btn pit-side" + (m.odds.favor === side ? " fav" : ""),
-          f.name + " · " + formatOdds(odd));
+        const value = m.valueSide === side;
+        const btn = el("button",
+          "hub-btn pit-side" + (m.odds.favor === side ? " fav" : "") + (value ? " value" : ""),
+          f.name + " · " + formatOdds(odd) + (value ? " ★" : ""));
         btn.type = "button";
         btn.dataset.bet = "side";
         btn.dataset.match = m.id;
         btn.dataset.side = side;
-        btn.title = f.feel + " · " + f.kind;
+        btn.title = f.feel + " · " + f.condition + " · " + f.kind;
+        if (locked) btn.disabled = true;
         row.appendChild(btn);
       });
       box.appendChild(row);
-
-      const meta = el("p", "pit-meta",
-        m.a.style + " vs " + m.b.style + " · " + (m.venue || "pit") +
-        " · HP feel " + Math.round(powerScore(m.a)) + "/" + Math.round(powerScore(m.b)));
-      box.appendChild(meta);
       board.appendChild(box);
     });
     sheetEl.appendChild(board);
 
     const controls = el("div", "bet-controls");
-    controls.appendChild(el("p", "bet-label", "Wager"));
+    controls.appendChild(el("p", "bet-label", "Wager (house max " + HOUSE_WAGER_CAP + "d)"));
     const wagerRow = el("div", "hub-line bet-wagers");
     WAGERS.forEach((w) => {
       const b = el("button", "hub-btn bet-wager", w + "d");
       b.type = "button";
       b.dataset.bet = "wager";
       b.dataset.amount = String(w);
-      if (((run && run.gold) | 0) < w) b.disabled = true;
+      if (locked || ((run && run.gold) | 0) < w) b.disabled = true;
       wagerRow.appendChild(b);
     });
     const maxBtn = el("button", "hub-btn bet-wager", "MAX");
     maxBtn.type = "button";
     maxBtn.dataset.bet = "wager";
     maxBtn.dataset.amount = "MAX";
-    if (((run && run.gold) | 0) < 1) maxBtn.disabled = true;
+    if (locked || houseWagerMax(run) < 1) maxBtn.disabled = true;
     wagerRow.appendChild(maxBtn);
     controls.appendChild(wagerRow);
 
-    controls.appendChild(el("p", "bet-label", "Dirty Bookie Trick (optional)"));
+    controls.appendChild(el("p", "bet-label", "Dirty Bookie Trick (optional — swings hard, costs little)"));
     const trickRow = el("div", "hub-line bet-tricks");
     const none = el("button", "hub-btn bet-trick is-on", "None");
     none.type = "button";
     none.dataset.bet = "trick";
     none.dataset.trick = "";
+    if (locked) none.disabled = true;
     trickRow.appendChild(none);
     TRICKS.forEach((t) => {
       const b = el("button", "hub-btn bet-trick", t.name + " · " + t.cost + "d");
@@ -530,12 +719,14 @@
       b.dataset.bet = "trick";
       b.dataset.trick = t.id;
       b.title = t.blurb + " — " + t.felix;
-      if (((run && run.gold) | 0) < t.cost) b.disabled = true;
+      if (locked || ((run && run.gold) | 0) < t.cost) b.disabled = true;
       trickRow.appendChild(b);
     });
     controls.appendChild(trickRow);
 
-    const pickHint = el("p", "bet-pick-hint", "Pick a fighter, a wager, then hit the bell.");
+    const pickHint = el("p", "bet-pick-hint", locked
+      ? "Fight your own bout to refresh the board."
+      : "Pick a scouted side, a wager, then hit the bell.");
     pickHint.dataset.betHint = "1";
     controls.appendChild(pickHint);
 
@@ -573,7 +764,7 @@
         if (bp.id === "back") {
           const odds = boutOdds(run, next);
           const row = el("div", "hub-line");
-          [25, 50, 100].forEach((w) => {
+          [25, 40, 60].forEach((w) => {
             const b = el("button", "hub-btn", "Wager " + w + "d · " + formatOdds(odds));
             b.type = "button";
             b.dataset.bet = "bout-back";
@@ -596,13 +787,17 @@
           box.appendChild(row);
         } else if (bp.id === "dive") {
           const purse = divePurse(run, next);
-          const b = el("button", "hub-btn", "Lock dive · +" + purse + "d if you lose");
+          const cool = run.diveCooldown | 0;
+          const b = el("button", "hub-btn", cool > 0
+            ? ("Dive cooling (" + cool + " left)")
+            : ("Lock dive · +" + purse + "d if you lose"));
           b.type = "button";
           b.dataset.bet = "bout-dive";
-          if (!next || (next && next.final)) b.disabled = true;
+          if (!next || (next && next.final) || cool > 0) b.disabled = true;
           box.appendChild(b);
           box.appendChild(el("p", "bet-safety",
-            "Safety: Felix pays the refs. A thrown bout returns you at 25 HP — career continues."));
+            "Safety: Mercy at 25 HP. Purse capped " + DIVE_PURSE_MIN + "–" + DIVE_PURSE_MAX +
+            "d · once every " + DIVE_COOLDOWN_BOUTS + " bouts. Act IV still owns the big payday."));
         }
         sheetEl.appendChild(box);
       });
@@ -613,10 +808,10 @@
     close.dataset.act = "close";
     sheetEl.appendChild(close);
 
-    wireBoardState(sheetEl, run, card);
+    wireBoardState(sheetEl, run, card, locked);
   }
 
-  function wireBoardState(sheetEl, run, card) {
+  function wireBoardState(sheetEl, run, card, locked) {
     const state = { match: null, side: null, wager: 25, trick: "" };
     const hint = sheetEl.querySelector("[data-bet-hint]");
     const go = sheetEl.querySelector("[data-bet='watch']");
@@ -637,19 +832,23 @@
       const trick = TRICKS.find((t) => t.id === state.trick);
       const trickCost = trick ? trick.cost : 0;
       const gold = (run && run.gold) | 0;
-      const ready = !!(state.match && state.side && amount >= 10 && gold >= amount + trickCost);
+      const betsOk = pitBetsLeft(run) > 0;
+      const ready = !locked && betsOk && !!(state.match && state.side && amount >= 10 && gold >= amount + trickCost);
       if (go) go.disabled = !ready;
       if (hint) {
-        if (!state.match || !state.side) hint.textContent = "Pick a fighter on the board.";
+        if (locked || !betsOk) hint.textContent = "No tickets left. Fight your career bout to refresh.";
+        else if (!state.match || !state.side) hint.textContent = "Pick a scouted fighter on the board.";
         else if (amount < 10) hint.textContent = "Need at least 10 denarii on the line.";
         else if (gold < amount + trickCost) hint.textContent = "Not enough denarii for wager + trick.";
         else {
           const m = card.find((c) => c.id === state.match);
           const odd = m ? m.odds[state.side] : 1.5;
           const pot = Math.floor(amount * odd);
+          const value = m && m.valueSide === state.side;
           hint.textContent = amount + "d → " + pot + "d potential" +
+            (value ? " · scout value ★" : "") +
             (trick ? " · " + trick.name + " (−" + trick.cost + "d)" : "") +
-            ". Felix: “" + (trick ? trick.felix : "Don't make me honest.") + "”";
+            ". Felix: “" + (trick ? trick.felix : (m && m.scoutTip) || "Don't make me honest.") + "”";
         }
       }
     }
@@ -679,12 +878,17 @@
       }
       if (op === "watch") {
         e.stopPropagation();
+        if (pitBetsLeft(run) <= 0) {
+          if (window.GS_STORY) window.GS_STORY.showToast("Felix", "Two tickets a bout. Fight first.");
+          return;
+        }
         const m = card.find((c) => c.id === state.match);
         if (!m || !state.side) return;
         const amount = wagerCap(run, state.wager);
         const trick = TRICKS.find((t) => t.id === state.trick);
         const trickCost = trick ? trick.cost : 0;
         if (amount < 10 || ((run.gold | 0) < amount + trickCost)) return;
+        if (amount > HOUSE_WAGER_CAP) return;
         const spec = buildSpectatorSpec(m, state.side, amount, state.trick || null);
         spec.trickCost = trickCost;
         if (typeof window.__GS_START_SPECTATOR === "function") {
@@ -695,42 +899,33 @@
       if (op === "cancel-play") {
         e.stopPropagation();
         const res = cancelPlay(run);
-        if (window.GS_STORY && window.GS_STORY.showToast) {
-          window.GS_STORY.showToast("Felix", res.msg || "");
-        }
+        if (window.GS_STORY && window.GS_STORY.showToast) window.GS_STORY.showToast("Felix", res.msg || "");
         paintBookie(sheetEl, run);
         return;
       }
       if (op === "bout-back") {
         e.stopPropagation();
         const res = placeBackYourself(run, nextGateFight(run), btn.dataset.amount | 0);
-        if (window.GS_STORY && window.GS_STORY.showToast) {
-          window.GS_STORY.showToast("Felix", res.msg || "Nope.");
-        }
+        if (window.GS_STORY && window.GS_STORY.showToast) window.GS_STORY.showToast("Felix", res.msg || "Nope.");
         paintBookie(sheetEl, run);
         return;
       }
       if (op === "bout-edge") {
         e.stopPropagation();
         const res = placeShadyEdge(run, btn.dataset.edge);
-        if (window.GS_STORY && window.GS_STORY.showToast) {
-          window.GS_STORY.showToast("Felix", res.msg || "Nope.");
-        }
+        if (window.GS_STORY && window.GS_STORY.showToast) window.GS_STORY.showToast("Felix", res.msg || "Nope.");
         paintBookie(sheetEl, run);
         return;
       }
       if (op === "bout-dive") {
         e.stopPropagation();
         const res = placeDive(run, nextGateFight(run));
-        if (window.GS_STORY && window.GS_STORY.showToast) {
-          window.GS_STORY.showToast("Felix", res.msg || "Nope.");
-        }
+        if (window.GS_STORY && window.GS_STORY.showToast) window.GS_STORY.showToast("Felix", res.msg || "Nope.");
         paintBookie(sheetEl, run);
         return;
       }
     };
 
-    // Default wager highlight
     if (((run && run.gold) | 0) >= 25) state.wager = 25;
     else if (((run && run.gold) | 0) >= 10) state.wager = 10;
     else state.wager = "MAX";
@@ -743,6 +938,7 @@
         "Pays out. “Told you the chalk doesn't lie — today.”",
         "“Take it before I invent a fee.” +" + profit + "d.",
         "Felix fans himself with your ticket. “Beautiful violence.”",
+        "“Scout paid. Trick paid. I'm almost proud.”",
       ];
       return lines[Math.floor(Math.random() * lines.length)];
     }
@@ -755,15 +951,12 @@
   }
 
   function resolveSkip(spec) {
-    // Weighted by inverse odds — favorite wins more often; tricks nudge.
-    let pHero = 1 / Math.max(1.1, spec.odds);
-    if (spec.trickId === "dull") pHero += 0.08;
-    if (spec.trickId === "spike") pHero += 0.1;
-    pHero = clamp(pHero, 0.18, 0.82);
-    return Math.random() < pHero ? "hero" : "foe";
+    return Math.random() < trueHeroWinP(spec) ? "hero" : "foe";
   }
 
   window.GS_BETTING = {
+    HOUSE_WAGER_CAP: HOUSE_WAGER_CAP,
+    PIT_BETS_PER_BOUT: PIT_BETS_PER_BOUT,
     WAGERS: WAGERS,
     TRICKS: TRICKS,
     BOUT_PLAYS: BOUT_PLAYS,
@@ -780,6 +973,8 @@
     recordPitResult: recordPitResult,
     felixPayoutLine: felixPayoutLine,
     resolveSkip: resolveSkip,
+    trueHeroWinP: trueHeroWinP,
+    commentaryLine: commentaryLine,
     activePlay: activePlay,
     clearPlay: clearPlay,
     settleBackYourself: settleBackYourself,
@@ -788,5 +983,9 @@
     nextGateFight: nextGateFight,
     boutOdds: boutOdds,
     divePurse: divePurse,
+    ensureHouse: ensureHouse,
+    pitBetsLeft: pitBetsLeft,
+    consumePitBet: consumePitBet,
+    resetPitBets: resetPitBets,
   };
 })();

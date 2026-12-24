@@ -935,6 +935,8 @@
       currentId: null,
       endless: false,
       endlessWave: 0,
+      pitBetsLeft: 2,
+      diveCooldown: 0,
       note: "You’re free. Open Fighter to choose your first talent, then pick a bout.",
     };
   }

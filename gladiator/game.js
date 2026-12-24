@@ -1225,6 +1225,7 @@
           }
         }
         window.GS_CAREER.onMercy(run, player.hpMax);
+        if (window.GS_BETTING) window.GS_BETTING.resetPitBets(run);
         if (diveLine) run.note = diveLine;
         $("mercy-blurb").textContent = (wave ? "You fell in wave " + wave + ". " : "") + run.note;
       }
@@ -1471,6 +1472,7 @@
       player.stam = Math.max(0, player.stam - stamCost);
       player.blockHits += 1;
       if (perfect) {
+        if (spectator) pitCall("block");
         if (chip) hurtPlayer(chip, e.x, e.y, 0.08, 24);
         if (player.alive) perfectEffect(e, hit.stagger || 0);
       } else {
@@ -1554,6 +1556,11 @@
     const label = crit ? (dmg + "!") : String(dmg);
     floater(e.x, e.y - 22, crit ? "CRIT" : label, skid ? "#9a9088" : crit ? "#ffe14a" : "#f4efe6");
     if (crit) floater(e.x + 8, e.y - 32, String(dmg), "#ff3db8");
+    if (spectator) {
+      if (crit) pitCall("crit");
+      else if (comboHits >= 4) pitCall("combo");
+      else if (opts.heavy || dmg >= 18) pitCall("heavy");
+    }
     burst(e.x, e.y - 8, skid ? "#9a9088" : crit ? "#ffe14a" : "#f4efe6", skid ? 3 : crit ? 12 : 7, skid ? 20 : 42);
     if (crit) burst(e.x, e.y - 14, "#ff3db8", 6, 55);
     if (!skid) {
@@ -2233,7 +2240,8 @@
         '<span id="spec-bet-badge"></span>' +
         '<button type="button" id="spec-speed" class="spec-btn">1x</button>' +
         '<button type="button" id="spec-skip" class="spec-btn">Skip to result</button>' +
-      '</div>';
+      '</div>' +
+      '<div class="spec-call" id="spec-call" hidden></div>';
     const frame = $("frame") || document.body;
     frame.appendChild(hud);
     $("spec-speed").addEventListener("click", () => {
@@ -2269,6 +2277,31 @@
       "Bet " + (spectator.spec.wager | 0) + "d on " + aName + " · payout " + pot + "d" +
       (spectator.spec.trickId ? " · trick" : "");
     $("spec-speed").textContent = (spectator.speed || 1) + "x";
+    const call = $("spec-call");
+    if (call && spectator.callText) {
+      call.hidden = false;
+      call.textContent = spectator.callText;
+    } else if (call) {
+      call.hidden = !spectator.callText;
+    }
+  }
+
+  function pitCall(kind) {
+    if (!spectator || spectator.settling || !window.GS_BETTING) return;
+    const now = time || 0;
+    if (spectator.callAt && now - spectator.callAt < 1.15 && kind !== "upset" && kind !== "comeback") return;
+    const line = window.GS_BETTING.commentaryLine(kind);
+    if (!line) return;
+    spectator.callText = line;
+    spectator.callAt = now;
+    const el = $("spec-call");
+    if (el) {
+      el.hidden = false;
+      el.textContent = line;
+      el.classList.remove("flash");
+      void el.offsetWidth;
+      el.classList.add("flash");
+    }
   }
 
   function dressSpectatorFighter(p, side) {
@@ -2281,15 +2314,17 @@
       : styleId === "hammer" ? "hammer"
       : "gladius";
     const w = weapons[weaponKey] || weapons.gladius;
+    const cond = side.condMul || 1;
     p.attackProf = Object.assign({}, style);
     p.specialKind = style.special;
-    p.dmg = 10 + (w.dmg || 0);
-    p.def = 2;
-    p.speed = 48;
+    p.dmg = Math.max(6, Math.round((10 + (w.dmg || 0)) * (0.85 + cond * 0.2)));
+    p.def = cond >= 1.1 ? 3 : 2;
+    p.speed = Math.round(48 * (0.88 + cond * 0.15));
     p.stamMax = 100;
     p.stam = 100;
-    p.hpMax = 100;
-    p.hp = 100;
+    const hp = Math.round(100 * cond);
+    p.hpMax = hp;
+    p.hp = hp;
     p.weaponLook = {
       len: w.len || 18, thick: w.thick || 1,
       color: w.color || "#e4e7ee", edge: w.edge || "#050308",
@@ -2298,15 +2333,29 @@
     p.look = null;
     p.spriteOverride = side.kind;
     p.specName = side.name;
+    p.condLabel = side.condition || "";
   }
 
   function beginSpectatorFight(spec) {
     if (!run || !spec || mode !== "hub") return;
+    if (window.GS_BETTING) window.GS_BETTING.ensureHouse(run);
+    if (window.GS_BETTING && window.GS_BETTING.pitBetsLeft(run) <= 0) {
+      if (window.GS_STORY) {
+        window.GS_STORY.showToast("Felix",
+          "House limit's 60d and two tickets a bout, champ—I'm not funding your retirement till we pull a real job.");
+      }
+      return;
+    }
     const wager = spec.wager | 0;
     const trickCost = spec.trickCost | 0;
     const total = wager + trickCost;
-    if (wager < 10 || (run.gold | 0) < total) {
-      if (window.GS_STORY) window.GS_STORY.showToast("Felix", "Not enough denarii.");
+    const cap = window.GS_BETTING ? window.GS_BETTING.HOUSE_WAGER_CAP : 60;
+    if (wager < 10 || wager > cap || (run.gold | 0) < total) {
+      if (window.GS_STORY) window.GS_STORY.showToast("Felix", "Not enough denarii — or over the house max.");
+      return;
+    }
+    if (window.GS_BETTING && !window.GS_BETTING.consumePitBet(run)) {
+      if (window.GS_STORY) window.GS_STORY.showToast("Felix", "No tickets left this bout.");
       return;
     }
     run.gold -= total;
@@ -2321,6 +2370,12 @@
       aiTick: 0,
       snapshotDays: run.days,
       snapshotWins: run.wins,
+      callText: spec.scoutTip ? ("Scout: " + spec.scoutTip) : "Felix: “Bell’s up. Don’t blink.”",
+      callAt: 0,
+      sawComeback: false,
+      sawUpset: false,
+      lastHeroHp: 1,
+      lastFoeHp: 1,
     };
     exhibition = null;
     riot = null;
@@ -2348,6 +2403,9 @@
     enemy = spawnEnemy(spec.opponent.kind);
     enemy.x = 160;
     enemy.y = ARENA.cy - 18;
+    const foeCond = spec.opponent.condMul || 1;
+    enemy.hp = enemy.hpMax = Math.max(24, Math.round(enemy.hpMax * foeCond));
+    enemy.speed = Math.max(14, Math.round(enemy.speed * (0.88 + foeCond * 0.15)));
     if (spec.enemyHpMul && spec.enemyHpMul !== 1) {
       enemy.hp = enemy.hpMax = Math.max(20, Math.round(enemy.hpMax * spec.enemyHpMul));
     }
@@ -2368,14 +2426,17 @@
     ensureSpectatorHud();
     mode = "intro";
     introT = 1.35;
+    const tip = spec.scoutTip ? spec.scoutTip : (spec.matchupLabel || "");
     showBanner("Felix's Pit", spec.title,
       "Betting " + wager + "d on " + spec.fighter.name + " @ " +
-      (window.GS_BETTING ? window.GS_BETTING.formatOdds(spec.odds) : spec.odds + "x"),
+      (window.GS_BETTING ? window.GS_BETTING.formatOdds(spec.odds) : spec.odds + "x") +
+      (tip ? " · " + tip : ""),
       introT);
     announce("Pit board. " + spec.fighter.name + " versus " + spec.opponent.name + ".");
     sfx("horn");
     syncMusicScene(true);
     syncSpectatorHud();
+    pitCall(spec.trueP >= 0.55 ? "combo" : "upset");
   }
 
   function settleSpectator(winnerSide) {
@@ -3092,6 +3153,7 @@
     run = winner;
     let betLine = "";
     if (window.GS_BETTING) {
+      window.GS_BETTING.resetPitBets(run);
       const back = window.GS_BETTING.settleBackYourself(run, true);
       if (back) betLine = " " + back.msg;
       // Winning cancels a dive / unused edge without refund (edge already spent at bell).
@@ -3621,6 +3683,22 @@
     if (mode !== "fight") return;
     collectGifts(step);
     checkLesson();
+    if (spectator && player && enemy && player.alive && enemy.alive) {
+      const hRatio = player.hpMax ? player.hp / player.hpMax : 1;
+      const fRatio = enemy.hpMax ? enemy.hp / enemy.hpMax : 1;
+      if (!spectator.sawComeback && spectator.lastHeroHp < 0.35 && hRatio > 0.55) {
+        spectator.sawComeback = true;
+        pitCall("comeback");
+      }
+      if (!spectator.sawUpset && spectator.spec && spectator.spec.trueP < 0.45 &&
+          hRatio > fRatio + 0.2 && fRatio < 0.55) {
+        spectator.sawUpset = true;
+        pitCall("upset");
+      }
+      if (hRatio < 0.28 && fRatio < 0.28) pitCall("low");
+      spectator.lastHeroHp = hRatio;
+      spectator.lastFoeHp = fRatio;
+    }
   }
 
   function drawText(g, text, x, y, color, scale, opt) {
