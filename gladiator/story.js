@@ -536,6 +536,20 @@
     root.style.removeProperty("--story-scene");
   }
 
+  function dismissToast() {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    const root = document.getElementById("story-toast");
+    if (!root) return;
+    root.hidden = true;
+    root.removeAttribute("data-open");
+    root.removeAttribute("data-kind");
+    root.className = "story-toast toast-top";
+    root.replaceChildren();
+  }
+
   function showToast(title, body, opts) {
     opts = opts || {};
     let root = document.getElementById("story-toast");
@@ -563,35 +577,49 @@
     if (kind) root.setAttribute("data-kind", kind);
     else root.removeAttribute("data-kind");
     if (toastTimer) clearTimeout(toastTimer);
-    const ms = opts.duration | 0 || (kind === "highbox" ? 7200 : 4200);
-    toastTimer = setTimeout(() => {
-      root.hidden = true;
-      root.removeAttribute("data-open");
-      root.removeAttribute("data-kind");
-      root.className = "story-toast toast-top";
-      root.replaceChildren();
-    }, ms);
+    const ms = opts.duration | 0 || (kind === "highbox" ? 4200 : 4200);
+    toastTimer = setTimeout(() => dismissToast(), ms);
+  }
+
+  function dismissHighBoxFlash(immediate) {
+    const flash = document.getElementById("story-highbox-flash");
+    if (showHighBoxFlash._timer) {
+      clearTimeout(showHighBoxFlash._timer);
+      showHighBoxFlash._timer = null;
+    }
+    if (showHighBoxFlash._fadeTimer) {
+      clearTimeout(showHighBoxFlash._fadeTimer);
+      showHighBoxFlash._fadeTimer = null;
+    }
+    if (!flash) return;
+    const hideNow = () => {
+      flash.hidden = true;
+      flash.removeAttribute("data-open");
+      flash.classList.remove("is-out");
+      flash.replaceChildren();
+      flash.style.removeProperty("opacity");
+      if (flash.parentNode) flash.parentNode.removeChild(flash);
+    };
+    if (immediate || flash.hidden || !flash.getAttribute("data-open")) {
+      hideNow();
+      return;
+    }
+    flash.classList.add("is-out");
+    showHighBoxFlash._fadeTimer = setTimeout(hideNow, 420);
   }
 
   function showHighBoxFlash() {
-    let flash = document.getElementById("story-highbox-flash");
-    if (!flash) {
-      flash = el("div", "story-highbox-flash");
-      flash.id = "story-highbox-flash";
-      document.body.appendChild(flash);
-    }
+    dismissHighBoxFlash(true);
+    const flash = el("div", "story-highbox-flash");
+    flash.id = "story-highbox-flash";
+    flash.setAttribute("aria-hidden", "true");
+    document.body.appendChild(flash);
     flash.style.setProperty("--story-scene", 'url("' + sceneUrl("grandstand") + '")');
-    flash.replaceChildren();
-    const bust = makePortraitImg("leader", "flash-bust");
-    flash.appendChild(bust);
+    flash.appendChild(makePortraitImg("leader", "flash-bust"));
     flash.hidden = false;
     flash.setAttribute("data-open", "1");
-    if (showHighBoxFlash._timer) clearTimeout(showHighBoxFlash._timer);
-    showHighBoxFlash._timer = setTimeout(() => {
-      flash.hidden = true;
-      flash.removeAttribute("data-open");
-      flash.replaceChildren();
-    }, 7800);
+    // Hold ~2.4s, then fade out (~0.4s) → gone by ~2.8s
+    showHighBoxFlash._timer = setTimeout(() => dismissHighBoxFlash(false), 2400);
   }
 
   function showHighBoxMirror() {
@@ -603,7 +631,7 @@
     showToast(
       title,
       "The stands hush. In the High Box, a figure rises half a step — and silently mirrors your exact Q salute with a gilded left glove.",
-      { kind: "highbox", duration: 7800, portrait: "leader" }
+      { kind: "highbox", duration: 4200, portrait: "leader" }
     );
     try {
       if (window.GS_AUDIO) {
@@ -1249,6 +1277,8 @@
   }
 
   function paintDialogue() {
+    dismissHighBoxFlash(true);
+    dismissToast();
     const root = overlay();
     if (!root || !session.beat) return;
     const beat = session.beat;
@@ -1369,6 +1399,18 @@
     return true;
   }
 
+  /** Debug / verify: open a specific beat by id (dismisses High Box flash). */
+  function forceBeat(beatId) {
+    const beat = (Data().BEATS || []).find((b) => b.id === beatId);
+    if (!beat) return false;
+    session.beat = materializeBeat(beat);
+    session.lineIndex = 0;
+    session.choiceMade = false;
+    session.showingReply = false;
+    paintDialogue();
+    return true;
+  }
+
   function advanceLine() {
     if (!session.beat || session.choiceMade) return;
     if (session.lineIndex < session.beat.lines.length - 1) {
@@ -1417,6 +1459,7 @@
   }
 
   function closeStory() {
+    dismissHighBoxFlash(true);
     const root = overlay();
     if (root) {
       root.hidden = true;
@@ -1515,6 +1558,8 @@
   }
 
   function paintLedger() {
+    dismissHighBoxFlash(true);
+    dismissToast();
     const root = overlay();
     if (!root) return;
     root.hidden = false;
@@ -1931,6 +1976,8 @@
 
   function decorateHub(dock, run, sheet) {
     if (!dock || !run) return;
+    dismissHighBoxFlash(true);
+    dismissToast();
     ensureOverheard(dock);
     const row = dock.querySelector(".hub-row");
     decorateHubTabs(row);
@@ -2166,6 +2213,7 @@
     pickBeat: pickBeat,
     hubToChar: hubToChar,
     openTalk: openTalk,
+    forceBeat: forceBeat,
     paintLedger: paintLedger,
     decorateHub: decorateHub,
     handleClick: handleClick,
@@ -2178,7 +2226,10 @@
     missionBonus: missionBonus,
     applyHealBoost: applyHealBoost,
     showToast: showToast,
+    dismissToast: dismissToast,
+    showHighBoxFlash: showHighBoxFlash,
     showHighBoxMirror: showHighBoxMirror,
+    dismissHighBoxFlash: dismissHighBoxFlash,
     portraitSrc: portraitSrc,
     makePortraitImg: makePortraitImg,
     unlockActIII: unlockActIII,
