@@ -13,6 +13,9 @@
       name: "Kaeso",
       role: "Blacksmith",
       hook: "Bitter steel. Bitterer memory.",
+      portrait: "kaeso",
+      accent: "forge",
+      scene: "district",
     },
     healer: {
       id: "healer",
@@ -20,6 +23,9 @@
       name: "Livia",
       role: "Healer",
       hook: "Tired clinic hands. Roman debt. Still likes helping.",
+      portrait: "livia",
+      accent: "clinic",
+      scene: "district",
     },
     yard: {
       id: "yard",
@@ -27,6 +33,9 @@
       name: "Bran",
       role: "Yard Guard",
       hook: "Chronically bored on shift. Tips only if the show gets better.",
+      portrait: "bran",
+      accent: "torch",
+      scene: "district",
     },
     market: {
       id: "market",
@@ -34,6 +43,9 @@
       name: "Nix",
       role: "Relics Dealer",
       hook: "Friendliest stall on the street. In it for the love of the game.",
+      portrait: "nix",
+      accent: "neon",
+      scene: "district",
     },
     tavern: {
       id: "tavern",
@@ -41,6 +53,9 @@
       name: "Mara",
       role: "Tavern Keeper",
       hook: "Sharp tongue. Cheap wine. District heart.",
+      portrait: "mara",
+      accent: "wine",
+      scene: "tavern",
     },
     bookie: {
       id: "bookie",
@@ -48,8 +63,30 @@
       name: "Felix",
       role: "Town Bookie",
       hook: "Hustler. Hype merchant. Loyal to the purse.",
+      portrait: "felix",
+      accent: "gilt",
+      scene: "district",
     },
   };
+
+  const LEADER = {
+    id: "leader",
+    name: "The High Box",
+    role: "Leader of Rome",
+    portrait: "leader",
+    accent: "gilded",
+    scene: "grandstand",
+  };
+
+  const SCENES = {
+    tavern: "assets/tavern.webp",
+    district: "assets/district.webp",
+    grandstand: "assets/grandstand.webp",
+    colosseum: "assets/colosseum.webp",
+    pit: "assets/pit.webp",
+  };
+
+  const PORTRAIT_BASE = "assets/portraits/";
 
   const CLUES = {
     "cell-notches": {
@@ -3844,6 +3881,9 @@
     BOND: BOND,
     FAN: FAN,
     CHARACTERS: CHARACTERS,
+    LEADER: LEADER,
+    SCENES: SCENES,
+    PORTRAIT_BASE: PORTRAIT_BASE,
     CLUES: CLUES,
     BEATS: BEATS,
     MISSIONS: MISSIONS,

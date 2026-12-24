@@ -461,6 +461,81 @@
     return null;
   }
 
+  function portraitKey(characterId) {
+    if (characterId === "leader") return (Data().LEADER && Data().LEADER.portrait) || "leader";
+    const who = Data().CHARACTERS[characterId];
+    return (who && who.portrait) || characterId;
+  }
+
+  function portraitSrc(characterId) {
+    const base = Data().PORTRAIT_BASE || "assets/portraits/";
+    return base + portraitKey(characterId) + ".webp";
+  }
+
+  function accentFor(characterId) {
+    if (characterId === "leader") return (Data().LEADER && Data().LEADER.accent) || "gilded";
+    const who = Data().CHARACTERS[characterId];
+    return (who && who.accent) || "forge";
+  }
+
+  function sceneKeyFor(characterId, beat) {
+    if (beat && (beat.echo || (beat.when && beat.when.afterEcho))) return "pit";
+    if (characterId === "leader") return "grandstand";
+    if (beat && beat.id && /highbox|decree|leader|rail|gilded|mirror/i.test(beat.id)) {
+      if (characterId === "tavern" || characterId === "market" || characterId === "smith") return "grandstand";
+    }
+    const who = Data().CHARACTERS[characterId];
+    return (who && who.scene) || "district";
+  }
+
+  function sceneUrl(key) {
+    const scenes = Data().SCENES || {};
+    return scenes[key] || scenes.district || "assets/district.webp";
+  }
+
+  function makePortraitImg(characterId, cls) {
+    const figure = el("figure", "story-portrait " + (cls || "") + " accent-" + accentFor(characterId));
+    figure.dataset.char = characterId || "";
+    const img = document.createElement("img");
+    img.src = portraitSrc(characterId);
+    img.alt = characterId === "leader"
+      ? ((Data().LEADER && Data().LEADER.name) || "The High Box")
+      : ((Data().CHARACTERS[characterId] || {}).name || "Portrait");
+    img.width = 512;
+    img.height = 512;
+    img.decoding = "async";
+    img.draggable = false;
+    figure.appendChild(img);
+    const rim = el("span", "portrait-rim");
+    figure.appendChild(rim);
+    return figure;
+  }
+
+  function toneLabel(tone) {
+    const key = TONE_TO_REP[tone] || tone;
+    if (!key) return "";
+    return String(key).toUpperCase();
+  }
+
+  function applyScene(root, characterId, beat) {
+    if (!root) return;
+    const key = sceneKeyFor(characterId, beat);
+    root.classList.add("has-scene");
+    root.dataset.scene = key;
+    root.dataset.speaker = characterId || "";
+    root.dataset.accent = accentFor(characterId);
+    root.style.setProperty("--story-scene", 'url("' + sceneUrl(key) + '")');
+  }
+
+  function clearScene(root) {
+    if (!root) return;
+    root.classList.remove("has-scene");
+    root.removeAttribute("data-scene");
+    root.removeAttribute("data-speaker");
+    root.removeAttribute("data-accent");
+    root.style.removeProperty("--story-scene");
+  }
+
   function showToast(title, body, opts) {
     opts = opts || {};
     let root = document.getElementById("story-toast");
@@ -469,22 +544,54 @@
       root.id = "story-toast";
       document.body.appendChild(root);
     }
-    root.className = "story-toast" + (opts.kind ? (" " + opts.kind) : "");
+    const kind = opts.kind || "";
+    root.className = "story-toast toast-top" + (kind ? (" " + kind) : "");
     root.replaceChildren();
-    root.appendChild(el("p", "story-toast-kicker", title || "Mission"));
-    if (body) root.appendChild(el("p", "story-toast-body", body));
+
+    if (opts.portrait) {
+      const thumb = makePortraitImg(opts.portrait, "toast-thumb");
+      root.appendChild(thumb);
+    }
+
+    const copy = el("div", "toast-copy");
+    copy.appendChild(el("p", "story-toast-kicker", title || "Mission"));
+    if (body) copy.appendChild(el("p", "story-toast-body", body));
+    root.appendChild(copy);
+
     root.hidden = false;
     root.setAttribute("data-open", "1");
-    if (opts.kind) root.setAttribute("data-kind", opts.kind);
+    if (kind) root.setAttribute("data-kind", kind);
     else root.removeAttribute("data-kind");
     if (toastTimer) clearTimeout(toastTimer);
-    const ms = opts.duration | 0 || (opts.kind === "highbox" ? 7200 : 4200);
+    const ms = opts.duration | 0 || (kind === "highbox" ? 7200 : 4200);
     toastTimer = setTimeout(() => {
       root.hidden = true;
       root.removeAttribute("data-open");
       root.removeAttribute("data-kind");
-      root.className = "story-toast";
+      root.className = "story-toast toast-top";
+      root.replaceChildren();
     }, ms);
+  }
+
+  function showHighBoxFlash() {
+    let flash = document.getElementById("story-highbox-flash");
+    if (!flash) {
+      flash = el("div", "story-highbox-flash");
+      flash.id = "story-highbox-flash";
+      document.body.appendChild(flash);
+    }
+    flash.style.setProperty("--story-scene", 'url("' + sceneUrl("grandstand") + '")');
+    flash.replaceChildren();
+    const bust = makePortraitImg("leader", "flash-bust");
+    flash.appendChild(bust);
+    flash.hidden = false;
+    flash.setAttribute("data-open", "1");
+    if (showHighBoxFlash._timer) clearTimeout(showHighBoxFlash._timer);
+    showHighBoxFlash._timer = setTimeout(() => {
+      flash.hidden = true;
+      flash.removeAttribute("data-open");
+      flash.replaceChildren();
+    }, 7800);
   }
 
   function showHighBoxMirror() {
@@ -492,10 +599,11 @@
     const title = (nick === "The High Box" || nick === "The Boxman")
       ? ("Mirrored Salute · " + nick)
       : ("High Box · " + nick);
+    showHighBoxFlash();
     showToast(
       title,
       "The stands hush. In the High Box, a figure rises half a step — and silently mirrors your exact Q salute with a gilded left glove.",
-      { kind: "highbox", duration: 7800 }
+      { kind: "highbox", duration: 7800, portrait: "leader" }
     );
     try {
       if (window.GS_AUDIO) {
@@ -1145,19 +1253,38 @@
     if (!root || !session.beat) return;
     const beat = session.beat;
     const who = Data().CHARACTERS[beat.character];
+    if (!who) return;
     root.hidden = false;
     root.setAttribute("data-open", "1");
     root.replaceChildren();
+    applyScene(root, beat.character, beat);
 
-    const card = el("div", "story-card");
+    const scene = el("div", "story-scene");
+    scene.setAttribute("aria-hidden", "true");
+    root.appendChild(scene);
+
+    const stage = el("div", "story-stage");
+    const portraitId = (beat.id && /highbox|leader-decree/i.test(beat.id) && beat.character === "leader")
+      ? "leader"
+      : beat.character;
+    stage.appendChild(makePortraitImg(portraitId, "dialogue-bust"));
+
+    const card = el("div", "story-card accent-" + accentFor(beat.character));
     const kicker = beat.reactive
       ? "Street reaction · Act " + actNumber()
       : beat.echo
         ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
         : "District talk · Act " + actNumber();
     card.appendChild(el("p", "story-kicker", kicker));
-    card.appendChild(el("h2", "story-name", who.name));
-    card.appendChild(el("p", "story-role", who.role + " · Bond: " + Data().BOND[state.characters[beat.character].bond]));
+
+    const nameplate = el("div", "story-nameplate");
+    nameplate.appendChild(el("h2", "story-name", who.name));
+    const bond = Data().BOND[state.characters[beat.character].bond] || Data().BOND[0];
+    const rolePill = el("p", "story-role");
+    rolePill.appendChild(el("span", "role-pill", who.role));
+    rolePill.appendChild(el("span", "bond-pill", "Bond · " + bond));
+    nameplate.appendChild(rolePill);
+    card.appendChild(nameplate);
 
     const lines = el("div", "story-lines");
     const filled = fillLines(beat.lines);
@@ -1181,11 +1308,18 @@
     } else if (hasChoices && !session.choiceMade) {
       beat.choices.forEach((choice, i) => {
         const label = fillRaw(choice.text);
-        const b = el("button", "story-btn choice", (i + 1) + " · " + label);
+        const tone = choice.tone || "";
+        const b = el("button", "story-btn choice" + (tone ? (" tone-" + (TONE_TO_REP[tone] || tone)) : ""));
         b.type = "button";
         b.dataset.story = "choice";
         b.dataset.idx = String(i);
-        if (choice.tone) b.dataset.tone = choice.tone;
+        if (tone) b.dataset.tone = tone;
+        if (tone) {
+          const tag = el("span", "tone-tag", toneLabel(tone));
+          b.appendChild(tag);
+        }
+        const txt = el("span", "choice-text", (i + 1) + " · " + label);
+        b.appendChild(txt);
         actions.appendChild(b);
       });
       const n = beat.choices.length;
@@ -1204,7 +1338,8 @@
     skip.type = "button";
     skip.dataset.story = "close";
     card.appendChild(skip);
-    root.appendChild(card);
+    stage.appendChild(card);
+    root.appendChild(stage);
   }
 
   function materializeBeat(beat) {
@@ -1286,6 +1421,7 @@
     if (root) {
       root.hidden = true;
       root.removeAttribute("data-open");
+      clearScene(root);
       root.replaceChildren();
     }
     session.beat = null;
@@ -1386,7 +1522,15 @@
     root.replaceChildren();
     session.beat = { id: "__ledger__", character: "bookie", lines: [""], choices: [] };
     session.choiceMade = true;
+    applyScene(root, "bookie", null);
+    root.dataset.scene = "district";
+    root.style.setProperty("--story-scene", 'url("' + sceneUrl("district") + '")');
 
+    const scene = el("div", "story-scene");
+    scene.setAttribute("aria-hidden", "true");
+    root.appendChild(scene);
+
+    const stage = el("div", "story-stage ledger-stage");
     const card = el("div", "story-card ledger-card");
     card.appendChild(el("p", "story-kicker", "District Ledger · Act " + actNumber() + " · " + actTitle()));
     card.appendChild(el("h2", "story-name", "The street remembers"));
@@ -1394,6 +1538,20 @@
       "Career run " + Math.max(1, state.runNumber || 1) +
       " · Deaths " + state.deaths +
       " · Hype peak " + state.hypePeak));
+
+    const cast = el("div", "ledger-cast");
+    Object.keys(Data().CHARACTERS).forEach((id) => {
+      const who = Data().CHARACTERS[id];
+      const chip = el("div", "ledger-cast-chip accent-" + accentFor(id));
+      chip.appendChild(makePortraitImg(id, "ledger-avatar"));
+      chip.appendChild(el("span", null, who.name));
+      cast.appendChild(chip);
+    });
+    const leadChip = el("div", "ledger-cast-chip accent-gilded");
+    leadChip.appendChild(makePortraitImg("leader", "ledger-avatar"));
+    leadChip.appendChild(el("span", null, leaderNickname()));
+    cast.appendChild(leadChip);
+    card.appendChild(cast);
 
     const fan = el("div", "ledger-block");
     fan.appendChild(el("h3", null, "Fan Club"));
@@ -1423,11 +1581,15 @@
       Object.keys(Data().MISSIONS || {}).forEach((id) => {
         const meta = Data().MISSIONS[id];
         const li = el("li", "mission-row");
+        const portraitId = id === "leader" ? "leader" : meta.character;
+        li.appendChild(makePortraitImg(portraitId, "mission-avatar"));
+        const body = el("div", "mission-body");
         const who = id === "leader" ? "Leader of Rome" : (Data().CHARACTERS[meta.character] || {}).name || meta.character;
         const title = (state.flags["act3"] && meta.titleAct3) ? meta.titleAct3 : meta.title;
-        li.appendChild(el("b", null, title));
-        li.appendChild(document.createTextNode(" · " + who));
-        li.appendChild(el("p", "mission-progress", missionProgressLine(id)));
+        body.appendChild(el("b", null, title));
+        body.appendChild(document.createTextNode(" · " + who));
+        body.appendChild(el("p", "mission-progress", missionProgressLine(id)));
+        li.appendChild(body);
         ul.appendChild(li);
       });
       missions.appendChild(ul);
@@ -1436,11 +1598,13 @@
 
     const bonds = el("div", "ledger-block");
     bonds.appendChild(el("h3", null, "Bonds"));
-    const list = el("ul", "ledger-list");
+    const list = el("ul", "ledger-list bond-list");
     Object.keys(Data().CHARACTERS).forEach((id) => {
       const who = Data().CHARACTERS[id];
       const ch = state.characters[id];
-      const li = el("li", null, who.name + " · " + who.role + " — " + Data().BOND[ch.bond]);
+      const li = el("li", "bond-row");
+      li.appendChild(makePortraitImg(id, "bond-avatar"));
+      li.appendChild(el("span", null, who.name + " · " + who.role + " — " + Data().BOND[ch.bond]));
       list.appendChild(li);
     });
     bonds.appendChild(list);
@@ -1496,7 +1660,8 @@
     done.dataset.story = "close";
     card.appendChild(done);
     card.appendChild(el("p", "story-hint", "Esc · close"));
-    root.appendChild(card);
+    stage.appendChild(card);
+    root.appendChild(stage);
   }
 
   function overheardLine() {
@@ -1735,10 +1900,40 @@
     banner.appendChild(el("p", "street-overheard-line", overheardLine()));
   }
 
+  function ensureSheetPortrait(sheetEl, charId) {
+    if (!sheetEl || !charId || !Data().CHARACTERS[charId]) return;
+    if (sheetEl.querySelector(".hub-portrait-head")) return;
+    const h3 = sheetEl.querySelector("h3");
+    if (!h3) return;
+    const head = el("div", "hub-portrait-head accent-" + accentFor(charId));
+    head.appendChild(makePortraitImg(charId, "hub-bust"));
+    const titles = el("div", "hub-portrait-titles");
+    const who = Data().CHARACTERS[charId];
+    const name = el("h3", null, who.name + " · " + who.role);
+    titles.appendChild(name);
+    const bond = Data().BOND[(state.characters[charId] || {}).bond | 0] || "";
+    titles.appendChild(el("p", "hub-portrait-sub", bond ? ("Bond · " + bond) : who.hook));
+    head.appendChild(titles);
+    h3.replaceWith(head);
+  }
+
+  function decorateHubTabs(row) {
+    if (!row) return;
+    row.querySelectorAll("button[data-act='open']").forEach((btn) => {
+      const hubId = btn.dataset.arg;
+      const charId = hubToChar(hubId);
+      if (!charId || btn.querySelector(".hub-tab-face")) return;
+      const face = makePortraitImg(charId, "hub-tab-face");
+      btn.classList.add("has-face");
+      btn.insertBefore(face, btn.firstChild);
+    });
+  }
+
   function decorateHub(dock, run, sheet) {
     if (!dock || !run) return;
     ensureOverheard(dock);
     const row = dock.querySelector(".hub-row");
+    decorateHubTabs(row);
     if (row && !row.querySelector('[data-story-tab="bookie"]')) {
       const bookie = el("button", "hub-btn story-tab", "Bookie");
       bookie.type = "button";
@@ -1777,6 +1972,7 @@
     if (sheet === "bookie") {
       if (window.GS_BETTING && window.GS_BETTING.paintBookie) {
         window.GS_BETTING.paintBookie(sheetEl, run);
+        ensureSheetPortrait(sheetEl, "bookie");
         const closeBtn = sheetEl.querySelector('button[data-act="close"]');
         appendMissionActions(sheetEl, "bookie", run);
         if (closeBtn && closeBtn.parentNode === sheetEl) {
@@ -1786,6 +1982,7 @@
         sheetEl.replaceChildren();
         const who = Data().CHARACTERS.bookie;
         sheetEl.appendChild(el("h3", null, who.name + " · " + who.role));
+        ensureSheetPortrait(sheetEl, "bookie");
         sheetEl.appendChild(el("p", null, "Fan Club: " + Data().FAN[state.fanTier] + ". Hype peak " + state.hypePeak + "."));
         sheetEl.appendChild(el("p", null, who.hook));
         const talk = el("button", "hub-btn primary story-talk", hasFresh("bookie", run) ? "Talk !" : "Talk");
@@ -1809,6 +2006,7 @@
 
     const charId = hubToChar(sheet);
     if (!charId) return;
+    ensureSheetPortrait(sheetEl, charId);
 
     if (charId === "yard" && state.missions.yard.awayLeft > 0) {
       if (!sheetEl.querySelector(".temp-guard") && !sheetEl.querySelector(".mission-away")) {
@@ -1981,6 +2179,8 @@
     applyHealBoost: applyHealBoost,
     showToast: showToast,
     showHighBoxMirror: showHighBoxMirror,
+    portraitSrc: portraitSrc,
+    makePortraitImg: makePortraitImg,
     unlockActIII: unlockActIII,
     actNumber: actNumber,
     actTitle: actTitle,
