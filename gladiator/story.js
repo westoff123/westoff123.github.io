@@ -23,19 +23,22 @@
 
   function emptyMissions() {
     return {
-      smith: { unlocked: false, held: [], returned: [], edge: 0 },
-      healer: { unlocked: false, donated: 0, spared: 0, healBoost: 0, stories: 0 },
+      smith: { unlocked: false, held: [], returned: [], edge: 0, act3: false, centerpiece: false },
+      healer: { unlocked: false, donated: 0, spared: 0, healBoost: 0, stories: 0, act3: false },
       yard: {
         unlocked: false, funded: false, leaveSigned: false,
-        awayLeft: 0, returned: false, keepsake: false, cleanWins: 0,
+        awayLeft: 0, returned: false, keepsake: false, cleanWins: 0, act3: false, favorDone: false,
       },
-      market: { unlocked: false, held: [], returned: [] },
+      market: { unlocked: false, held: [], returned: [], act3: false },
       tavern: {
         unlocked: false, vipHeld: 0, vipDelivered: 0,
-        contractIdx: 0, contractsDone: [], intel: 0,
+        contractIdx: 0, contractsDone: [], intel: 0, act3: false, palaceReady: false,
       },
-      bookie: { unlocked: false, wealthSeen: 0 },
-      leader: { acknowledged: false, decreePosted: false },
+      bookie: { unlocked: false, wealthSeen: 0, act3: false, paydayTease: false },
+      leader: {
+        acknowledged: false, decreePosted: false,
+        mirrorDone: false, gloveRumor: false,
+      },
     };
   }
 
@@ -235,12 +238,45 @@
   let onCloseHook = null;
   let toastTimer = null;
 
+  function leaderNickname() {
+    const list = Data().LEADER_NICKNAMES || [
+      "The Gilded Hand", "The Boxman", "The Old Lion", "The First Chair",
+      "The High Box", "The Crown", "The Pale Man",
+    ];
+    const seed = (state.lifetimeWins | 0) + (state.deaths | 0) + (state.runNumber | 0) * 3;
+    return list[seed % list.length];
+  }
+
+  function actIIIReady(bout) {
+    if (state.flags["act3"]) return true;
+    const runN = Math.max(1, state.runNumber | 0);
+    if (runN < 3) return false;
+    if (runN >= 5) return true;
+    if ((state.lifetimeWins | 0) >= 8) return true;
+    if ((state.fanTier | 0) >= 2 && (state.lifetimeWins | 0) >= 5) return true;
+    if (state.flags["leader-decree"] && (state.lifetimeWins | 0) >= 4) return true;
+    if (bout && bout.won) {
+      const colo = bout.tier === "colosseum" || bout.venue === "colosseum" ||
+        bout.venue === "finals" || bout.tier === "booked" || bout.final;
+      if (colo) return true;
+    }
+    const m = state.missions;
+    if ((m.smith.returned.length | 0) >= 3) return true;
+    if ((m.market.returned.length | 0) >= 2 && (state.lifetimeWins | 0) >= 5) return true;
+    if ((m.tavern.intel | 0) >= 2 && (state.lifetimeWins | 0) >= 6) return true;
+    return false;
+  }
+
   function actNumber() {
+    if (state.flags["act3"]) return "III";
     return Math.max(1, state.runNumber || 1) >= 3 ? "II" : "I";
   }
 
   function actTitle() {
-    return actNumber() === "II" ? (Data().ACT2_TITLE || "Echoes") : Data().ACT_TITLE;
+    const n = actNumber();
+    if (n === "III") return Data().ACT3_TITLE || "Gilded";
+    if (n === "II") return Data().ACT2_TITLE || "Echoes";
+    return Data().ACT_TITLE;
   }
 
   function lastFallen() {
@@ -306,6 +342,8 @@
     if (req.healerSparedMin != null && (m.healer.spared | 0) < req.healerSparedMin) return false;
     if (req.healerDonatedMin != null && (m.healer.donated | 0) < req.healerDonatedMin) return false;
     if (req.tavernIntelMin != null && (m.tavern.intel | 0) < req.tavernIntelMin) return false;
+    if (req.smithReturnedMin != null && (m.smith.returned.length | 0) < req.smithReturnedMin) return false;
+    if (req.marketReturnedMin != null && (m.market.returned.length | 0) < req.marketReturnedMin) return false;
     if (req.yardReady) {
       const y = m.yard;
       if (!(y.funded && y.leaveSigned && !y.returned && !(y.awayLeft > 0) && !c.flags["bran-away"])) return false;
@@ -356,7 +394,17 @@
     if (w.fameMin != null && (c.lastEvent.fameTier | 0) < w.fameMin && c.fanTier < w.fameMin) return false;
     if (w.cooldown != null && ch.lastBeatRun && c.runNumber - ch.lastBeatRun < w.cooldown) return false;
     if (w.requireFlag && !c.flags[w.requireFlag]) return false;
+    if (w.requireFlags) {
+      for (let i = 0; i < w.requireFlags.length; i++) {
+        if (!c.flags[w.requireFlags[i]]) return false;
+      }
+    }
     if (w.forbidFlag && c.flags[w.forbidFlag]) return false;
+    if (w.forbidFlags) {
+      for (let i = 0; i < w.forbidFlags.length; i++) {
+        if (c.flags[w.forbidFlags[i]]) return false;
+      }
+    }
     if (w.requireCallback && !(c.callbacks && c.callbacks[w.requireCallback])) return false;
     if (w.forbidCallback && c.callbacks && c.callbacks[w.forbidCallback]) return false;
     if (w.requireSeen) {
@@ -413,23 +461,184 @@
     return null;
   }
 
-  function showToast(title, body) {
+  function portraitKey(characterId) {
+    if (characterId === "leader") return (Data().LEADER && Data().LEADER.portrait) || "leader";
+    const who = Data().CHARACTERS[characterId];
+    return (who && who.portrait) || characterId;
+  }
+
+  function portraitSrc(characterId) {
+    const base = Data().PORTRAIT_BASE || "assets/portraits/";
+    return base + portraitKey(characterId) + ".webp";
+  }
+
+  function accentFor(characterId) {
+    if (characterId === "leader") return (Data().LEADER && Data().LEADER.accent) || "gilded";
+    const who = Data().CHARACTERS[characterId];
+    return (who && who.accent) || "forge";
+  }
+
+  function sceneKeyFor(characterId, beat) {
+    if (beat && (beat.echo || (beat.when && beat.when.afterEcho))) return "pit";
+    if (characterId === "leader") return "grandstand";
+    if (beat && beat.id && /highbox|decree|leader|rail|gilded|mirror/i.test(beat.id)) {
+      if (characterId === "tavern" || characterId === "market" || characterId === "smith") return "grandstand";
+    }
+    const who = Data().CHARACTERS[characterId];
+    return (who && who.scene) || "district";
+  }
+
+  function sceneUrl(key) {
+    const scenes = Data().SCENES || {};
+    return scenes[key] || scenes.district || "assets/district.webp";
+  }
+
+  function makePortraitImg(characterId, cls) {
+    const figure = el("figure", "story-portrait " + (cls || "") + " accent-" + accentFor(characterId));
+    figure.dataset.char = characterId || "";
+    const img = document.createElement("img");
+    img.src = portraitSrc(characterId);
+    img.alt = characterId === "leader"
+      ? ((Data().LEADER && Data().LEADER.name) || "The High Box")
+      : ((Data().CHARACTERS[characterId] || {}).name || "Portrait");
+    img.width = 512;
+    img.height = 512;
+    img.decoding = "async";
+    img.draggable = false;
+    figure.appendChild(img);
+    const rim = el("span", "portrait-rim");
+    figure.appendChild(rim);
+    return figure;
+  }
+
+  function toneLabel(tone) {
+    const key = TONE_TO_REP[tone] || tone;
+    if (!key) return "";
+    return String(key).toUpperCase();
+  }
+
+  function applyScene(root, characterId, beat) {
+    if (!root) return;
+    const key = sceneKeyFor(characterId, beat);
+    root.classList.add("has-scene");
+    root.dataset.scene = key;
+    root.dataset.speaker = characterId || "";
+    root.dataset.accent = accentFor(characterId);
+    root.style.setProperty("--story-scene", 'url("' + sceneUrl(key) + '")');
+  }
+
+  function clearScene(root) {
+    if (!root) return;
+    root.classList.remove("has-scene");
+    root.removeAttribute("data-scene");
+    root.removeAttribute("data-speaker");
+    root.removeAttribute("data-accent");
+    root.style.removeProperty("--story-scene");
+  }
+
+  function dismissToast() {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    const root = document.getElementById("story-toast");
+    if (!root) return;
+    root.hidden = true;
+    root.removeAttribute("data-open");
+    root.removeAttribute("data-kind");
+    root.className = "story-toast toast-top";
+    root.replaceChildren();
+  }
+
+  function showToast(title, body, opts) {
+    opts = opts || {};
     let root = document.getElementById("story-toast");
     if (!root) {
       root = el("div", "story-toast");
       root.id = "story-toast";
       document.body.appendChild(root);
     }
+    const kind = opts.kind || "";
+    root.className = "story-toast toast-top" + (kind ? (" " + kind) : "");
     root.replaceChildren();
-    root.appendChild(el("p", "story-toast-kicker", title || "Mission"));
-    if (body) root.appendChild(el("p", "story-toast-body", body));
+
+    if (opts.portrait) {
+      const thumb = makePortraitImg(opts.portrait, "toast-thumb");
+      root.appendChild(thumb);
+    }
+
+    const copy = el("div", "toast-copy");
+    copy.appendChild(el("p", "story-toast-kicker", title || "Mission"));
+    if (body) copy.appendChild(el("p", "story-toast-body", body));
+    root.appendChild(copy);
+
     root.hidden = false;
     root.setAttribute("data-open", "1");
+    if (kind) root.setAttribute("data-kind", kind);
+    else root.removeAttribute("data-kind");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      root.hidden = true;
-      root.removeAttribute("data-open");
-    }, 4200);
+    const ms = opts.duration | 0 || (kind === "highbox" ? 4200 : 4200);
+    toastTimer = setTimeout(() => dismissToast(), ms);
+  }
+
+  function dismissHighBoxFlash(immediate) {
+    const flash = document.getElementById("story-highbox-flash");
+    if (showHighBoxFlash._timer) {
+      clearTimeout(showHighBoxFlash._timer);
+      showHighBoxFlash._timer = null;
+    }
+    if (showHighBoxFlash._fadeTimer) {
+      clearTimeout(showHighBoxFlash._fadeTimer);
+      showHighBoxFlash._fadeTimer = null;
+    }
+    if (!flash) return;
+    const hideNow = () => {
+      flash.hidden = true;
+      flash.removeAttribute("data-open");
+      flash.classList.remove("is-out");
+      flash.replaceChildren();
+      flash.style.removeProperty("opacity");
+      if (flash.parentNode) flash.parentNode.removeChild(flash);
+    };
+    if (immediate || flash.hidden || !flash.getAttribute("data-open")) {
+      hideNow();
+      return;
+    }
+    flash.classList.add("is-out");
+    showHighBoxFlash._fadeTimer = setTimeout(hideNow, 420);
+  }
+
+  function showHighBoxFlash() {
+    dismissHighBoxFlash(true);
+    const flash = el("div", "story-highbox-flash");
+    flash.id = "story-highbox-flash";
+    flash.setAttribute("aria-hidden", "true");
+    document.body.appendChild(flash);
+    flash.style.setProperty("--story-scene", 'url("' + sceneUrl("grandstand") + '")');
+    flash.appendChild(makePortraitImg("leader", "flash-bust"));
+    flash.hidden = false;
+    flash.setAttribute("data-open", "1");
+    // Hold ~2.4s, then fade out (~0.4s) → gone by ~2.8s
+    showHighBoxFlash._timer = setTimeout(() => dismissHighBoxFlash(false), 2400);
+  }
+
+  function showHighBoxMirror() {
+    const nick = leaderNickname();
+    const title = (nick === "The High Box" || nick === "The Boxman")
+      ? ("Mirrored Salute · " + nick)
+      : ("High Box · " + nick);
+    showHighBoxFlash();
+    showToast(
+      title,
+      "The stands hush. In the High Box, a figure rises half a step — and silently mirrors your exact Q salute with a gilded left glove.",
+      { kind: "highbox", duration: 4200, portrait: "leader" }
+    );
+    try {
+      if (window.GS_AUDIO) {
+        if (window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.55);
+        else if (window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.45);
+      }
+    } catch (err) { /* audio optional */ }
   }
 
   function unlockActII() {
@@ -448,6 +657,24 @@
     }
   }
 
+  function unlockActIII(bout) {
+    if (state.flags["act3"]) return false;
+    if (!actIIIReady(bout)) return false;
+    state.flags["act3"] = true;
+    const m = state.missions;
+    ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
+      if (m[id]) m[id].act3 = true;
+    });
+    if (Data().CLUES["gilded-salute"]) { /* chapter clue reserved for mirror beat */ }
+    save(state);
+    const nick = leaderNickname();
+    showToast(
+      "Act III · " + (Data().ACT3_TITLE || "Gilded"),
+      nick + " is watching closer. The rail remembers every salute. Check the Ledger."
+    );
+    return true;
+  }
+
   function beginCareer(run) {
     if (run && run.name) state.fighterName = String(run.name).slice(0, 40);
     if (!state.careerTagged) {
@@ -463,6 +690,7 @@
       }
       save(state);
       unlockActII();
+      unlockActIII();
     } else if (run && run.name && state.fighterName !== run.name) {
       state.fighterName = String(run.name).slice(0, 40);
       save(state);
@@ -504,7 +732,8 @@
       .replace(/\{prevTone\}/g, prev.tone || "grit")
       .replace(/\{prevOpponent\}/g, prev.opponent || prev.cause || "the sand")
       .replace(/\{playerName\}/g, name)
-      .replace(/\{fame\}/g, Data().FAN[state.fanTier] || "Heckled");
+      .replace(/\{fame\}/g, Data().FAN[state.fanTier] || "Heckled")
+      .replace(/\{leaderNick\}/g, leaderNickname());
   }
 
   function fillLines(lines) {
@@ -572,17 +801,41 @@
     return null;
   }
 
+  function maraContractPool() {
+    const base = Data().MARA_CONTRACTS || [];
+    if (!state.flags["act3"]) return base.slice();
+    const act3 = Data().MARA_ACT3_CONTRACTS || [];
+    return act3.concat(base);
+  }
+
   function currentMaraContract() {
-    const contracts = Data().MARA_CONTRACTS || [];
+    const contracts = maraContractPool();
     if (!contracts.length) return null;
     const idx = state.missions.tavern.contractIdx % contracts.length;
     const done = state.missions.tavern.contractsDone || [];
-    if (done.length >= contracts.length) return null;
+    const pending = contracts.filter((c) => done.indexOf(c.id) < 0);
+    if (!pending.length) return null;
     for (let i = 0; i < contracts.length; i++) {
       const c = contracts[(idx + i) % contracts.length];
       if (done.indexOf(c.id) < 0) return c;
     }
-    return null;
+    return pending[0];
+  }
+
+  function isAct3MaraContract(id) {
+    return (Data().MARA_ACT3_CONTRACTS || []).some((c) => c.id === id);
+  }
+
+  function maybePalaceBaitReady() {
+    if (!state.flags["act3"] || state.flags["glove-slip"] || state.missions.leader.gloveRumor) return;
+    const t = state.missions.tavern;
+    const act3Done = (t.contractsDone || []).some(isAct3MaraContract);
+    if (act3Done && (t.vipDelivered | 0) >= 1) {
+      t.palaceReady = true;
+      state.flags["palace-bait-ready"] = true;
+      save(state);
+      showToast("Crooked Crown", "A drunk palace official is drinking tonight. Mara wants you at the bar.");
+    }
   }
 
   function checkMaraContract(bout) {
@@ -601,10 +854,21 @@
     if (!ok) return;
     const t = state.missions.tavern;
     if (t.contractsDone.indexOf(c.id) < 0) t.contractsDone.push(c.id);
-    t.contractIdx = (t.contractIdx + 1) % Math.max(1, (Data().MARA_CONTRACTS || []).length);
-    t.intel = Math.min(6, (t.intel | 0) + 1);
+    const pool = maraContractPool();
+    t.contractIdx = (t.contractIdx + 1) % Math.max(1, pool.length);
+    t.intel = Math.min(8, (t.intel | 0) + 1);
+    if (isAct3MaraContract(c.id)) {
+      state.flags["mission-tavern-act3"] = true;
+      t.act3 = true;
+    }
     save(state);
-    showToast("Mara Contract · Done", c.label + " — drunk Romans inbound tonight.");
+    showToast(
+      "Mara Contract · Done",
+      c.label + (isAct3MaraContract(c.id)
+        ? " — palace tongues are loosening."
+        : " — drunk Romans inbound tonight.")
+    );
+    maybePalaceBaitReady();
   }
 
   function maybeLeaderDecree(bout) {
@@ -679,6 +943,8 @@
       if (kind === "stunt" || (bout.salutes | 0) >= 2) pushRunTag("crowd darling");
       if (kind === "spared") pushRunTag("spared rivals");
 
+      unlockActIII(bout);
+
       /* Mercy / spare: blood false means rival lives */
       if (bout.blood === false && runN >= 3) {
         state.missions.healer.spared += 1;
@@ -686,6 +952,9 @@
         pushRunTag("spared rivals");
         if (state.flags["mission-healer"]) {
           showToast("Clinic", "Livia patched a spared rival on your tab.");
+        }
+        if (state.flags["act3"] && state.flags["mission-healer"]) {
+          state.flags["clinic-colosseum"] = true;
         }
       }
 
@@ -699,6 +968,22 @@
         }
       }
 
+      /* Act III — Kaeso centerpiece from brutal marble / champion bouts */
+      if (state.flags["act3"] && (state.flags["mission-smith"] || state.missions.smith.unlocked) &&
+          (state.missions.smith.returned.length | 0) >= 3 && !state.missions.smith.centerpiece) {
+        const pieces = (Data().SMITH_PIECES || []).concat(Data().ACT3_SMITH_PIECES || []);
+        const brutal = bout.match === "champion" || bout.final || bout.side ||
+          ((bout.tier === "colosseum" || bout.venue === "colosseum") && ratio < 0.45) ||
+          ((bout.salutes | 0) >= 2 && (bout.tier === "colosseum" || bout.venue === "finals"));
+        if (brutal) {
+          const id = nextMissing("smith", pieces);
+          if (id && (Data().ACT3_SMITH_PIECES || []).some((p) => p.id === id)) {
+            grantHeld("smith", pieces, id, "Kaeso's Son · Centerpiece");
+            state.flags["mission-smith-act3"] = true;
+          }
+        }
+      }
+
       /* Nix legend relics */
       if (runN >= 3 && (state.flags["mission-market"] || state.missions.market.unlocked)) {
         if (bout.tier === "colosseum" || bout.tier === "booked" || bout.venue === "finals" ||
@@ -706,6 +991,22 @@
           const id = nextMissing("market", Data().LEGEND_RELICS || []);
           if (id && Math.random() < 0.72) {
             grantHeld("market", Data().LEGEND_RELICS, id, "Legend Relic");
+          }
+        }
+      }
+
+      /* Act III — deeper Legend relic after Colosseum feat */
+      if (state.flags["act3"] && (state.flags["mission-market"] || state.missions.market.unlocked) &&
+          (state.missions.market.returned.length | 0) >= 2) {
+        const relics = (Data().LEGEND_RELICS || []).concat(Data().ACT3_LEGEND_RELICS || []);
+        const feat = (bout.tier === "colosseum" || bout.venue === "colosseum" ||
+          bout.venue === "finals" || bout.tier === "booked") &&
+          ((bout.salutes | 0) >= 2 || (bout.hype | 0) >= 70 || kind === "stunt");
+        if (feat) {
+          const id = nextMissing("market", relics);
+          if (id && (Data().ACT3_LEGEND_RELICS || []).some((p) => p.id === id)) {
+            grantHeld("market", relics, id, "Legend · Deeper Relic");
+            state.flags["mission-market-act3"] = true;
           }
         }
       }
@@ -733,13 +1034,53 @@
         }
       }
 
+      /* Bran Act III favor — chalk stub from marble for the kids */
+      if (state.flags["act3"] && state.flags["bran-returned"] && state.flags["mission-yard-act3"] &&
+          !state.missions.yard.favorDone) {
+        const marble = bout.tier === "colosseum" || bout.venue === "colosseum" || bout.venue === "finals";
+        if (marble && bout.won) {
+          state.flags["hold-chalk-stub"] = true;
+          showToast("Yard Favor", "Colosseum chalk stub for Bran's kids. Return it at the Yard.");
+        }
+      }
+
       checkMaraContract(bout);
       maybeLeaderDecree(bout);
       tickBranAway();
     } else {
       state.hypePeak = Math.max(state.hypePeak, bout.hype | 0);
+      unlockActIII(bout);
     }
     save(state);
+  }
+
+  function noteSalute(info) {
+    info = info || {};
+    if (!state.flags["act3"]) {
+      if (actIIIReady({ won: true, tier: info.tier, venue: info.venue, final: info.final })) {
+        unlockActIII({ won: true, tier: info.tier, venue: info.venue, final: info.final });
+      }
+    }
+    if (!state.flags["act3"]) return false;
+    if (state.missions.leader.mirrorDone || state.flags["highbox-mirror"]) return false;
+    const venue = info.venue || "";
+    const tier = info.tier || "";
+    const colo = venue === "colosseum" || venue === "finals" ||
+      tier === "colosseum" || tier === "booked" || info.final;
+    if (!colo) return false;
+    /* Memorable bout: at least one completed salute in marble, preferably with heat */
+    const salutes = info.salutes | 0;
+    const hype = info.hype | 0;
+    if (salutes < 1) return false;
+    if (hype < 35 && salutes < 2) return false;
+
+    state.missions.leader.mirrorDone = true;
+    state.flags["highbox-mirror"] = true;
+    state.flags["leader-whisper"] = true;
+    if (Data().CLUES["gilded-salute"]) state.clues["gilded-salute"] = true;
+    save(state);
+    showHighBoxMirror();
+    return true;
   }
 
   function noteWin(run, hype) {
@@ -805,16 +1146,26 @@
   }
 
   function returnMissionItem(id) {
-    const smith = Data().SMITH_PIECES || [];
-    const relics = Data().LEGEND_RELICS || [];
+    const smith = (Data().SMITH_PIECES || []).concat(Data().ACT3_SMITH_PIECES || []);
+    const relics = (Data().LEGEND_RELICS || []).concat(Data().ACT3_LEGEND_RELICS || []);
     if (smith.some((p) => p.id === id)) {
       const m = state.missions.smith;
       const ix = m.held.indexOf(id);
       if (ix >= 0) m.held.splice(ix, 1);
       if (m.returned.indexOf(id) < 0) m.returned.push(id);
       delete state.flags["hold-" + id];
-      m.edge = Math.min(3, m.returned.length);
-      showToast("Forge", pieceName(smith, id) + " returned. Edge +" + m.edge + ".");
+      const isCenter = (Data().ACT3_SMITH_PIECES || []).some((p) => p.id === id);
+      if (isCenter) {
+        m.centerpiece = true;
+        state.flags["kaeso-hope-peak"] = true;
+      }
+      m.edge = Math.min(4, m.returned.length);
+      showToast(
+        "Forge",
+        isCenter
+          ? (pieceName(smith, id) + " home. Kaeso's hope peaks.")
+          : (pieceName(smith, id) + " returned. Edge +" + m.edge + ".")
+      );
       return;
     }
     if (relics.some((p) => p.id === id)) {
@@ -875,6 +1226,24 @@
       state.flags["bran-away"] = true;
       showToast("Yard", "Bran took the kids to the coast. Gaius the Temp has the post.");
     }
+    if (effects.gloveSlip) {
+      state.missions.leader.gloveRumor = true;
+      state.flags["glove-slip"] = true;
+      state.missions.tavern.palaceReady = false;
+      if (Data().CLUES["left-glove"]) state.clues["left-glove"] = true;
+      showToast("District Ledger", "New clue: the left glove never comes off.");
+    }
+    if (effects.branFavorDone) {
+      state.missions.yard.favorDone = true;
+      state.flags["bran-favor-done"] = true;
+      delete state.flags["hold-chalk-stub"];
+    }
+    if (effects.felixPaydayTease) {
+      state.missions.bookie.paydayTease = true;
+      state.missions.bookie.act3 = true;
+      state.flags["felix-payday-tease"] = true;
+      state.flags["mission-bookie-act3"] = true;
+    }
     if (effects.clearGear) {
       if (state.lastEvent) state.lastEvent.gearUpgraded = false;
     }
@@ -908,23 +1277,44 @@
   }
 
   function paintDialogue() {
+    dismissHighBoxFlash(true);
+    dismissToast();
     const root = overlay();
     if (!root || !session.beat) return;
     const beat = session.beat;
     const who = Data().CHARACTERS[beat.character];
+    if (!who) return;
     root.hidden = false;
     root.setAttribute("data-open", "1");
     root.replaceChildren();
+    applyScene(root, beat.character, beat);
 
-    const card = el("div", "story-card");
+    const scene = el("div", "story-scene");
+    scene.setAttribute("aria-hidden", "true");
+    root.appendChild(scene);
+
+    const stage = el("div", "story-stage");
+    const portraitId = (beat.id && /highbox|leader-decree/i.test(beat.id) && beat.character === "leader")
+      ? "leader"
+      : beat.character;
+    stage.appendChild(makePortraitImg(portraitId, "dialogue-bust"));
+
+    const card = el("div", "story-card accent-" + accentFor(beat.character));
     const kicker = beat.reactive
       ? "Street reaction · Act " + actNumber()
       : beat.echo
         ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
         : "District talk · Act " + actNumber();
     card.appendChild(el("p", "story-kicker", kicker));
-    card.appendChild(el("h2", "story-name", who.name));
-    card.appendChild(el("p", "story-role", who.role + " · Bond: " + Data().BOND[state.characters[beat.character].bond]));
+
+    const nameplate = el("div", "story-nameplate");
+    nameplate.appendChild(el("h2", "story-name", who.name));
+    const bond = Data().BOND[state.characters[beat.character].bond] || Data().BOND[0];
+    const rolePill = el("p", "story-role");
+    rolePill.appendChild(el("span", "role-pill", who.role));
+    rolePill.appendChild(el("span", "bond-pill", "Bond · " + bond));
+    nameplate.appendChild(rolePill);
+    card.appendChild(nameplate);
 
     const lines = el("div", "story-lines");
     const filled = fillLines(beat.lines);
@@ -948,11 +1338,18 @@
     } else if (hasChoices && !session.choiceMade) {
       beat.choices.forEach((choice, i) => {
         const label = fillRaw(choice.text);
-        const b = el("button", "story-btn choice", (i + 1) + " · " + label);
+        const tone = choice.tone || "";
+        const b = el("button", "story-btn choice" + (tone ? (" tone-" + (TONE_TO_REP[tone] || tone)) : ""));
         b.type = "button";
         b.dataset.story = "choice";
         b.dataset.idx = String(i);
-        if (choice.tone) b.dataset.tone = choice.tone;
+        if (tone) b.dataset.tone = tone;
+        if (tone) {
+          const tag = el("span", "tone-tag", toneLabel(tone));
+          b.appendChild(tag);
+        }
+        const txt = el("span", "choice-text", (i + 1) + " · " + label);
+        b.appendChild(txt);
         actions.appendChild(b);
       });
       const n = beat.choices.length;
@@ -971,7 +1368,8 @@
     skip.type = "button";
     skip.dataset.story = "close";
     card.appendChild(skip);
-    root.appendChild(card);
+    stage.appendChild(card);
+    root.appendChild(stage);
   }
 
   function materializeBeat(beat) {
@@ -997,6 +1395,18 @@
     session.showingReply = false;
     consumeBeat(beat);
     save(state);
+    paintDialogue();
+    return true;
+  }
+
+  /** Debug / verify: open a specific beat by id (dismisses High Box flash). */
+  function forceBeat(beatId) {
+    const beat = (Data().BEATS || []).find((b) => b.id === beatId);
+    if (!beat) return false;
+    session.beat = materializeBeat(beat);
+    session.lineIndex = 0;
+    session.choiceMade = false;
+    session.showingReply = false;
     paintDialogue();
     return true;
   }
@@ -1049,10 +1459,12 @@
   }
 
   function closeStory() {
+    dismissHighBoxFlash(true);
     const root = overlay();
     if (root) {
       root.hidden = true;
       root.removeAttribute("data-open");
+      clearScene(root);
       root.replaceChildren();
     }
     session.beat = null;
@@ -1071,44 +1483,83 @@
     const m = state.missions[id];
     const meta = Data().MISSIONS[id];
     if (!meta || !m) return "";
+    const act3 = !!state.flags["act3"];
     if ((state.runNumber | 0) < 3 && !m.unlocked) return "Locked until Act II.";
     if (id === "smith") {
-      return "Kit " + m.returned.length + "/3 returned · held " + m.held.length +
+      const need = act3 || m.centerpiece || state.flags["mission-smith-act3"] ? 4 : 3;
+      let line = "Kit " + m.returned.length + "/" + need + " returned · held " + m.held.length +
         (m.edge ? " · edge +" + m.edge : "");
+      if (m.centerpiece || state.flags["kaeso-hope-peak"]) line += " · hope peaking";
+      else if (act3 && (m.returned.length | 0) >= 3) line += " · centerpiece hunt";
+      return line;
     }
     if (id === "healer") {
-      return "Donated " + m.donated + "d · spared " + m.spared +
+      let line = "Donated " + m.donated + "d · spared " + m.spared +
         (m.healBoost ? " · heal +" + m.healBoost : "");
+      if (act3) line += state.flags["livia-too-real"] ? " · sees the system" : " · Act III clinic";
+      return line;
     }
     if (id === "yard") {
       if (m.awayLeft > 0) return "Away at the coast (" + m.awayLeft + " bout" + (m.awayLeft === 1 ? "" : "s") + " left).";
+      if (m.favorDone) return "Back from the coast. Kids got their chalk. Still happily bored.";
+      if (m.returned && act3) {
+        return state.flags["hold-chalk-stub"]
+          ? "Tan, warm stories. Holding Colosseum chalk for the kids."
+          : "Back from the coast. Act III favor open — no palace talk.";
+      }
       if (m.returned) return "Back from the coast. Sunburned and grateful.";
       if (m.funded && m.leaveSigned) return "Leave funded & signed — talk to Bran.";
       if (m.funded) return "Funded. Need a clean win to loosen the captain.";
       return "Needs " + (Data().YARD_LEAVE_COST || 25) + "d training fee + a clean win.";
     }
     if (id === "market") {
-      return "Relics " + m.returned.length + "/3 returned · held " + m.held.length;
+      const need = act3 || state.flags["mission-market-act3"] ? 4 : 3;
+      let line = "Relics " + m.returned.length + "/" + need + " returned · held " + m.held.length;
+      if (state.flags["nix-blood-peace"]) line += " · loves the roar";
+      else if (act3) line += " · deeper hunt";
+      return line;
     }
     if (id === "tavern") {
       const c = currentMaraContract();
-      return "Intel " + m.intel + " · VIP bottles " + m.vipHeld +
+      let line = "Intel " + m.intel + " · VIP bottles " + m.vipHeld +
         " · " + (c ? ("Contract: " + c.label) : "Contracts complete");
+      if (state.flags["glove-slip"] || m.palaceReady === false && state.missions.leader.gloveRumor) {
+        line += " · glove rumor logged";
+      } else if (state.flags["palace-bait-ready"] || m.palaceReady) {
+        line += " · drunk official inbound";
+      } else if (act3) {
+        line += " · VIP bait for the palace";
+      }
+      return line;
     }
     if (id === "bookie") {
       const wealth = Data().FELIX_WEALTH || [];
-      const tier = Math.min(wealth.length - 1, state.fanTier | 0);
-      return Data().FAN[state.fanTier] + " · " + wealth[tier];
+      let tier = Math.min(wealth.length - 1, state.fanTier | 0);
+      if (act3) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
+      let line = Data().FAN[state.fanTier] + " · " + wealth[tier];
+      if (state.flags["felix-payday-tease"] || m.paydayTease) {
+        line += " · once-in-a-lifetime payday teased";
+      } else if (act3) {
+        line += " · schmoozing palace officials";
+      }
+      return line;
     }
     if (id === "leader") {
-      if (m.decreePosted) return "Sealed Gate Decree posted. The High Box is watching.";
+      if (m.gloveRumor && m.mirrorDone) {
+        return "Mirrored salute + left-glove rumor. " + leaderNickname() + " stays nameless.";
+      }
+      if (m.mirrorDone) return "Mirrored your Q salute with a gilded left glove. Spoiler-free. Watching.";
+      if (m.gloveRumor) return "Palace tongue: the left glove never comes off.";
+      if (m.decreePosted) return "Sealed Gate Decree posted. " + leaderNickname() + " is watching.";
       if (m.acknowledged) return "Silent acknowledgment from the High Box.";
-      return "Nicknames only — The Crown, The Chair, The High Box.";
+      return "Nicknames only — " + leaderNickname() + ", The Crown, The Chair.";
     }
     return meta.summary;
   }
 
   function paintLedger() {
+    dismissHighBoxFlash(true);
+    dismissToast();
     const root = overlay();
     if (!root) return;
     root.hidden = false;
@@ -1116,7 +1567,15 @@
     root.replaceChildren();
     session.beat = { id: "__ledger__", character: "bookie", lines: [""], choices: [] };
     session.choiceMade = true;
+    applyScene(root, "bookie", null);
+    root.dataset.scene = "district";
+    root.style.setProperty("--story-scene", 'url("' + sceneUrl("district") + '")');
 
+    const scene = el("div", "story-scene");
+    scene.setAttribute("aria-hidden", "true");
+    root.appendChild(scene);
+
+    const stage = el("div", "story-stage ledger-stage");
     const card = el("div", "story-card ledger-card");
     card.appendChild(el("p", "story-kicker", "District Ledger · Act " + actNumber() + " · " + actTitle()));
     card.appendChild(el("h2", "story-name", "The street remembers"));
@@ -1124,6 +1583,20 @@
       "Career run " + Math.max(1, state.runNumber || 1) +
       " · Deaths " + state.deaths +
       " · Hype peak " + state.hypePeak));
+
+    const cast = el("div", "ledger-cast");
+    Object.keys(Data().CHARACTERS).forEach((id) => {
+      const who = Data().CHARACTERS[id];
+      const chip = el("div", "ledger-cast-chip accent-" + accentFor(id));
+      chip.appendChild(makePortraitImg(id, "ledger-avatar"));
+      chip.appendChild(el("span", null, who.name));
+      cast.appendChild(chip);
+    });
+    const leadChip = el("div", "ledger-cast-chip accent-gilded");
+    leadChip.appendChild(makePortraitImg("leader", "ledger-avatar"));
+    leadChip.appendChild(el("span", null, leaderNickname()));
+    cast.appendChild(leadChip);
+    card.appendChild(cast);
 
     const fan = el("div", "ledger-block");
     fan.appendChild(el("h3", null, "Fan Club"));
@@ -1144,14 +1617,24 @@
     if ((state.runNumber | 0) < 3) {
       missions.appendChild(el("p", "dim", "Act II missions open once the district starts remembering you."));
     } else {
+      if (state.flags["act3"]) {
+        missions.appendChild(el("p", "ledger-chapter",
+          "Chapter · Act III · " + (Data().ACT3_TITLE || "Gilded") +
+          " — " + leaderNickname() + " stays nameless. The rail is listening."));
+      }
       const ul = el("ul", "ledger-list mission-list");
       Object.keys(Data().MISSIONS || {}).forEach((id) => {
         const meta = Data().MISSIONS[id];
         const li = el("li", "mission-row");
+        const portraitId = id === "leader" ? "leader" : meta.character;
+        li.appendChild(makePortraitImg(portraitId, "mission-avatar"));
+        const body = el("div", "mission-body");
         const who = id === "leader" ? "Leader of Rome" : (Data().CHARACTERS[meta.character] || {}).name || meta.character;
-        li.appendChild(el("b", null, meta.title));
-        li.appendChild(document.createTextNode(" · " + who));
-        li.appendChild(el("p", "mission-progress", missionProgressLine(id)));
+        const title = (state.flags["act3"] && meta.titleAct3) ? meta.titleAct3 : meta.title;
+        body.appendChild(el("b", null, title));
+        body.appendChild(document.createTextNode(" · " + who));
+        body.appendChild(el("p", "mission-progress", missionProgressLine(id)));
+        li.appendChild(body);
         ul.appendChild(li);
       });
       missions.appendChild(ul);
@@ -1160,11 +1643,13 @@
 
     const bonds = el("div", "ledger-block");
     bonds.appendChild(el("h3", null, "Bonds"));
-    const list = el("ul", "ledger-list");
+    const list = el("ul", "ledger-list bond-list");
     Object.keys(Data().CHARACTERS).forEach((id) => {
       const who = Data().CHARACTERS[id];
       const ch = state.characters[id];
-      const li = el("li", null, who.name + " · " + who.role + " — " + Data().BOND[ch.bond]);
+      const li = el("li", "bond-row");
+      li.appendChild(makePortraitImg(id, "bond-avatar"));
+      li.appendChild(el("span", null, who.name + " · " + who.role + " — " + Data().BOND[ch.bond]));
       list.appendChild(li);
     });
     bonds.appendChild(list);
@@ -1220,7 +1705,8 @@
     done.dataset.story = "close";
     card.appendChild(done);
     card.appendChild(el("p", "story-hint", "Esc · close"));
-    root.appendChild(card);
+    stage.appendChild(card);
+    root.appendChild(stage);
   }
 
   function overheardLine() {
@@ -1228,6 +1714,25 @@
     const ev = state.lastEvent || emptyLastEvent();
     const prev = lastFallen();
     let key = "idle";
+    if (state.flags["act3"] && pool.act3 && pool.act3.length) {
+      const act3Keys = [];
+      if (state.flags["highbox-mirror"]) act3Keys.push("highbox");
+      if (state.flags["glove-slip"] || state.flags["palace-bait-ready"]) act3Keys.push("glove");
+      if (state.flags["felix-payday-tease"] || state.flags["act3"]) act3Keys.push("felix");
+      if (state.flags["kaeso-hope-peak"] || state.flags["mission-smith-act3"]) act3Keys.push("kaeso");
+      if (act3Keys.length && ((state.lifetimeWins + state.deaths) % 3 === 0)) {
+        const ak = act3Keys[(state.lifetimeWins + state.deaths) % act3Keys.length];
+        const special = pool["act3-" + ak] || pool.act3;
+        if (special && special.length) {
+          const pick = special[(state.lifetimeWins + state.deaths) % special.length];
+          return fillRaw(pick);
+        }
+      }
+      if ((state.lifetimeWins + state.deaths) % 4 === 1) {
+        const pick = pool.act3[(state.lifetimeWins + state.deaths) % pool.act3.length];
+        return fillRaw(pick);
+      }
+    }
     if (ev.bet === "dive") key = "dive";
     else if (ev.bet === "busted") key = "bust";
     else if (ev.bet === "won-underdog") key = "underdog";
@@ -1298,10 +1803,12 @@
     }
     t.vipHeld -= 1;
     t.vipDelivered += 1;
-    t.intel = Math.min(6, (t.intel | 0) + 1);
+    t.intel = Math.min(8, (t.intel | 0) + 1);
     state.flags["mission-tavern"] = true;
+    if (state.flags["act3"]) state.flags["mission-tavern-act3"] = true;
     save(state);
     showToast("VIP Bait", "Bottle poured. Tongues loosen. Intel +" + t.intel + ".");
+    maybePalaceBaitReady();
   }
 
   function appendMissionActions(sheetEl, charId, run) {
@@ -1377,22 +1884,48 @@
     }
 
     if (charId === "smith" && state.missions.smith.held.length) {
+      const catalog = (Data().SMITH_PIECES || []).concat(Data().ACT3_SMITH_PIECES || []);
       const line = el("div", "hub-line mission-actions");
-      line.appendChild(el("span", null, "Holding: " + state.missions.smith.held.map((id) => pieceName(Data().SMITH_PIECES, id)).join(", ") + ". Talk to return."));
+      line.appendChild(el("span", null, "Holding: " + state.missions.smith.held.map((id) => pieceName(catalog, id)).join(", ") + ". Talk to return."));
       sheetEl.appendChild(line);
     }
 
     if (charId === "market" && state.missions.market.held.length) {
+      const catalog = (Data().LEGEND_RELICS || []).concat(Data().ACT3_LEGEND_RELICS || []);
       const line = el("div", "hub-line mission-actions");
-      line.appendChild(el("span", null, "Relics on you: " + state.missions.market.held.map((id) => pieceName(Data().LEGEND_RELICS, id)).join(", ") + "."));
+      line.appendChild(el("span", null, "Relics on you: " + state.missions.market.held.map((id) => pieceName(catalog, id)).join(", ") + "."));
       sheetEl.appendChild(line);
+    }
+
+    if (charId === "yard" && state.flags["act3"] && state.flags["hold-chalk-stub"] && !state.missions.yard.favorDone) {
+      const line = el("div", "hub-line mission-actions");
+      line.appendChild(el("span", null, "Holding Colosseum chalk stub for the kids. Talk to Bran."));
+      sheetEl.appendChild(line);
+    }
+
+    if (charId === "tavern" && state.flags["act3"]) {
+      if (!sheetEl.querySelector(".act3-tavern-note")) {
+        const note = el("div", "hub-line mission-actions act3-tavern-note");
+        if (state.flags["glove-slip"]) {
+          note.appendChild(el("span", null, "Palace tongue logged. The left glove mystery sits in the Ledger."));
+        } else if (state.flags["palace-bait-ready"]) {
+          note.appendChild(el("span", null, "Drunk palace official at the bar. Talk to Mara — carefully."));
+        } else {
+          note.appendChild(el("span", null, "Act III VIP bait: stunt + bottle to lure a palace tongue."));
+        }
+        sheetEl.appendChild(note);
+      }
     }
 
     if (charId === "bookie") {
       const wealth = Data().FELIX_WEALTH || [];
-      const tier = Math.min(wealth.length - 1, state.fanTier | 0);
+      let tier = Math.min(wealth.length - 1, state.fanTier | 0);
+      if (state.flags["act3"]) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
       const line = el("div", "hub-line mission-actions");
-      line.appendChild(el("span", null, "Looks: " + wealth[tier]));
+      let looks = "Looks: " + wealth[tier];
+      if (state.flags["felix-payday-tease"]) looks += " · teasing a payday that eats the 60d house cap.";
+      else if (state.flags["act3"]) looks += " · dining with senators. Zero shame.";
+      line.appendChild(el("span", null, looks));
       sheetEl.appendChild(line);
     }
   }
@@ -1412,28 +1945,76 @@
     banner.appendChild(el("p", "street-overheard-line", overheardLine()));
   }
 
-  function decorateHub(dock, run, sheet) {
-    if (!dock || !run) return;
-    ensureOverheard(dock);
-    const row = dock.querySelector(".hub-row");
-    if (row && !row.querySelector('[data-story-tab="bookie"]')) {
-      const bookie = el("button", "hub-btn story-tab", "Bookie");
-      bookie.type = "button";
-      bookie.dataset.act = "open";
-      bookie.dataset.arg = "bookie";
-      bookie.dataset.storyTab = "bookie";
-      if (hasFresh("bookie", run)) bookie.classList.add("has-talk");
-      row.appendChild(bookie);
+  function ensureSheetPortrait(sheetEl, charId) {
+    if (!sheetEl || !charId || !Data().CHARACTERS[charId]) return;
+    if (sheetEl.querySelector(".hub-portrait-head")) return;
+    const h3 = sheetEl.querySelector("h3");
+    if (!h3) return;
+    const head = el("div", "hub-portrait-head accent-" + accentFor(charId));
+    head.appendChild(makePortraitImg(charId, "hub-bust"));
+    const titles = el("div", "hub-portrait-titles");
+    const who = Data().CHARACTERS[charId];
+    const name = el("h3", null, who.name + " · " + who.role);
+    titles.appendChild(name);
+    const bond = Data().BOND[(state.characters[charId] || {}).bond | 0] || "";
+    titles.appendChild(el("p", "hub-portrait-sub", bond ? ("Bond · " + bond) : who.hook));
+    head.appendChild(titles);
+    h3.replaceWith(head);
+  }
 
-      const ledger = el("button", "hub-btn story-tab", "Ledger");
+  function decorateHubTabs(row) {
+    if (!row) return;
+    row.querySelectorAll("button[data-act='open']").forEach((btn) => {
+      const hubId = btn.dataset.arg;
+      const charId = hubToChar(hubId);
+      if (!charId || btn.querySelector(".hub-tab-face")) return;
+      const face = makePortraitImg(charId, "hub-tab-face");
+      btn.classList.add("has-face");
+      btn.insertBefore(face, btn.firstChild);
+    });
+  }
+
+  /** One Bookie tab (Felix portrait + Talk badge) + one Ledger — never duplicates. */
+  function ensureBookieAndLedgerTabs(row) {
+    if (!row) return;
+    const bookieSel = 'button[data-act="open"][data-arg="bookie"], button[data-story-tab="bookie"]';
+    const bookies = Array.prototype.slice.call(row.querySelectorAll(bookieSel));
+    let bookie = bookies[0] || null;
+    bookies.slice(1).forEach((dup) => dup.remove());
+    if (!bookie) {
+      bookie = el("button", "hub-btn story-tab", "Bookie");
+      bookie.type = "button";
+      row.appendChild(bookie);
+    }
+    bookie.classList.add("hub-btn", "story-tab");
+    bookie.dataset.act = "open";
+    bookie.dataset.arg = "bookie";
+    bookie.dataset.storyTab = "bookie";
+    // Keep a readable label if the button was emptied somehow
+    if (!Array.prototype.some.call(bookie.childNodes, (n) => n.nodeType === 3 && n.textContent.trim())) {
+      bookie.appendChild(document.createTextNode("Bookie"));
+    }
+
+    const ledgers = Array.prototype.slice.call(row.querySelectorAll('[data-story-tab="ledger"]'));
+    let ledger = ledgers[0] || null;
+    ledgers.slice(1).forEach((dup) => dup.remove());
+    if (!ledger) {
+      ledger = el("button", "hub-btn story-tab", "Ledger");
       ledger.type = "button";
       ledger.dataset.storyTab = "ledger";
       ledger.dataset.story = "ledger";
       row.appendChild(ledger);
-    } else if (row) {
-      const b = row.querySelector('[data-story-tab="bookie"]');
-      if (b) b.classList.toggle("has-talk", hasFresh("bookie", run));
     }
+  }
+
+  function decorateHub(dock, run, sheet) {
+    if (!dock || !run) return;
+    dismissHighBoxFlash(true);
+    dismissToast();
+    ensureOverheard(dock);
+    const row = dock.querySelector(".hub-row");
+    ensureBookieAndLedgerTabs(row);
+    decorateHubTabs(row);
 
     row && row.querySelectorAll("button[data-act='open']").forEach((btn) => {
       const hubId = btn.dataset.arg;
@@ -1454,6 +2035,7 @@
     if (sheet === "bookie") {
       if (window.GS_BETTING && window.GS_BETTING.paintBookie) {
         window.GS_BETTING.paintBookie(sheetEl, run);
+        ensureSheetPortrait(sheetEl, "bookie");
         const closeBtn = sheetEl.querySelector('button[data-act="close"]');
         appendMissionActions(sheetEl, "bookie", run);
         if (closeBtn && closeBtn.parentNode === sheetEl) {
@@ -1463,6 +2045,7 @@
         sheetEl.replaceChildren();
         const who = Data().CHARACTERS.bookie;
         sheetEl.appendChild(el("h3", null, who.name + " · " + who.role));
+        ensureSheetPortrait(sheetEl, "bookie");
         sheetEl.appendChild(el("p", null, "Fan Club: " + Data().FAN[state.fanTier] + ". Hype peak " + state.hypePeak + "."));
         sheetEl.appendChild(el("p", null, who.hook));
         const talk = el("button", "hub-btn primary story-talk", hasFresh("bookie", run) ? "Talk !" : "Talk");
@@ -1486,6 +2069,7 @@
 
     const charId = hubToChar(sheet);
     if (!charId) return;
+    ensureSheetPortrait(sheetEl, charId);
 
     if (charId === "yard" && state.missions.yard.awayLeft > 0) {
       if (!sheetEl.querySelector(".temp-guard") && !sheetEl.querySelector(".mission-away")) {
@@ -1612,9 +2196,9 @@
 
   function missionBonus() {
     return {
-      dmg: state.missions.smith.edge | 0,
+      dmg: Math.min(4, state.missions.smith.edge | 0),
       healBoost: state.flags["clinic-boost"] ? (state.missions.healer.healBoost | 0) : (state.missions.healer.healBoost | 0),
-      smithDiscount: Math.min(0.25, (state.missions.smith.returned.length | 0) * 0.08),
+      smithDiscount: Math.min(0.28, (state.missions.smith.returned.length | 0) * 0.08),
     };
   }
 
@@ -1635,6 +2219,7 @@
     noteDeath: noteDeath,
     noteWin: noteWin,
     noteBout: noteBout,
+    noteSalute: noteSalute,
     noteBet: noteBet,
     noteGearUpgrade: noteGearUpgrade,
     noteHype: noteHype,
@@ -1644,6 +2229,7 @@
     pickBeat: pickBeat,
     hubToChar: hubToChar,
     openTalk: openTalk,
+    forceBeat: forceBeat,
     paintLedger: paintLedger,
     decorateHub: decorateHub,
     handleClick: handleClick,
@@ -1656,6 +2242,16 @@
     missionBonus: missionBonus,
     applyHealBoost: applyHealBoost,
     showToast: showToast,
+    dismissToast: dismissToast,
+    showHighBoxFlash: showHighBoxFlash,
+    showHighBoxMirror: showHighBoxMirror,
+    dismissHighBoxFlash: dismissHighBoxFlash,
+    portraitSrc: portraitSrc,
+    makePortraitImg: makePortraitImg,
+    unlockActIII: unlockActIII,
+    actNumber: actNumber,
+    actTitle: actTitle,
+    leaderNickname: leaderNickname,
     overheardLine: overheardLine,
     lastFallen: lastFallen,
     dominantTone: dominantTone,

@@ -1,4 +1,4 @@
-/* Rome Wants Blood — Act I narrative beats.
+/* Rome Wants Blood — Act I–III narrative beats.
    Pure data. Engine lives in story.js. Scale by appending beats. */
 (function () {
   "use strict";
@@ -13,6 +13,9 @@
       name: "Kaeso",
       role: "Blacksmith",
       hook: "Bitter steel. Bitterer memory.",
+      portrait: "kaeso",
+      accent: "forge",
+      scene: "district",
     },
     healer: {
       id: "healer",
@@ -20,6 +23,9 @@
       name: "Livia",
       role: "Healer",
       hook: "Tired clinic hands. Roman debt. Still likes helping.",
+      portrait: "livia",
+      accent: "clinic",
+      scene: "district",
     },
     yard: {
       id: "yard",
@@ -27,6 +33,9 @@
       name: "Bran",
       role: "Yard Guard",
       hook: "Chronically bored on shift. Tips only if the show gets better.",
+      portrait: "bran",
+      accent: "torch",
+      scene: "district",
     },
     market: {
       id: "market",
@@ -34,6 +43,9 @@
       name: "Nix",
       role: "Relics Dealer",
       hook: "Friendliest stall on the street. In it for the love of the game.",
+      portrait: "nix",
+      accent: "neon",
+      scene: "district",
     },
     tavern: {
       id: "tavern",
@@ -41,6 +53,9 @@
       name: "Mara",
       role: "Tavern Keeper",
       hook: "Sharp tongue. Cheap wine. District heart.",
+      portrait: "mara",
+      accent: "wine",
+      scene: "tavern",
     },
     bookie: {
       id: "bookie",
@@ -48,8 +63,30 @@
       name: "Felix",
       role: "Town Bookie",
       hook: "Hustler. Hype merchant. Loyal to the purse.",
+      portrait: "felix",
+      accent: "gilt",
+      scene: "district",
     },
   };
+
+  const LEADER = {
+    id: "leader",
+    name: "The High Box",
+    role: "Leader of Rome",
+    portrait: "leader",
+    accent: "gilded",
+    scene: "grandstand",
+  };
+
+  const SCENES = {
+    tavern: "assets/tavern.webp",
+    district: "assets/district.webp",
+    grandstand: "assets/grandstand.webp",
+    colosseum: "assets/colosseum.webp",
+    pit: "assets/pit.webp",
+  };
+
+  const PORTRAIT_BASE = "assets/portraits/";
 
   const CLUES = {
     "cell-notches": {
@@ -81,6 +118,16 @@
       id: "debt-ledger",
       title: "Clinic debt",
       text: "Livia’s books show Rome’s interest eating the infirmary faster than any blade.",
+    },
+    "gilded-salute": {
+      id: "gilded-salute",
+      title: "Mirrored salute",
+      text: "During a marble bout, someone in the High Box rose half a step and silently mirrored your exact Q salute — gilded left glove, no words, no clap.",
+    },
+    "left-glove": {
+      id: "left-glove",
+      title: "The left glove",
+      text: "A drunk palace official at Mara’s bar swore the Leader never removes his left gilded glove — not at feasts, not in council, not when signing death warrants. Not ever.",
     },
   };
 
@@ -2972,6 +3019,635 @@
         },
       ],
     },
+
+    /* ========== ACT III — Foreshadowing & mid-career missions ========== */
+    {
+      id: "smith-act3-open",
+      character: "smith",
+      priority: 96,
+      once: true,
+      when: { requireFlags: ["act3"], requireMission: { smithReturnedMin: 3 } },
+      lines: [
+        "Kaeso’s wall still holds three returned pieces. He taps an empty fourth peg.",
+        "“Centerpiece. His Heartsteel fragment. Auctioned to a marble champion as a trophy spine.”",
+        "“You bring that home… I might start believing the pit can end.”",
+      ],
+      choices: [
+        {
+          text: "I’ll tear it off their kit.",
+          tone: "defiant",
+          reply: ["“Do it ugly. Do it loud. Just bring it.”"],
+          effects: { bond: 1, reputation: { defiant: 1 }, flag: "mission-smith-act3", attitude: { spite: 1 } },
+        },
+        {
+          text: "Keep the bench clear. I’m coming back with it.",
+          tone: "kind",
+          reply: ["He almost looks at you. “Then I’ll keep the fire.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, flag: "mission-smith-act3", attitude: { grit: 1 } },
+        },
+        {
+          text: "Rome doesn’t get family steel. Period.",
+          tone: "pragmatic",
+          reply: ["“Hnh. Practical spite. Fine.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "mission-smith-act3" },
+        },
+      ],
+    },
+    {
+      id: "smith-return-heartsteel",
+      character: "smith",
+      priority: 97,
+      once: true,
+      when: { requireFlag: "hold-sons-heartsteel", forbidFlag: "gave-sons-heartsteel" },
+      lines: [
+        "You set the Heartsteel fragment on the cleared workbench. Dust doesn’t dare settle.",
+        "Kaeso’s hands stop shaking. For the first time, he looks at you like a person — not meat with steel.",
+        "“That’s it. That’s my boy’s centerpiece.” His voice cracks into something like hope.",
+        "“I believe you. You’re the one who can end the pit. Change Rome. Don’t make me a fool for saying it.”",
+      ],
+      choices: [
+        {
+          text: "I will end it. For him. For you.",
+          tone: "kind",
+          reply: ["He nods too hard. “Then I’ll dream of plow blades again. Dangerous dream.”"],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, attitude: { mercy: 1 },
+            flag: "gave-sons-heartsteel", flag2: "kaeso-hope-peak",
+            missionReturn: "sons-heartsteel", clue: "broken-steel",
+          },
+        },
+        {
+          text: "Keep hoping. I’ll do the ugly work.",
+          tone: "defiant",
+          reply: ["“Ugly work’s the only kind that sticks.” His edge on your blade sings sharper."],
+          effects: {
+            bond: 1, reputation: { defiant: 1 }, attitude: { spite: 1 },
+            flag: "gave-sons-heartsteel", flag2: "kaeso-hope-peak",
+            missionReturn: "sons-heartsteel",
+          },
+        },
+        {
+          text: "Believe in the steel. Not the speeches.",
+          tone: "pragmatic",
+          reply: ["“Steel I understand.” He still smiles. Hope is a bad habit he’s catching."],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 },
+            flag: "gave-sons-heartsteel", flag2: "kaeso-hope-peak",
+            missionReturn: "sons-heartsteel",
+          },
+        },
+        {
+          text: "When Rome pays better, we forge different.",
+          tone: "greedy",
+          reply: ["A dry laugh. “Even hope has a purse. Fine. Bring me a world without auctions.”"],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, attitude: { humor: 1 },
+            flag: "gave-sons-heartsteel", flag2: "kaeso-hope-peak",
+            missionReturn: "sons-heartsteel",
+          },
+        },
+      ],
+    },
+    {
+      id: "smith-highbox-react",
+      character: "smith",
+      priority: 97,
+      once: true,
+      when: { requireFlags: ["highbox-mirror"] },
+      lines: [
+        "Kaeso heard it before you reached the forge — the hush, then the roar.",
+        "“{leaderNick} stood up. Mirrored your salute with that gilded left glove.”",
+        "He doesn’t smile. “When the High Box copies you, you’re not free. You’re a product with a sequel.”",
+      ],
+      choices: [
+        {
+          text: "Let them copy. I’ll still win.",
+          tone: "defiant",
+          reply: ["“Spite first. Questions later. Fine.”"],
+          effects: { reputation: { defiant: 1 }, attitude: { spite: 1 }, bond: 1 },
+        },
+        {
+          text: "Why the left glove?",
+          tone: "pragmatic",
+          reply: ["“Ask Mara’s drunks. I just mend steel.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1, clue: "gilded-salute" },
+        },
+        {
+          text: "Did it look like respect?",
+          tone: "kind",
+          reply: ["“Looked like ownership.” He hammers once. Hard."],
+          effects: { reputation: { kind: 1 }, attitude: { grit: 1 } },
+        },
+      ],
+    },
+
+    {
+      id: "heal-act3-too-real",
+      character: "healer",
+      priority: 96,
+      once: true,
+      when: { requireFlags: ["act3", "mission-healer"] },
+      lines: [
+        "Livia’s clinic smells like marble blood and cheap linen. Colosseum slate night.",
+        "She’s wrapping a battered spare — or restocking with your coin. Either way, her eyes are tired and clear.",
+        "“Crowd loves you. Fine. Don’t confuse love with freedom.”",
+        "“The pit doesn’t get broken by its champions. It turns them into its owners.”",
+      ],
+      choices: [
+        {
+          text: "Then I’ll break the ownership, not the crowd.",
+          tone: "defiant",
+          reply: ["“Cute thesis. Keep bringing me living bodies while you test it.”"],
+          effects: { bond: 1, reputation: { defiant: 1 }, flag: "livia-too-real", flag2: "mission-healer-act3", attitude: { spite: 1 } },
+        },
+        {
+          text: "You’re saying winners become the cage.",
+          tone: "pragmatic",
+          reply: ["“I’m saying the job description changes. Not the blood tax.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "livia-too-real", flag2: "mission-healer-act3" },
+        },
+        {
+          text: "I’ll keep the worst of it off your floor.",
+          tone: "kind",
+          reply: ["“That’s the only promise I’ll cash.” She almost softens."],
+          effects: { bond: 1, reputation: { kind: 1 }, flag: "livia-too-real", flag2: "mission-healer-act3", attitude: { mercy: 1 } },
+        },
+        {
+          text: "Owners get paid. I’m not allergic to coin.",
+          tone: "greedy",
+          reply: ["“At least you’re honest. Still billable.”"],
+          effects: { bond: 1, reputation: { greedy: 1 }, flag: "livia-too-real", flag2: "mission-healer-act3", attitude: { humor: 1 } },
+        },
+      ],
+    },
+    {
+      id: "heal-act3-clinic-slate",
+      character: "healer",
+      priority: 62,
+      once: true,
+      when: {
+        requireFlag: "livia-too-real",
+        requireMission: { healerDonatedMin: 20 },
+        afterWin: true,
+      },
+      lines: [
+        "“Bloody Colosseum slate. Your donate kept the salve from stretching like a rumor.”",
+        "Livia nods at a patched fighter on the bench. “Too real for the stands. Perfect for me.”",
+      ],
+      choices: [
+        {
+          text: "Keep billing me for the living.",
+          tone: "kind",
+          reply: ["“Partnership achieved. Bad coffee eternal.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, attitude: { mercy: 1 } },
+        },
+        {
+          text: "The system’s still hungry.",
+          tone: "pragmatic",
+          reply: ["“Always. We feed it less tonight.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 } },
+        },
+      ],
+    },
+
+    {
+      id: "yard-act3-checkin",
+      character: "yard",
+      priority: 96,
+      once: true,
+      when: { requireFlags: ["act3", "bran-returned", "bran-keepsake"], forbidFlag: "bran-away" },
+      lines: [
+        "Bran’s still peeling. Tan lines like a map of not caring about the palace.",
+        "“Coast was chaos. Wife laughed. Kids ate sand on purpose. I slept like a man with no sundial.”",
+        "“Don’t ask me about High Box politics. I have a favor instead — chalk stub from the Colosseum for the kids’ drawings. Totally unimportant. Extremely important.”",
+      ],
+      choices: [
+        {
+          text: "Chalk for the kids. Easy.",
+          tone: "kind",
+          reply: ["“Hero of boredom. Bring it back before they invent a worse hobby.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, flag: "mission-yard-act3", attitude: { humor: 1 } },
+        },
+        {
+          text: "As long as it’s not a decree.",
+          tone: "pragmatic",
+          reply: ["“Decrees are above my pay grade. Chalk isn’t.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "mission-yard-act3" },
+        },
+        {
+          text: "I’ll grab one between salutes.",
+          tone: "defiant",
+          reply: ["“Multitasking. Dangerous. Approved.”"],
+          effects: { bond: 1, reputation: { defiant: 1 }, flag: "mission-yard-act3" },
+        },
+      ],
+    },
+    {
+      id: "yard-act3-favor-return",
+      character: "yard",
+      priority: 97,
+      once: true,
+      when: { requireFlag: "hold-chalk-stub", forbidFlag: "bran-favor-done" },
+      lines: [
+        "You hand over a stub of Colosseum chalk. Bran lights up like a man who found free overtime.",
+        "“Kids are going to draw the worst lions. Perfect.”",
+        "He claps your shoulder. “Still not political. Still your friend. Sundial still evil.”",
+      ],
+      choices: [
+        {
+          text: "Tell them the stands roared for them.",
+          tone: "kind",
+          reply: ["“I will lie beautifully.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, branFavorDone: true, attitude: { mercy: 1 } },
+        },
+        {
+          text: "Don’t spend it on palace gossip.",
+          tone: "pragmatic",
+          reply: ["“Wouldn’t know how. Thanks.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, branFavorDone: true },
+        },
+        {
+          text: "I want a commission on the doodles.",
+          tone: "greedy",
+          reply: ["“You get a seashell and my continued boredom. Inflated.”"],
+          effects: { bond: 1, reputation: { greedy: 1 }, branFavorDone: true, attitude: { humor: 1 } },
+        },
+      ],
+    },
+
+    {
+      id: "market-act3-open",
+      character: "market",
+      priority: 96,
+      once: true,
+      when: { requireFlags: ["act3"], requireMission: { marketReturnedMin: 3 } },
+      lines: [
+        "Nix’s stall smells like old slate and fresh blood-rumor.",
+        "“Deeper hunt. High Box Rail Etching — scratched under the rail where {leaderNick} leans.”",
+        "“Pull a crowd-pleasing Colosseum feat and pry it free. Also — I’m not torn up about loving this. The roar. The spectacle. That’s me.”",
+      ],
+      choices: [
+        {
+          text: "You’re the stands with a smile.",
+          tone: "pragmatic",
+          reply: ["“Finally someone says it without flinching.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "mission-market-act3", flag2: "nix-blood-peace" },
+        },
+        {
+          text: "I’ll get the etching. Keep the honesty.",
+          tone: "kind",
+          reply: ["“Honesty’s free. Relics aren’t. Front row forever.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, flag: "mission-market-act3", flag2: "nix-blood-peace" },
+        },
+        {
+          text: "As long as the feat pays in myth.",
+          tone: "greedy",
+          reply: ["“Myth is the best currency.”"],
+          effects: { bond: 1, reputation: { greedy: 1 }, flag: "mission-market-act3", attitude: { humor: 1 } },
+        },
+        {
+          text: "Love the roar. Hate the cage.",
+          tone: "defiant",
+          reply: ["“Hold both thoughts. That’s the district.”"],
+          effects: { bond: 1, reputation: { defiant: 1 }, flag: "mission-market-act3", flag2: "nix-blood-peace", attitude: { spite: 1 } },
+        },
+      ],
+    },
+    {
+      id: "market-return-rail",
+      character: "market",
+      priority: 97,
+      once: true,
+      when: { requireFlag: "hold-rail-etching", forbidFlag: "gave-rail-etching" },
+      lines: [
+        "Nix cradles the High Box Rail Etching like a ticket to heaven.",
+        "“Scratch marks under where the gilded glove rests. Same angle every season.”",
+        "He grins too wide. “I know what I am. I’m not sorry. Rome wants blood — and I’m the people.”",
+      ],
+      choices: [
+        {
+          text: "File it. We’ll need it later.",
+          tone: "pragmatic",
+          reply: ["“Archived. Loudly.”"],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, flag: "gave-rail-etching",
+            missionReturn: "rail-etching", clue: "high-box", flag2: "nix-blood-peace",
+          },
+        },
+        {
+          text: "Keep cheering. I’ll keep surviving.",
+          tone: "defiant",
+          reply: ["“Deal. Front row. Always.”"],
+          effects: {
+            bond: 1, reputation: { defiant: 1 }, flag: "gave-rail-etching",
+            missionReturn: "rail-etching", flag2: "nix-blood-peace",
+          },
+        },
+        {
+          text: "That honesty is going to haunt someone.",
+          tone: "kind",
+          reply: ["“Hopefully the right someone.” Soft. Then hungry again."],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, flag: "gave-rail-etching",
+            missionReturn: "rail-etching", flag2: "nix-blood-peace",
+          },
+        },
+      ],
+    },
+    {
+      id: "market-highbox-react",
+      character: "market",
+      priority: 97,
+      once: true,
+      when: { requireFlag: "highbox-mirror" },
+      lines: [
+        "Nix is vibrating. “You saw it. I saw it. The whole cheap seats saw it.”",
+        "“{leaderNick} mirrored your Q. Gilded left glove. Silent. Perfect.”",
+        "“That’s not a ghost story anymore. That’s a sequel tease.”",
+      ],
+      choices: [
+        {
+          text: "Write it down before Rome scrubs it.",
+          tone: "pragmatic",
+          reply: ["Already scribbling. “Chapter title: The Rail Answers.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, clue: "gilded-salute" },
+        },
+        {
+          text: "The stands ate it alive.",
+          tone: "greedy",
+          reply: ["“We always do.” Zero shame."],
+          effects: { bond: 1, reputation: { greedy: 1 }, flag: "nix-blood-peace", clue: "gilded-salute" },
+        },
+        {
+          text: "Felt like a warning dressed as applause.",
+          tone: "kind",
+          reply: ["“Both. That’s why it’s good.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, clue: "gilded-salute" },
+        },
+      ],
+    },
+
+    {
+      id: "tavern-act3-open",
+      character: "tavern",
+      priority: 96,
+      once: true,
+      when: { requireFlags: ["act3", "mission-tavern"] },
+      lines: [
+        "Mara slides a cleaner glass across. “Act III contracts. Palace bait.”",
+        "“Triple salutes to humiliate a senator’s favorite. Win under 35% HP. Marble fast. Fancy weapons.”",
+        "“Bring a rare bottle. Pull the stunt. We lure a drunk palace official into The Crooked Crown.”",
+      ],
+      choices: [
+        {
+          text: "Put the official on my tab.",
+          tone: "pragmatic",
+          reply: ["“Earn him first. Stunt, then pour.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "mission-tavern-act3" },
+        },
+        {
+          text: "I’ll make the senator squirm.",
+          tone: "defiant",
+          reply: ["“Humiliation is a love language upstairs.”"],
+          effects: { bond: 1, reputation: { defiant: 1 }, flag: "mission-tavern-act3", attitude: { spite: 1 } },
+        },
+        {
+          text: "As long as the intel’s real.",
+          tone: "greedy",
+          reply: ["“Realer than Felix’s smile.”"],
+          effects: { bond: 1, reputation: { greedy: 1 }, flag: "mission-tavern-act3", flag2: "bookie-suspect" },
+        },
+      ],
+    },
+    {
+      id: "tavern-highbox-react",
+      character: "tavern",
+      priority: 97,
+      once: true,
+      when: { requireFlag: "highbox-mirror" },
+      lines: [
+        "Mara heard the hush from the stands. She’s already pouring for the story.",
+        "“{leaderNick} mirrored you. Gilded left glove. No speech. That’s the loudest silence in Rome.”",
+        "“Felix will sell the rumor. I’m keeping the receipt.”",
+      ],
+      choices: [
+        {
+          text: "Log it. Don’t name him.",
+          tone: "pragmatic",
+          reply: ["“Nicknames only. House rule.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, clue: "gilded-salute" },
+        },
+        {
+          text: "Felt like the Chair claimed me.",
+          tone: "defiant",
+          reply: ["“Then make the claim expensive.”"],
+          effects: { bond: 1, reputation: { defiant: 1 }, clue: "gilded-salute", attitude: { spite: 1 } },
+        },
+        {
+          text: "Buy the cheap seats a round.",
+          tone: "kind",
+          reply: ["“Soft. Approved.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, clue: "gilded-salute" },
+        },
+      ],
+    },
+    {
+      id: "tavern-drunk-official",
+      character: "tavern",
+      priority: 98,
+      once: true,
+      when: { requireFlag: "palace-bait-ready", forbidFlag: "glove-slip" },
+      lines: [
+        "The Crooked Crown is thick with perfume and bad decisions. A palace official sways on Mara’s best stool.",
+        "Mara’s eyes say: play it careful. He’s drunk enough to be useful.",
+        "“You— the salute one,” he slurs. “Boxman watches you. Old Lion. First Chair. Whatever we’re calling {leaderNick} this week.”",
+      ],
+      choices: [
+        {
+          text: "What does the High Box want?",
+          tone: "pragmatic",
+          reply: ["He laughs wrong. “Want? Ownership. Always.”"],
+          effects: { reputation: { pragmatic: 1 } },
+          followUp: {
+            lines: [
+              "Mara tops him off. He leans in like a secret is a coin.",
+              "“Funny thing. The Leader never takes off his left glove. Not at feasts. Not in council. Not when he signs the death warrants.”",
+              "“Not ever. I’ve watched. Gilded. Always.”",
+            ],
+            choices: [
+              {
+                text: "Why the left hand?",
+                tone: "pragmatic",
+                reply: ["“Ask him. I like breathing.” He hiccups into myth."],
+                effects: { reputation: { pragmatic: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+              {
+                text: "That’s a hell of a tell.",
+                tone: "defiant",
+                reply: ["“Don’t quote me. Quote the glove.”"],
+                effects: { reputation: { defiant: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip", attitude: { spite: 1 } },
+              },
+              {
+                text: "Buy him water. Then log every word.",
+                tone: "kind",
+                reply: ["Mara already is. “Street keeps the soft version.”"],
+                effects: { reputation: { kind: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip", attitude: { mercy: 1 } },
+              },
+              {
+                text: "Intel like that sells upstairs.",
+                tone: "greedy",
+                reply: ["Mara’s look could cut silk. “It sells here first.”"],
+                effects: { reputation: { greedy: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+            ],
+          },
+        },
+        {
+          text: "Drink. Then talk about the glove.",
+          tone: "greedy",
+          reply: ["His eyes widen. “How do you— never mind.”"],
+          effects: { reputation: { greedy: 1 } },
+          followUp: {
+            lines: [
+              "He stares at his own hands like they betrayed him.",
+              "“Fine. The Leader never removes the left gilded glove. Feasts. Council. Death warrants. Never.”",
+              "“People pretend not to notice. I notice. I’m drunk. You’re welcome.”",
+            ],
+            choices: [
+              {
+                text: "Mara — etch that into the Ledger.",
+                tone: "pragmatic",
+                reply: ["“Already writing.” Soft. Dangerous."],
+                effects: { reputation: { pragmatic: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+              {
+                text: "Left glove. Always. Got it.",
+                tone: "defiant",
+                reply: ["“Don’t get cute repeating it near marble.”"],
+                effects: { reputation: { defiant: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+              {
+                text: "Thank him. Quietly.",
+                tone: "kind",
+                reply: ["He salutes with the wrong hand. Mara rolls her eyes fondly."],
+                effects: { reputation: { kind: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+            ],
+          },
+        },
+        {
+          text: "I’m just another prisoner. Spill anyway.",
+          tone: "defiant",
+          reply: ["“Ha. Prisoners don’t get mirrored.”"],
+          effects: { reputation: { defiant: 1 }, attitude: { spite: 1 } },
+          followUp: {
+            lines: [
+              "He lowers his voice to a stage whisper.",
+              "“Left glove stays on. Always. The Gilded Hand. That’s the joke upstairs — except nobody laughs near him.”",
+            ],
+            choices: [
+              {
+                text: "Never comes off. Logged.",
+                tone: "pragmatic",
+                reply: ["Mara nods. Ledger gets a new line before he finishes the cup."],
+                effects: { reputation: { pragmatic: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+              {
+                text: "Interesting. Keep drinking.",
+                tone: "greedy",
+                reply: ["“You’re terrible. Useful.”"],
+                effects: { reputation: { greedy: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+              {
+                text: "We’ll keep your name out of it.",
+                tone: "kind",
+                reply: ["“Bless you. Also I’m still drunk.”"],
+                effects: { reputation: { kind: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
+              },
+            ],
+          },
+        },
+        {
+          text: "Mara, is he safe to quote?",
+          tone: "kind",
+          reply: ["“Safe enough. Soft enough. Listen.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+          followUp: {
+            lines: [
+              "The official pats the bar. “Tell your fighter: the Leader’s left glove is a religion.”",
+              "“Feasts. Council. Death warrants. Never off. Gilded. Permanent.”",
+              "Mara’s chalk scratches the soft version into memory.",
+            ],
+            choices: [
+              {
+                text: "That’s the clue. We’re done.",
+                tone: "pragmatic",
+                reply: ["“District Ledger updated. Go before he remembers ranks.”"],
+                effects: { reputation: { pragmatic: 1 }, gloveSlip: true, clue: "left-glove", flag: "glove-slip" },
+              },
+              {
+                text: "Ask once more — never?",
+                tone: "defiant",
+                reply: ["“Never. Want me to swear on a warrant?”"],
+                effects: { reputation: { defiant: 1 }, gloveSlip: true, clue: "left-glove", flag: "glove-slip", bond: 1 },
+              },
+            ],
+          },
+        },
+      ],
+    },
+
+    {
+      id: "bookie-act3-rich",
+      character: "bookie",
+      priority: 96,
+      once: true,
+      when: { requireFlags: ["act3"] },
+      lines: [
+        "Felix looks richer in a way that should be illegal. Silk that knows senators’ names.",
+        "“Dining with palace officials. Zero shame. They tip in gossip and I tip in odds.”",
+        "He taps a ring. “Keep climbing. I’m teasing a once-in-a-lifetime payday — the kind that blows the 60d house cap to smithereens.”",
+      ],
+      choices: [
+        {
+          text: "I’ll take the payday when it’s real.",
+          tone: "greedy",
+          reply: ["“Act IV energy. Patience is a wager.”"],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, felixPaydayTease: true,
+            flag: "mission-bookie-act3", attitude: { humor: 1 },
+          },
+        },
+        {
+          text: "Schmoozing upstairs is a tell.",
+          tone: "pragmatic",
+          reply: ["“Everything’s a tell. Including your suspicion.”"],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, felixPaydayTease: true,
+            flag: "mission-bookie-act3", flag2: "bookie-suspect",
+          },
+        },
+        {
+          text: "Don’t sell me with the wine.",
+          tone: "defiant",
+          reply: ["“Wouldn’t dream — unless the dream pays triple.”"],
+          effects: {
+            reputation: { defiant: 1 }, felixPaydayTease: true,
+            flag: "mission-bookie-act3", flag2: "bookie-suspect", attitude: { spite: 1 },
+          },
+        },
+        {
+          text: "Just don’t get the district killed.",
+          tone: "kind",
+          reply: ["“…Soft. Unexpected. Noted.”"],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, felixPaydayTease: true,
+            flag: "mission-bookie-act3",
+          },
+        },
+      ],
+    },
+
   ];
 
   const SMITH_PIECES = [
@@ -2980,10 +3656,18 @@
     { id: "makers-clasp", name: "Maker's Clasp", blurb: "Tiny maker’s mark. Family steel, not trophy scrap." },
   ];
 
+  const ACT3_SMITH_PIECES = [
+    { id: "sons-heartsteel", name: "Heartsteel Fragment", blurb: "Centerpiece of Kaeso’s son’s kit. Auctioned to marble as a trophy spine." },
+  ];
+
   const LEGEND_RELICS = [
     { id: "charcoal-rubbing", name: "Charcoal Cell Rubbing", blurb: "Notches counted into stone. Stopped mid-week." },
     { id: "scrubbed-bill", name: "Scrubbed Fight-Bill", blurb: "A name blacked out until the slate tore." },
     { id: "broken-cuff", name: "Broken Iron Cuff", blurb: "Jagged rip through a prisoner brand. Salute’s ghost." },
+  ];
+
+  const ACT3_LEGEND_RELICS = [
+    { id: "rail-etching", name: "High Box Rail Etching", blurb: "Scratch marks under the rail where a gilded glove rests each season." },
   ];
 
   const MARA_CONTRACTS = [
@@ -2994,46 +3678,60 @@
     { id: "bloody-comeback", label: "Bloody Comeback", blurb: "Win a bout while below 40% HP.", type: "lowhp", need: 0.4 },
   ];
 
+  const MARA_ACT3_CONTRACTS = [
+    { id: "triple-salute", label: "Triple Salute", blurb: "Win a bout with at least 3 crowd salutes (Q) — humiliate a senator’s favorite.", type: "salutes", need: 3 },
+    { id: "near-death-marble", label: "Near-Death Marble", blurb: "Win a bout while below 35% HP.", type: "lowhp", need: 0.35 },
+    { id: "marble-dash", label: "Marble Dash", blurb: "Win a bout in under 40 seconds.", type: "time", need: 40 },
+    { id: "trident-palace", label: "Trident for the Palace", blurb: "Win a bout with the Net & trident equipped.", type: "weapon", need: "spear" },
+  ];
+
   const MISSIONS = {
     smith: {
       id: "sons-steel",
       title: "His Son's Steel",
+      titleAct3: "Heartsteel Home",
       character: "smith",
       summary: "Recover 3 pieces of Kaeso's son's auctioned kit from rivals.",
     },
     healer: {
       id: "keep-clinic",
       title: "Keep the Clinic Open",
+      titleAct3: "Too Real",
       character: "healer",
       summary: "Fund Livia's clinic and spare rivals for her to patch.",
     },
     yard: {
       id: "coast-days",
       title: "Two Days at the Coast",
+      titleAct3: "Chalk for the Kids",
       character: "yard",
       summary: "Help Bran fund leave for a family trip to the coast.",
     },
     market: {
       id: "first-legend",
       title: "The First Legend",
+      titleAct3: "Rail Etching",
       character: "market",
       summary: "Hunt Legend relics with Nix across the arenas.",
     },
     tavern: {
       id: "crooked-crown",
       title: "The Crooked Crown Intel",
+      titleAct3: "Palace Tongue",
       character: "tavern",
       summary: "VIP bait + combat stunts to loosen Roman tongues.",
     },
     bookie: {
       id: "growing-ledger",
       title: "Growing the Ledger",
+      titleAct3: "Once-in-a-Lifetime Payday",
       character: "bookie",
       summary: "Fan Club climbs; Felix's wealth gets louder.",
     },
     leader: {
       id: "high-box",
       title: "The High Box",
+      titleAct3: "Gilded Silence",
       character: "leader",
       summary: "Silent acknowledgment. Sealed Gate Decree. Stakes rise.",
     },
@@ -3044,6 +3742,18 @@
     "New boots that still squeak.",
     "Gold rings and a silk coat. Hired slate-boy in tow.",
     "Openly bragging about drinking with higher-ups.",
+    "Palace perfume on the coat. Rings that know senators. Teasing a payday that eats the 60d house cap.",
+  ];
+
+  const LEADER_NICKNAMES = [
+    "The Gilded Hand",
+    "The Boxman",
+    "The Old Lion",
+    "The First Chair",
+    "The High Box",
+    "The Crown",
+    "The Pale Man",
+    "The Chair",
   ];
 
   const EPITAPHS = {
@@ -3138,23 +3848,53 @@
       "{prevName} went to {prevCause}. The street files it under echo.",
       "A kid asks if {prevName} is coming back. Nobody answers clean.",
     ],
+    act3: [
+      "Whispers about a mirrored salute in the High Box. Nobody agrees on the nickname — {leaderNick}, maybe.",
+      "Felix was seen dining with senators. The alley calls it networking. Mara calls it a tell.",
+      "Kaeso’s hammer is late again — hopeful late, not angry late.",
+      "Someone swears a palace official got drunk at The Crooked Crown and talked about a glove.",
+    ],
+    "act3-highbox": [
+      "“{leaderNick} mirrored the Q,” a porter insists. “Gilded left glove. Silent.”",
+      "Cheap seats reenact the High Box salute with wine cups. Rome pretends not to watch.",
+    ],
+    "act3-glove": [
+      "Loose tongue at Mara’s: the left glove never comes off. Feasts. Council. Warrants.",
+      "“Never,” the rumor says. “Not even to eat.” The street files it under careful.",
+    ],
+    "act3-felix": [
+      "Felix’s new coat smells like palace perfume. He’s teasing a payday that laughs at the 60d cap.",
+      "“Once-in-a-lifetime,” Felix told a chalk boy. The chalk boy told everyone.",
+    ],
+    "act3-kaeso": [
+      "Forge light after midnight. Kaeso’s clearing the workbench like the pit might end.",
+      "Someone heard Kaeso say hope out loud. The alley doesn’t know whether to cheer or flinch.",
+    ],
   };
 
   window.GS_STORY_DATA = {
-    VERSION: 3,
+    VERSION: 4,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
+    ACT3_TITLE: "Gilded",
     BOND: BOND,
     FAN: FAN,
     CHARACTERS: CHARACTERS,
+    LEADER: LEADER,
+    SCENES: SCENES,
+    PORTRAIT_BASE: PORTRAIT_BASE,
     CLUES: CLUES,
     BEATS: BEATS,
     MISSIONS: MISSIONS,
     SMITH_PIECES: SMITH_PIECES,
+    ACT3_SMITH_PIECES: ACT3_SMITH_PIECES,
     LEGEND_RELICS: LEGEND_RELICS,
+    ACT3_LEGEND_RELICS: ACT3_LEGEND_RELICS,
     MARA_CONTRACTS: MARA_CONTRACTS,
+    MARA_ACT3_CONTRACTS: MARA_ACT3_CONTRACTS,
     FELIX_WEALTH: FELIX_WEALTH,
+    LEADER_NICKNAMES: LEADER_NICKNAMES,
     EPITAPHS: EPITAPHS,
     OVERHEARD: OVERHEARD,
     CLINIC_DONATE: 20,

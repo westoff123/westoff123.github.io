@@ -1866,6 +1866,18 @@
         player.action = "none";
         rally.salutes++;
         sing(bout?.title === "star" ? 35 : 20);
+        /* Act III foreshadow: High Box may silently mirror a marble Q salute. */
+        if (window.GS_STORY && window.GS_STORY.noteSalute) {
+          const cf = (typeof currentCareerFight === "function") ? currentCareerFight() : null;
+          window.GS_STORY.noteSalute({
+            venue: venue,
+            tier: cf && cf.tier,
+            match: cf && cf.match,
+            final: !!(cf && cf.final),
+            hype: Math.round(hype),
+            salutes: rally.salutes,
+          });
+        }
       }
     } else if (player.action === "dodge") {
       const spd = DODGE.speed * (frenzyT > 0 ? 1.15 : 1);
