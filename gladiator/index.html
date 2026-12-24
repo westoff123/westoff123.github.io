@@ -7,8 +7,9 @@
 <meta name="description" content="Rome Wants Blood. Win your freedom in the pit. Build Crowd Hype and face the verdict in this punk gladiator roguelite.">
 <title>Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ff2d4a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3Cpath fill='%23ffe14a' d='M3 3h1v1H3zm9 2h1v1h-1zM2 12h2v1H2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=eclipse">
-<link rel="stylesheet" href="eclipse.css?v=1">
+<link rel="stylesheet" href="style.css?v=season">
+<link rel="stylesheet" href="eclipse.css?v=season">
+<link rel="stylesheet" href="season.css?v=1">
 </head>
 <body>
 <div id="app" data-mode="title" data-fight="0" data-hp="100" data-stam="100" data-ehp="0" data-frenzy="0">
@@ -57,6 +58,7 @@
     </div>
   </div>
 
+  <aside id="career-strip" hidden></aside>
   <div id="hub-dock" hidden></div>
 
   <div id="touch" class="touch-controls" hidden>
@@ -98,7 +100,7 @@
       <p class="eyebrow">Fight manual</p><h2>Play to the crowd</h2>
       <p class="controls-line" id="title-controls"></p>
       <p>Land hits in quick succession, dodge attacks or perfect-block to build Hype. Finish a crowd dare before time runs out for 8 HP and 15 Hype. Reach 100 for Frenzy.</p>
-      <p><b>Career</b> · Win four pit fights for freedom. Prisoners always get Blood. In town, shop and train between fights. Mercy saves a fallen gladiator with 25 HP.</p>
+      <p><b>Career</b> · Win four pit fights for freedom. Prisoners always get Blood. In town, open Fighter to choose talents. Take an Under Fire bout for a bigger purse. Mercy saves you with 25 HP. Win the crown and defend it next season.</p>
       <p><b>Riot Run</b> · Fight five bouts. Pick a new power after each win. Mercy lets you retry the round. Your career stays safe.</p>
       <button type="button" class="primary" id="btn-guide-back">Back</button>
     </section>
@@ -155,7 +157,8 @@
       <h2>Champion of Rome</h2>
       <p id="champ-name"></p>
       <p id="champ-copy"></p>
-      <button type="button" class="primary" id="btn-champ-again">A new prisoner</button>
+      <button type="button" class="primary" id="btn-defend">Defend the crown</button>
+      <button type="button" class="secondary" id="btn-champ-again">Retire fighter</button>
       <button type="button" class="secondary" id="btn-champ-title">Title</button>
       <p class="feedback-row"><a class="site-feedback" href="feedback.html" target="_blank" rel="noopener">Give feedback</a></p>
     </section>
@@ -173,10 +176,10 @@
 </div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
 <script src="sprites.js"></script>
-<script src="assets.js?v=eclipse"></script>
+<script src="assets.js?v=season"></script>
 <script src="audio.js"></script>
-<script src="career.js?v=eclipse"></script>
+<script src="career.js?v=season"></script>
 <script src="riot.js?v=1"></script>
-<script src="game.js?v=eclipse"></script>
+<script src="game.js?v=season"></script>
 </body>
 </html>

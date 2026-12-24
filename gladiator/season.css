@@ -1,0 +1,152 @@
+/* Career • the street stays playable beside the fight card. */
+.hub-on #app {background:#0e0b0e}
+.hub-on .stage {min-width:0}
+.hub-on #hud {display:block;top:0;padding:7px}
+.hub-on #hud :is(.bars,#fight-label,#special-hint) {display:none}
+.hub-on .hud-actions {justify-content:end}
+.hub-on #banner {position:absolute;top:6px;max-width:60%;left:43%;padding:4px 10px}
+.hub-on #banner h2 {font-size:18px}
+.hub-on #banner .sub {font:11px/1.3 Arial,sans-serif;letter-spacing:0}
+.hub-on.shop-open #touch {display:none}
+#career-strip {display:none}
+#hub-dock {
+  --edge:#49313d;
+  background:linear-gradient(150deg,#1c111a,#0c0a0e 80%);
+  padding:14px;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  border:0;
+  border-top:2px solid var(--pink);
+  font:14px/1.4 Arial,sans-serif;
+  color:var(--paper);
+  max-height:63dvh;
+  box-shadow:none;
+  overflow:hidden;
+}
+.hub-on.shop-open #hub-dock {height:61dvh}
+#hub-dock .hub-top {display:flex;justify-content:space-between;color:var(--paper);gap:4px;font:bold 14px/1.3 monospace}
+.hub-top .money {color:var(--acid)}
+.hub-top .wounded {color:#ff7796}
+#hub-dock .hub-top b {font:normal 19px/1.2 var(--display);letter-spacing:.03em}
+#hub-dock .hub-note {
+  font:14px/1.35 Arial,sans-serif;color:#d8c9cb;
+  padding:4px 0;margin:5px 0 10px;overflow:auto;max-height:4.9em;
+}
+#hub-dock .hub-row {display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#hub-dock .hub-btn {
+  font:bold 12px/1.2 monospace;
+  letter-spacing:.01em;color:var(--paper);border:1px solid #614655;
+  background:#271a24;cursor:pointer;
+  padding:10px;box-shadow:none;min-height:36px;
+}
+#hub-dock .hub-btn:disabled {color:#bfaab7;opacity:.68;cursor:default}
+#hub-dock .hub-btn:hover:enabled {border-color:white}
+#hub-dock .hub-btn[data-arg="fighter"] {color:var(--acid)}
+#hub-dock .hub-btn.is-on,#hub-dock .hub-btn.primary,#hub-dock .hub-btn[data-act="talent"]:enabled {
+  background:var(--acid);border-color:var(--acid);color:#140610
+}
+#hub-dock .hub-btn[data-act=fire] {color:#ff95b2;border:1px solid #fc5385;background:#2a1018}
+#hub-dock .hub-sheet {
+  flex:1;min-height:0;overflow:auto;
+  scrollbar-color:#a63963 transparent;
+  scrollbar-width:thin;
+  margin:14px 0 0;
+  padding:12px 6px 18px 0;
+  border-top:1px solid var(--edge);
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+}
+#hub-dock .hub-sheet h3 {
+  font:normal 26px/1.2 var(--display);color:var(--paper);
+  margin:4px 0 9px;letter-spacing:.025em;
+  text-shadow:none;transform:skew(-4deg);
+  overflow-wrap:anywhere;
+}
+#hub-dock .hub-sheet p,#hub-dock .hub-line span,#hub-dock .fight-card span {
+  color:#e6dadf;font:14px/1.4 Arial,sans-serif;
+}
+#hub-dock .hub-sheet .road-note {color:var(--acid);font-weight:bold}
+#hub-dock .hub-line {border-bottom:1px solid var(--edge);padding:7px 0;gap:10px;flex-wrap:nowrap}
+#hub-dock .hub-line span {min-width:0}
+#hub-dock .hub-line button {max-width:40%}
+#hub-dock .fight-card {
+  clip-path:none;
+  background:linear-gradient(112deg,#281622,#140f16);
+  border:1px solid var(--edge);
+  border-left:4px solid var(--pink);
+  padding:16px;
+  box-shadow:none;
+  margin:12px 0;
+}
+#hub-dock .fight-card.booked {border-color:var(--gold)}
+#hub-dock .fight-card b,#hub-dock .skill-tree b {font:normal 21px/1.2 var(--display);letter-spacing:.02em;color:var(--paper);text-transform:uppercase}
+#hub-dock .fight-card .risk {font:bold 11px monospace;color:#ff80a8;text-transform:uppercase;letter-spacing:.1em}
+#hub-dock .endless-card {border-left-color:var(--cyan)}
+#hub-dock .offers {display:flex;gap:8px;margin-top:5px}
+#hub-dock .offers .hub-btn {flex:1}
+#hub-dock .rename {display:flex;gap:8px}
+#hub-dock .rename input {min-width:0;flex:1;color:white;font:16px Arial,sans-serif;padding:8px;background:#110b0f;border:1px solid #88596b;user-select:text;-webkit-user-select:text}
+#hub-dock .skill-tree {border:1px solid var(--edge);padding:14px;margin:10px 0;background:#171017}
+#hub-dock .skill-tree b {color:#ff79a7}
+#hub-dock .rank {display:flex;align-items:center;gap:8px;margin-top:10px;color:#c1b2ba}
+#hub-dock .rank span {flex:1}
+#hub-dock .rank.next {color:var(--paper)}
+#hub-dock .rank.earned {color:var(--acid)}
+#hub-dock .rank small {text-transform:uppercase;font:bold 11px monospace}
+#hub-dock .hub-sheet .history {font:13px monospace;border-bottom:1px solid var(--edge);padding:6px 0}
+#hub-dock .hub-sheet .equipment {margin:12px 0;color:var(--cyan)}
+#panel-champion h2 {font:normal clamp(32px,5vw,52px)/1.2 var(--display);margin:8px 0;transform:skew(-4deg);color:var(--acid)}
+#panel-champion p {color:var(--paper)}
+#panel-champion #btn-defend {background:var(--acid)}
+@media (min-width:1000px) and (min-height:560px) {
+  .hub-on #app {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(440px,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .hub-on .stage {grid-area:1/1;align-items:center;padding:8px}
+  .hub-on #career-strip {
+    display:block;grid-area:2/1;min-width:0;
+    padding:clamp(14px,2.2vw,36px);background:linear-gradient(130deg,#1a1016,#0a080b);
+    border-top:1px solid #482c37;
+  }
+  #career-strip small {font:bold 13px/1.25 monospace;text-transform:uppercase;color:var(--acid)}
+  #career-strip h2 {margin:8px 0 4px;font:normal clamp(32px,3.1vw,50px)/1.2 var(--display);transform:skew(-4deg);text-transform:uppercase;overflow-wrap:anywhere}
+  #career-strip p {color:#d9cacc;font:14px/1.3 Arial,sans-serif;margin:8px 0 0}
+  #career-strip .objective {color:var(--paper);font-weight:bold}
+  #career-strip .route {display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:20px}
+  #career-strip .route span {font:bold 12px monospace;padding:8px 0;border-top:4px solid #554650;color:#a59098}
+  #career-strip .route .done {color:var(--acid);border-color:var(--acid)}
+  #career-strip .route .current {color:#ff639b;border-color:var(--pink)}
+  .hub-on #hub-dock,.hub-on.shop-open #hub-dock {grid-area:1/2/3/3;max-height:none;height:100%;border:0;border-left:2px solid #64304b;padding:clamp(15px,2vw,32px)}
+  .hub-on #touch {position:absolute;bottom:0;left:0;width:160px;background:none;border:none}
+  .hub-on #hub-dock .road-note {display:none}
+  .hub-on:not(.shop-open) #hub-dock {justify-content:center}
+}
+@media (max-width:639px) {
+  .hub-on #hub-dock {padding:10px}
+  #hub-dock .hub-btn {font-size:11px;padding:7px 4px;min-height:34px}
+  #hub-dock .hub-top {font-size:11px}
+  #hub-dock .hub-top b {font-size:15px}
+  #hub-dock .hub-note {font-size:12px;margin:4px 0;max-height:3.8em}
+  #hub-dock .hub-sheet {margin:8px 0 0;padding:7px 1px 18px 0}
+  #hub-dock .hub-sheet h3 {font-size:20px}
+  #hub-dock .fight-card {padding:10px;margin:8px 0}
+  #hub-dock .hub-sheet p,#hub-dock .hub-line span,#hub-dock .fight-card span {font-size:13px}
+  .hub-on #banner {top:38px;max-width:89%;left:50%}
+}
+@media (max-height:559px) and (min-width:560px) {
+  .hub-on #app {display:grid;grid-template-columns:43% 57%;grid-template-rows:1fr}
+  .hub-on .stage {align-items:center}
+  .hub-on #hub-dock,.hub-on.shop-open #hub-dock {height:100%;max-height:none;grid-area:1/2;padding:8px}
+  #hub-dock .hub-top,#hub-dock .hub-note {font-size:11px;margin:0}
+  #hub-dock .hub-note {max-height:3.7em}
+  #hub-dock .hub-row .hub-btn {padding:5px 2px;font-size:10px;min-height:27px}
+  #hub-dock .hub-sheet {margin-top:6px;padding-top:4px}
+  .hub-on #touch {width:110px}
+  .hub-on #banner {top:36px;left:50%;max-width:94%}
+}
+@media (max-width:999px) and (min-height:560px) {
+  body.touch.hub-on .stage {align-items:center}
+  .hub-on #hud {position:fixed;top:0;bottom:auto}
+}
+@media (max-height:559px) and (min-width:560px) {
+  body.touch.hub-on .stage {align-items:center}
+}

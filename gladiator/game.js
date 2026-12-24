@@ -862,10 +862,13 @@
 
   function spawnEnemy(kind) {
     const k = KINDS[kind];
+    const level = run && !riot && !run.endless ? window.GS_CAREER.pressure(run) : 0;
+    const hp = Math.round(k.hp * (1 + level * 0.15));
+    const grudge = run?.grudge && run.grudge === run.currentId;
     return {
       kind, sprite: k.sprite, weapon: k.weapon, stage:1, turn:0,
       x: 160, y: ARENA.cy - 18, r: k.r,
-      hp: k.hp, hpMax: k.hp, speed: k.speed, prefer: k.prefer, thinkGap: k.think,
+      hp, hpMax: hp, level, speed: grudge ? Math.round(k.speed * 1.12) : k.speed, prefer: k.prefer, thinkGap: k.think,
       facing: Math.PI / 2, alive: true, enraged: false,
       vx: 0, vy: 0, flash: 0, hitstun: 0,
       pattern: null, phase: 0, phaseT: 0, phaseEntered: false, didHit: false,
@@ -886,6 +889,11 @@
       hit: p.hit ? { ...p.hit } : undefined,
       telegraph: p.telegraph ? { ...p.telegraph } : undefined,
     }));
+    if (e.level) {
+      phases.forEach(p => {
+        if (p.hit?.dmg) p.hit.dmg = Math.round(p.hit.dmg * (1 + e.level * 0.08));
+      });
+    }
     if (e.kind === "varro" && run && run.rivalHeat) {
       const m = Math.max(0.82, 1 - run.rivalHeat * 0.05);
       phases.forEach((p) => { if (p.tag === "windup") p.t *= m; });
@@ -1896,7 +1904,11 @@
 
   /* ---------- lessons / flow ---------- */
   function hasPower(name) {
-    return !!riot && riot.perks.includes(name);
+    if (riot) return riot.perks.includes(name);
+    if (!run) return false;
+    const ranks = run.ranks;
+    return (name === "spark" && ranks.wolf >= 3) || (name === "rage" && ranks.wolf >= 2) ||
+      (name === "counter" && ranks.iron >= 3) || (name === "fever" && ranks.idol >= 3);
   }
 
   function riotMenu(view) {
@@ -2017,7 +2029,7 @@
   // A telegraphed projectile hangs in the air for one second. A wave can hit only once.
   function updateArenaEvent(dt) {
     const card = currentCareerFight();
-    let kind = card.hazard;
+    let kind = run.fire ? "volley" : card.hazard;
     if (kind === "eclipse") kind = ["","duel","volley","shock"][enemy.stage];
     if (kind === "duel") return;
     if (!arenaEvent) {
@@ -2269,7 +2281,8 @@
     meta = window.GS_CAREER.load();
     window.GS_CAREER.clearRun();
     player = makePlayer();
-    document.body.classList.remove("hub-on");
+    document.body.classList.remove("hub-on","shop-open");
+    $("career-strip").hidden = true;
     $("hub-dock").hidden = true;
     hideOverlay();
     beginFight(0);
@@ -2277,17 +2290,30 @@
   }
 
   function leaveHubChrome() {
-    document.body.classList.remove("hub-on");
+    document.body.classList.remove("hub-on","shop-open");
+    $("career-strip").hidden = true;
     $("hub-dock").hidden = true;
   }
 
   function refreshHub() {
     const on = mode === "hub";
     document.body.classList.toggle("hub-on", on);
+    document.body.classList.toggle("shop-open", on && !!hubSheet);
+    if (on && hubSheet && joy.active) {
+      joy.active = false;
+      joy.x = joy.y = 0;
+      $("knob").style.transform = "translate(-50%, -50%)";
+    }
+    $("career-strip").hidden = !on;
     $("hub-dock").hidden = !on;
     if (!on || !run) return;
     syncStreetLook();
-    window.GS_CAREER.paint($("hub-dock"), run, hubSheet, meta);
+    const dock = $("hub-dock");
+    const top = dock.querySelector(".hub-sheet")?.scrollTop || 0;
+    const same = dock.dataset.sheet === hubSheet;
+    window.GS_CAREER.paint(dock, run, hubSheet, meta);
+    dock.dataset.sheet = hubSheet || "";
+    if (same && dock.querySelector(".hub-sheet")) dock.querySelector(".hub-sheet").scrollTop = top;
     window.GS_CAREER.saveRun(run);
   }
 
@@ -2363,6 +2389,7 @@
       player.vx = player.vy = 0;
       player.iFrames = 0.45;
       resetArenaFx();
+      if (hasPower("fever")) hype = 50;
       leaveHubChrome();
       hideOverlay();
       beginEndlessWave();
@@ -2403,7 +2430,7 @@
     applyCareerCombat(player);
     resetArenaFx();
     if (hasPower("fever")) hype = 50;
-    if (riot) hazards = [];
+    if (riot || f.kind === "vesper") hazards = [];
     else buildHazards(venue);
     waveQueue = null;
     waveIndex = 0;
@@ -2444,11 +2471,11 @@
     let sub = taunt || f.sub;
     if (oiled) sub = "Oil on the blade. " + sub;
     if (paid) sub = window.GS_CAREER.RIVAL + " paid them. " + sub;
-    if (f.match === "gauntlet") sub = "Three waves. " + sub;
+    if (f.match === "gauntlet") sub = f.waves.length + " waves. " + sub;
     if (run.grudge === f.id) {
-      for (const foe of livingFoes()) foe.speed = Math.round(foe.speed * 1.12);
       sub = "Grudge match. They move faster. Win for 25 extra denarii.";
     }
+    if (run.fire) sub = "Firebombs! Leave the red targets. +" + Math.ceil(f.purse/2) + " denarii on a win.";
     showBanner(f.kicker, f.title, sub, 1.8);
     announce(f.kicker + ". " + f.title + ".");
     sfx("horn");
@@ -2488,22 +2515,24 @@
   }
 
   function finishChampion() {
-    const pts = window.GS_CAREER.score({ champion: true, careerWins: run.wins, act1Cleared: 4 });
-    window.GS_CAREER.bank(meta, {
-      name: run.name,
-      fate: "Champion of Rome",
-      points: pts,
-      fame: run.fame,
-    });
-    meta = window.GS_CAREER.load();
-    window.GS_CAREER.clearRun();
+    if (!run.crowned) {
+      run.titles++;
+      run.crowned = true;
+      run.titlePoints = window.GS_CAREER.score({champion:true, careerWins:Object.keys(run.beaten).length, act1Cleared:4});
+      window.GS_CAREER.bank(meta, {
+        name:run.name, fate:"Champion of Rome · Season " + run.season, points:run.titlePoints, fame:run.fame,
+      });
+      window.GS_CAREER.saveRun(run);
+      meta = window.GS_CAREER.load();
+      sfx("win");
+    }
     mode = "champion";
     leaveHubChrome();
     showOverlay("champion");
-    $("champ-name").textContent = run.name;
-    $("champ-copy").textContent = "Rome says the name. " + run.gold + " denarii on the table, fame " + run.fame + ", and " + pts + " Legend for whoever wakes up in the pit next.";
-    sfx("win");
-    announce("Champion of Rome.");
+    $("champ-name").textContent = run.name + " · " + run.titles + " titles · " + run.wins + " wins";
+    $("champ-copy").textContent = "+" + run.titlePoints + " Legend banked. Defend your crown in season " +
+      (run.season + 1) + " with your talents, property and equipment. Stronger opponents and bigger purses await.";
+    announce("Champion of Rome. Season " + run.season);
   }
 
   function advance() {
@@ -2531,7 +2560,7 @@
         : "fell in the pit" + (foe ? " to " + foe.title : "");
     let pts = window.GS_CAREER.score({
       champion: false,
-      careerWins: run ? run.wins : 0,
+      careerWins: run ? Object.keys(run.beaten).length : 0,
       act1Cleared: run ? 4 : stats.cleared,
     });
     if (endlessWave) pts += Math.min(12, Math.floor(endlessWave / 2));
@@ -2541,7 +2570,7 @@
     }
     window.GS_CAREER.bank(meta, {
       name: prisonerName || (run && run.name) || "A prisoner",
-      fate: where,
+      fate: where + (run?.titles ? " after " + run.titles + " titles" : ""),
       points: pts,
       fame: run ? run.fame : 0,
     });
@@ -2633,6 +2662,7 @@
     prisonerName = saved.name;
     meta = window.GS_CAREER.load();
     player = makePlayer();
+    if (run.crowned) return finishChampion();
     returnToTown();
     showBanner("The street", run.name, run.days + (run.days === 1 ? " day" : " days") + " before the gate.", 1.6);
     announce("Career resumed.");
@@ -2646,7 +2676,7 @@
   }
 
   function onHubClick(e) {
-    const b = e.target.closest("[data-act]");
+    const b = e.target.closest("button[data-act]");
     if (!b || !run || mode !== "hub") return;
     const res = window.GS_CAREER.perform(run, b.dataset.act, b.dataset.arg || "");
     if (res.open) hubSheet = res.open;
@@ -2666,7 +2696,7 @@
     player.flash = Math.max(0, player.flash - dt * 7);
     const mag = Math.hypot(inp.mx, inp.my);
     // Keep the chosen sheet open until the player actually moves to a shop.
-    if (mag <= 0.12 || !player.alive) return;
+    if (mag <= 0.12 || !player.alive || document.activeElement?.tagName === "INPUT") return;
     const sp = 68;
     player.x = clamp(player.x + (inp.mx / mag) * sp * dt, 22, 298);
     player.y = clamp(player.y + (inp.my / mag) * sp * dt, 108, 152);
@@ -2866,7 +2896,7 @@
     const inp = gather();
     if (mode === "intro") {
       // Starting early also releases the opposing fighter.
-      if (riot && (inp.attack || inp.special)) {
+      if (act === 2 && (inp.attack || inp.special)) {
         mode = "fight";
         fightTime = 0;
         hideBanner();
@@ -2903,7 +2933,7 @@
     if (mode !== "fight") return;
     separate();
     updateHazards(step);
-    if (riot && mode === "fight") updateArenaEvent(step);
+    if (mode === "fight" && (riot || run?.fire || enemy?.kind === "vesper")) updateArenaEvent(step);
     if (mode !== "fight") return;
     collectGifts(step);
     checkLesson();
@@ -3877,10 +3907,8 @@
       : Math.round(Math.sin(time * 2.4) * 1);
     drawShadow(g, player.x, player.y, 10);
     if (window.GS_ASSETS && window.GS_ASSETS.get("hero")) {
-      window.GS_ASSETS.drawSprite(g, "hero", player.x, player.y + bob, {
-        facingRight,
-        scale: recentlyWalked ? 1 : 1,
-      });
+      const pose = attackProfile().id + (recentlyWalked ? Math.floor(time * 8) % 2 : 0);
+      window.GS_ASSETS.drawSprite(g, window.GS_ASSETS.get(pose) ? pose : "hero", player.x, player.y + bob, { facingRight });
     } else {
       const frame = recentlyWalked ? (Math.floor(time * 8) % 2) : 0;
       window.GS_SPRITES.draw(g, "townHero", player.x, player.y + bob, {
@@ -4467,7 +4495,7 @@
     const rect = stage.getBoundingClientRect();
     // Use the available width on phones and integer scales on larger screens.
     const scale = Math.floor(Math.min(rect.width / W, rect.height / H));
-    const fit = scale >= 2 ? scale : Math.min((rect.width - 8) / W, (rect.height - 6) / H);
+    const fit = scale >= 2 && !document.body.classList.contains("hub-on") ? scale : Math.min((rect.width - 8) / W, (rect.height - 6) / H);
     const cssW = Math.max(1, Math.floor(W * fit));
     const cssH = Math.max(1, Math.floor(H * fit));
     screen.width = RW;
@@ -4527,6 +4555,12 @@
     }, true);
 
     window.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (mode === "champion" && (e.code === "Space" || e.code === "Enter") && e.target.tagName !== "BUTTON") {
+        e.preventDefault();
+        if (!e.repeat) $("btn-defend").click();
+        return;
+      }
       if (mode === "title" && e.code === "KeyR" && !e.repeat) { openRiot(); return; }
       if (mode === "codex" && e.code === "Escape") { bootTitle(); return; }
       if (e.target.closest?.("#overlay button") && (e.code === "Space" || e.code === "Enter")) return;
@@ -4662,12 +4696,24 @@
     $("btn-dead-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-pause").addEventListener("click", () => { sfx("ui"); pause(); });
     $("hub-dock").addEventListener("click", onHubClick);
+    $("hub-dock").addEventListener("submit", e => {
+      e.preventDefault();
+      if (mode !== "hub" || !run) return;
+      const name = e.target.elements.fighter.value.trim().replace(/\s+/g," ").slice(0,24);
+      if (!name) return;
+      prisonerName = run.name = name;
+      run.note = "The announcer has your name. " + name + ".";
+      refreshHub();
+    });
     $("btn-hall").addEventListener("click", () => { sfx("ui"); openCodex("hall"); });
     $("btn-legend").addEventListener("click", () => { sfx("ui"); openCodex("legend"); });
     $("btn-hall-back").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-legend-back").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-dead-hall").addEventListener("click", () => { sfx("ui"); openCodex("hall"); });
-    $("btn-champ-again").addEventListener("click", () => { sfx("ui"); startRun(); });
+    $("btn-defend").addEventListener("click", () => {
+      if (mode === "champion" && run && window.GS_CAREER.defend(run)) returnToTown();
+    });
+    $("btn-champ-again").addEventListener("click", newPrisoner);
     $("btn-champ-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("legend-body").addEventListener("click", (e) => {
       const b = e.target.closest("[data-act='unlock']");

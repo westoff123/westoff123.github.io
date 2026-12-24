@@ -243,10 +243,28 @@
       kicker: "Booked",
       title: CHAMPION,
       risk: "Champion",
-      tagline: "Nine years unbeaten. Win and the run is over. Lose and the name stays hers.",
+      tagline: "Nine years unbeaten. Take her crown and defend it next season.",
       sub: "The reigning Champion of Rome.",
       tip: "The heavy cut is the second swing, not the third. Spears are lanes. The sun is a circle you walk out of. Do not hit the bright guard.",
       purse: 120,
+    },
+    {
+      id:"hunt", kind:"hound", tier:"provincial", season:2, venue:"provincial", match:"gauntlet",
+      waves:["hound","lion"], kicker:"Hunt", title:"The Beast Wardens", risk:"Two beasts",
+      tagline:"First the hound. Then the lion. No rest between them.",
+      sub:"Two beasts. One purse.", tip:"Dodge the pounce and strike while the lion turns.", purse:78,
+    },
+    {
+      id:"ashes", kind:"archer", tier:"colosseum", season:2, venue:"finals", match:"gauntlet",
+      waves:["archer","twin","veteran"], kicker:"Title defense", title:"Cohort of Ash", risk:"Three waves",
+      tagline:"A javelin, a knife, then the captain. Outlast all three.",
+      sub:"The cohort wants your title.", tip:"Close the distance on the thrower. Save your stamina for the captain.", purse:115,
+    },
+    {
+      id:"vesper",kind:"vesper",tier:"booked",booked:true,final:true,venue:"finals",match:"champion",
+      kicker:"Title defense",title:"Vesper the Unchained",risk:"Three phases",hazard:"eclipse",
+      tagline:"The gates break. Rome sends its executioner to take your crown.",
+      sub:"Outlast the firebombs and shockwaves.",tip:"Dodge the rush. Punish the recovery. Watch for double cuts.",purse:165,
     },
   ];
 
@@ -709,9 +727,170 @@
     return { ok: true, msg: u.name + " will be waiting at the next pit." };
   }
 
+  const PATHS = {
+    wolf: { name:"Pit Wolf", ranks:[
+      ["Honed edge","+2 damage on every attack."],
+      ["Bloodlust","Deal 60% more damage below half health."],
+      ["Thunder","Every third hit in a combo deals double damage."],
+    ]},
+    iron: { name:"Iron Guard", ranks:[
+      ["Tough hide","+15 maximum and current HP."],
+      ["Brace","+2 defense, even in rags."],
+      ["Reversal","Perfect blocks heal 12 HP and restore all stamina."],
+    ]},
+    idol: { name:"Crowd Idol", ranks:[
+      ["Showboat","Earn Hype 25% faster."],
+      ["Patronage","+18 denarii per win and two more fans."],
+      ["Ovation","Open each bout with 50 Hype."],
+    ]},
+  };
+
+  function talentPoints(run) {
+    const spent = Object.values(run.ranks).reduce((sum,n)=>sum+n,0);
+    return Math.max(0, Math.min(9,run.wins + 1) - spent);
+  }
+
+  function logBout(run, name, result) {
+    run.journal.unshift("S" + run.season + " · " + name + " · " + result);
+    run.journal.length = Math.min(run.journal.length, 12);
+  }
+
+  function rival(run) {
+    return run.season % 2 === 0 ? "vesper" : "aelia";
+  }
+
+  function defend(run) {
+    if (!run.crowned) return false;
+    run.crowned = false;
+    run.season++;
+    run.beaten = {};
+    run.grudge = null;
+    run.deepCut = false;
+    run.hp = hpMax(run);
+    freshness(run);
+    run.note = "Season " + run.season + ". " + fightById(rival(run)).title + " wants your crown. Rival fighters hit harder and carry bigger purses.";
+    saveRun(run);
+    return true;
+  }
+
+  function pressure(run) {
+    return Math.min(8,run.season-1);
+  }
+
+  function purseFor(run, fight, fire) {
+    return fight.purse + pressure(run)*10 + Math.min(16, Math.floor(run.fans/3)) +
+      (run.grudge === fight.id ? 25 : 0) + (run.patron === "gallus" ? 12 : 0) +
+      (run.partyTip || 0) + (fight.kind === "varro" ? (run.rivalHeat | 0)*15 : 0) +
+      (run.ranks.idol >= 2 ? 18 : 0) + (fire ? Math.ceil(fight.purse/2) : 0);
+  }
+
+  function route(run) {
+    const provinces = Math.min(2,winsOf(run,"provincial"));
+    const marble = Math.min(2,winsOf(run,"colosseum"));
+    const stages = ["Provinces","Colosseum","Rival","Crown"];
+    const cleared = [provinces,marble,run.beaten.varro ? 1:0,run.crowned ? 1:0];
+    const goal = [2,2,1,1];
+    const target = cleared.findIndex((n,i)=>n<goal[i]);
+    const message = [
+      "Win two provincial bouts to reach the Colosseum.",
+      "Win twice on the marble to draw out Lucius Varro.",
+      "Beat Varro to earn your shot at the crown.",
+      "Defeat " + fightById(rival(run)).title + " for the title.",
+    ][target] || "Champion of Rome";
+    return {stages,cleared,goal,target,message};
+  }
+
+  function equipButton(run, action, id, item) {
+    const worn = run[action] === id;
+    const owned = run.locker[action].includes(id);
+    return actButton(worn ? "Equipped" : owned ? "Equip free" : item.price + " denarii",
+      action, id, worn || (!owned && (run.days < 1 || run.gold < item.price)));
+  }
+
+  function paintFighter(sheet,run,mods) {
+    const form = el("form","rename");
+    const input = el("input");
+    input.name = "fighter";
+    input.value = run.name;
+    input.required = true;
+    input.maxLength = 24;
+    input.setAttribute("aria-label","Gladiator name");
+    const name = el("button","hub-btn","Rename");
+    name.type = "submit";
+    form.append(input,name);
+    sheet.append(form);
+    sheet.appendChild(el("p","equipment", WEAPONS[run.weapon].name + " · " + ARMORS[run.armor].name +
+      " · Hit " + mods.dmg + " · Armor " + mods.def + " · Stamina " + mods.stamMax +
+      (run.relics.length ? " · " + run.relics.map(id=>RELICS[id]?.name).filter(Boolean).join(", ") : "")));
+    const points = talentPoints(run);
+    sheet.appendChild(el("h3",null,"Talents · " + points + " available"));
+    sheet.appendChild(el("p",null,"One point for freedom and one per career win, up to nine. Mix paths or specialize. Your picks last for this fighter’s career."));
+    Object.entries(PATHS).forEach(([id,tree])=>{
+      const n = run.ranks[id];
+      const box = el("div","skill-tree");
+      box.appendChild(el("b",null,tree.name + " · " + n + "/3"));
+      tree.ranks.forEach(([label,effect],i)=>{
+        const row = el("div","rank" + (i < n ? " earned" : i === n ? " next" : ""));
+        row.append(el("span",null,label + " · " + effect));
+        if (i === n) row.appendChild(actButton("Learn","talent",id,!points));
+        else row.appendChild(el("small",null,i<n?"Owned":"Rank " + (i+1)));
+        box.appendChild(row);
+      });
+      sheet.appendChild(box);
+    });
+    sheet.appendChild(el("h3",null,"Fight history"));
+    if(!run.journal.length) sheet.appendChild(el("p",null,"Your next result will appear here."));
+    run.journal.forEach(entry=>sheet.appendChild(el("p","history",entry)));
+  }
+
+  function paintRoute(run,mods) {
+    const board = document.getElementById("career-strip");
+    const r = route(run);
+    board.replaceChildren();
+    board.append(el("small",null,"Season " + run.season + "   /   " + run.wins + " wins   /   " + run.titles + " titles   /   " + run.fans + " fans"),
+      el("h2",null,run.name),el("p",null,WEAPONS[run.weapon].name + " · " + mods.specialName + " · " + ARMORS[run.armor].name));
+    const track = el("div","route");
+    r.stages.forEach((label,i)=>{
+      track.appendChild(el("span",i===r.target ? "current" : r.cleared[i] === r.goal[i] ? "done" : "",
+        label + " " + r.cleared[i] + "/" + r.goal[i]));
+    });
+    board.append(track,el("p","objective",r.message));
+  }
+
+  function paintCards(sheet,run,meta) {
+    const offers = card(run);
+    const r = route(run);
+    sheet.appendChild(el("p","road-note",r.message + " " + r.cleared[r.target] + "/" + r.goal[r.target]));
+    if (run.heatPending) sheet.appendChild(el("p", null, RIVAL + " paid the next ordinary opponent. Expect extra health."));
+    if (run.season > 1) sheet.appendChild(el("p",null,"Title defense · Enemy health +" + pressure(run)*15 + "% · Damage +" + pressure(run)*8 + "%"));
+    sheet.appendChild(el("p",null,"Choose a purse in denarii. Under Fire adds firebombs and 50% of the base purse."));
+    offers.forEach(f=>{
+      const box = el("div","fight-card" + (f.booked ? " booked" : ""));
+      const badge = el("small","risk",f.kicker + " / " + f.risk);
+      box.append(badge,el("b",null,f.title),el("span",null,f.tagline));
+      if (run.grudge === f.id) {
+        box.classList.add("grudge");
+        box.appendChild(el("strong",null,"Grudge · Faster opponent · +25 included"));
+      }
+      if(f.kind==="varro" && run.rivalHeat) box.appendChild(el("span",null,"Your boasts have made him faster."));
+      const actions = el("div","offers");
+      actions.appendChild(actButton("Fight · " + purseFor(run,f,false),"fight",f.id,false));
+      if (f.kind !== "vesper") actions.appendChild(actButton("Under fire · " + purseFor(run,f,true),"fire",f.id,false));
+      box.appendChild(actions);
+      sheet.appendChild(box);
+    });
+    const endless = el("div","fight-card endless-card");
+    endless.append(el("b",null,"Endless Arena"),el("span",null,"Best wave " + (meta.endlessBest || 0) + " · Your career is at stake."),
+      actButton("Enter the challenge","endless","",false));
+    sheet.appendChild(endless);
+  }
+
   function createRun(o) {
     return {
       name: o.name,
+      season:1, titles:0, crowned:false, fire:false,
+      ranks:{wolf:0,iron:0,idol:0}, journal:[],
+      locker:{weapon:["gladius"],armor:["rags"],cosmetic:["none"]},
       day: 1,
       gold: o.gold | 0,
       fame: 0,
@@ -739,12 +918,12 @@
       currentId: null,
       endless: false,
       endlessWave: 0,
-      note: "Three days. The gate has more than one name.",
+      note: "You’re free. Open Fighter to choose your first talent, then pick a bout.",
     };
   }
 
   function hpMax(run) {
-    return run.deepCut ? 82 : 100;
+    return (run.deepCut ? 82 : 100) + (run.ranks?.iron >= 1 ? 15 : 0);
   }
 
   function fameTitle(fame) {
@@ -763,7 +942,8 @@
   }
 
   function unbeaten(run, tier) {
-    return FIGHTS.filter((f) => f.tier === tier && !(run.beaten && run.beaten[f.id]));
+    const available = FIGHTS.filter(f => f.tier === tier && !run.beaten[f.id] && (!f.season || f.season <= run.season));
+    return available.sort((a,b)=>(b.season || 1) - (a.season || 1));
   }
 
   /* Two or three bouts on the card. The rival and the champion are booked, not next-in-line. */
@@ -773,9 +953,9 @@
       if (!f || out.some((x) => x.id === f.id)) return;
       out.push(Object.assign({}, f, extra || {}));
     };
-    if (!run || (run.beaten && run.beaten.aelia)) return out;
+    if (!run || run.crowned || run.beaten[rival(run)]) return out;
     if (run.beaten && run.beaten.varro) {
-      push(fightById("aelia"));
+      push(fightById(rival(run)));
       unbeaten(run, "colosseum").slice(0, 1).forEach((f) => push(f, { risk: "One more purse before her" }));
       return out;
     }
@@ -787,13 +967,19 @@
       if (out.length < 2) unbeaten(run, "colosseum").forEach((f) => push(f));
       return out.slice(0, 3);
     }
-    unbeaten(run, "colosseum").forEach((f) => push(f));
     if (coloWins >= 2) push(fightById("varro"));
+    unbeaten(run, "colosseum").forEach((f) => push(f));
     return out.slice(0, 3);
   }
 
   function normalizeRun(run) {
     if (!run || typeof run.name !== "string") return null;
+    run.season = Math.max(1,run.season|0);
+    run.titles = Math.max(0,run.titles|0);
+    run.crowned = !!run.crowned;
+    run.fire = false;
+    run.journal = Array.isArray(run.journal) ? run.journal.slice(0,12) : [];
+    run.ranks = Object.fromEntries(Object.keys(PATHS).map(k=>[k,Math.min(3,Math.max(0,run.ranks?.[k]|0))]));
     run.beaten = run.beaten && typeof run.beaten === "object" ? run.beaten : {};
     run.court = run.court || { gallus: false, marcia: false, rufus: false };
     run.days = run.days | 0;
@@ -816,6 +1002,13 @@
     run.weapon = WEAPONS[run.weapon] ? run.weapon : "gladius";
     run.armor = ARMORS[run.armor] ? run.armor : "rags";
     run.cosmetic = LOOKS[run.cosmetic] ? run.cosmetic : "none";
+    // Older saves only tracked the equipped items. Never charge for them again.
+    const inventory = {};
+    for (const [type,id] of Object.entries({weapon:"gladius",armor:"rags",cosmetic:"none"})) {
+      const previous = run.locker?.[type];
+      inventory[type] = [...new Set([id,run[type],...(Array.isArray(previous)?previous:[])])];
+    }
+    run.locker = inventory;
     run.relics = Array.isArray(run.relics) ? run.relics.filter((id) => !!RELICS[id]) : [];
     run.frenzyStacks = Math.max(0, Math.min(4, run.frenzyStacks | 0));
     // Saves resume in town. A previous challenge must not override the next card.
@@ -830,12 +1023,14 @@
     try {
       if (!run) {
         localStorage.removeItem(RUN_KEY);
+        localStorage.removeItem(RUN_KEY_LEGACY);
         return;
       }
       const copy = JSON.parse(JSON.stringify(run));
       delete copy.currentId;
       delete copy._index;
       localStorage.setItem(RUN_KEY, JSON.stringify(copy));
+      localStorage.removeItem(RUN_KEY_LEGACY);
     } catch (err) { /* private mode */ }
   }
 
@@ -844,12 +1039,9 @@
       let raw = localStorage.getItem(RUN_KEY);
       if (!raw) raw = localStorage.getItem(RUN_KEY_LEGACY);
       if (!raw) return null;
-      const run = normalizeRun(JSON.parse(raw));
-      if (run) {
-        saveRun(run);
-        try { localStorage.removeItem(RUN_KEY_LEGACY); } catch (err) { /* ignore */ }
-      }
-      return run;
+      // Reading the title or starting a challenge must never write a career.
+      // Migrate in memory until the next deliberate career save.
+      return normalizeRun(JSON.parse(raw));
     } catch (err) {
       return null;
     }
@@ -878,6 +1070,13 @@
   function perform(run, action, arg) {
     if (action === "open") return { ok: true, open: arg, msg: run.note };
     if (action === "close") return { ok: true, close: true, msg: run.note };
+    if (action === "talent") {
+      const rank = run.ranks[arg];
+      if (!PATHS[arg] || rank >= 3 || !talentPoints(run)) return {ok:false,msg:"No talent available."};
+      run.ranks[arg]++;
+      if (arg === "iron" && !rank) run.hp += 15;
+      return {ok:true,msg:PATHS[arg].ranks[rank].join(" · ")};
+    }
     if (action === "train") {
       const spec = TRAIN[arg];
       if (!spec) return { ok: false, msg: "The yard does not teach that." };
@@ -894,14 +1093,17 @@
       const item = table[arg];
       if (!item) return { ok: false, msg: "They do not sell that." };
       if (run[action] === arg) return { ok: false, msg: "Already wearing it." };
-      const err = pay(run, item.price, true);
-      if (err) return { ok: false, msg: err };
+      if (!run.locker[action].includes(arg)) {
+        const err = pay(run, item.price, true);
+        if (err) return { ok: false, msg: err };
+        run.locker[action].push(arg);
+      }
       run[action] = arg;
       return { ok: true, msg: item.name + ". Equipped. The next fight will notice." };
     }
     if (action === "rest") {
       const max = hpMax(run);
-      if (run.hp >= max && !run.deepCut) return { ok: false, msg: "You are as whole as the bed can make you." };
+      if (run.hp >= max) return { ok: false, msg: "You are as whole as the bed can make you." };
       const err = pay(run, 0, true);
       if (err) return { ok: false, msg: err };
       run.hp = Math.min(max, run.hp + 32);
@@ -909,12 +1111,11 @@
     }
     if (action === "physician") {
       const max = hpMax(run);
-      if (run.hp >= 100 && !run.deepCut) return { ok: false, msg: "The physician shrugs. You are wasting both of your time." };
+      if (run.hp >= max && !run.deepCut) return { ok: false, msg: "The physician shrugs. You are wasting both of your time." };
       const err = pay(run, PHYSICIAN, true);
       if (err) return { ok: false, msg: err };
       run.deepCut = false;
-      run.hp = 100;
-      void max;
+      run.hp = hpMax(run);
       return { ok: true, msg: "Stitched, salved, and charged for the privilege. You are whole." };
     }
     if (action === "villa") {
@@ -1000,14 +1201,16 @@
       run.relics = (run.relics || []).concat([arg]);
       return { ok: true, msg: item.name + ". It hangs on the belt for the next sand." };
     }
-    if (action === "fight") {
+    if (action === "fight" || action === "fire") {
       const offers = card(run);
       const f = offers.find((x) => x.id === arg);
       if (!f) return { ok: false, msg: "That bout is not on today's card." };
+      run.fire = action === "fire" && f.kind !== "vesper";
       run.currentId = f.id;
       return { ok: true, fight: true, msg: f.title };
     }
     if (action === "endless") {
+      run.fire = false;
       run.endless = true;
       run.endlessWave = 0;
       run.currentId = "endless";
@@ -1018,30 +1221,28 @@
 
   function onMercy(run, fightMax) {
     if (!run.endless) run.grudge = run.currentId;
+    logBout(run,run.endless ? "Arena Challenge" : fightById(run.currentId)?.title || "The pit","Spared · 25 HP");
+    run.fire = false;
     run.currentId = null;
     run.endless = false;
     run.endlessWave = 0;
     run.lastTaken = fightMax;
     run.hp = 25;
     freshness(run);
-    run.note = "The crowd spared you. No purse. You have " + run.hp + " HP and three days to recover.";
+    run.note = "The crowd spared you. No purse. You have " + run.hp + " HP and three days to recover." + (run.grudge ? " Win the rematch for 25 extra denarii." : "");
     saveRun(run);
   }
 
   function onWin(run, fight, hp, fightMax) {
-    let purse = fight.purse + Math.min(16, Math.floor(run.fans / 3));
+    const purse = purseFor(run,fight,run.fire);
     const grudge = run.grudge === fight.id;
-    if (grudge) {
-      purse += 25;
-      run.grudge = null;
-    }
-    if (run.patron === "gallus") purse += 12;
-    purse += run.partyTip || 0;
-    if (fight.kind === "varro") purse += (run.rivalHeat | 0) * 15;
+    if (grudge) run.grudge = null;
+    logBout(run,fight.title,(run.fire ? "Under fire" : grudge ? "Revenge" : "Win") + " · +" + purse);
+    run.fire = false;
     const rent = (VILLA[run.villa] && VILLA[run.villa].rent) || 0;
     run.partyTip = 0;
     run.gold += purse + rent;
-    run.fans += 2;
+    run.fans += run.ranks.idol >= 2 ? 4 : 2;
     run.fame += 1;
     run.wins += 1;
     if (!run.beaten) run.beaten = {};
@@ -1077,12 +1278,13 @@
     const a = ARMORS[run.armor] || ARMORS.rags;
     const look = LOOKS[run.cosmetic] || LOOKS.none;
     const style = STYLES[w.style] || STYLES.gladius;
-    let dmg = 12 + run.str * 2 + (w.dmg || 0);
+    let dmg = 12 + run.str * 2 + (w.dmg || 0) + (run.ranks.wolf >= 1 ? 2 : 0);
     if (run.weapon === "gladius" && owned.blade) dmg += 2;
     dmg += run.oil || 0;
     if (hasRelic(run, "liontooth")) dmg += Math.min(4, run.frenzyStacks | 0);
     let def = a.def || 0;
     if (run.armor === "rags" && owned.scar) def = Math.max(def, 2);
+    if (run.ranks.iron >= 2) def += 2;
     const edge = (run.weapon === "gladius" && owned.blade) ? "#ffe14a" : w.edge;
     return {
       dmg: dmg,
@@ -1103,7 +1305,7 @@
       specialStam: style.specialStam,
       specialCd: style.specialCd,
       relics: (run.relics || []).slice(),
-      hypeMul: hasRelic(run, "sandglass") ? 1.25 : 1,
+      hypeMul: (hasRelic(run, "sandglass") ? 1.25 : 1) * (run.ranks.idol >= 1 ? 1.25 : 1),
       critHeal: hasRelic(run, "bloodcharm") ? 2 : 0,
       perfectStam: hasRelic(run, "ironveil") ? 6 : 0,
       giftHealBias: hasRelic(run, "crowneye") ? 1.6 : 1,
@@ -1162,26 +1364,19 @@
     root.replaceChildren();
     const max = hpMax(run);
     const mods = combatMods(run, meta);
+    paintRoute(run,mods);
     const top = el("div", "hub-top");
-    top.appendChild(el("b", null, run.name));
-    top.appendChild(el("span", null, fameTitle(run.fame) + " · " + run.days + (run.days === 1 ? " day left" : " days left")));
-    const wound = run.deepCut ? " · deep cut" : "";
-    top.appendChild(el("span", null, run.gold + " denarii · " + run.hp + "/" + max + " HP" + wound));
+    top.append(el("b",null,"Season " + run.season), el("span",null, run.days + (run.days===1 ? " day" : " days")),
+      el("span","money",run.gold + " denarii"), el("span",run.hp<max*0.4?"wounded":null,run.hp + "/" + max + " HP" + (run.deepCut?" · Cut":"")));
     root.appendChild(top);
     root.appendChild(el("p", "hub-note", run.note || ""));
-    const preview = el("p", "hub-preview");
-    preview.textContent = "Next sand: hit " + mods.dmg + " · " + (mods.specialName || "Special") +
-      " · defense " + mods.def + " · wind " + mods.stamMax +
-      (mods.speed > 74 ? " · quick feet" : "") +
-      " · walk in at " + run.hp + "/" + max +
-      (run.oil ? " · oil +" + run.oil : "") +
-      ((run.relics && run.relics.length) ? (" · relics " + run.relics.length) : "");
-    root.appendChild(preview);
-
-    const row = el("div", "hub-row");
-    STATIONS.forEach((s) => {
-      const b = actButton(s.label, "open", s.id, false);
-      if (sheet === s.id) b.classList.add("is-on");
+    const row = el("div","hub-row");
+    const tabs = [["gate","Fights"],["fighter","Fighter" + (talentPoints(run) ? " +" + talentPoints(run) : "")],
+      ["yard","Yard"],["smith","Smith"],["market","Market"],["heal","Heal"],["home","Home"],["court","Court"]];
+    tabs.forEach(([id,label])=>{
+      const b = actButton(label,"open",id,false);
+      b.setAttribute("aria-pressed",String(sheet===id));
+      if (sheet === id) b.classList.add("is-on");
       row.appendChild(b);
     });
     root.appendChild(row);
@@ -1189,10 +1384,12 @@
     if (!sheet) return;
     const sheetEl = el("div", "hub-sheet");
     const station = STATIONS.find((s) => s.id === sheet);
-    sheetEl.appendChild(el("h3", null, station ? station.name : "The street"));
+    sheetEl.appendChild(el("h3", null, sheet==="fighter" ? run.name + " · " + run.wins + " wins · " + run.titles + " titles · " + run.fans + " fans" :
+      sheet==="gate" ? "Fight card" : station ? station.name : "The street"));
     const noDay = run.days < 1;
 
-    if (sheet === "yard") {
+    if (sheet === "fighter") paintFighter(sheetEl,run,mods);
+    else if (sheet === "yard") {
       sheetEl.appendChild(el("p", null, "One day. You feel it on the next swing, not on a plaque."));
       Object.keys(TRAIN).forEach((id) => {
         const spec = TRAIN[id];
@@ -1210,36 +1407,33 @@
         sheetEl.appendChild(line);
       });
     } else if (sheet === "smith") {
-      sheetEl.appendChild(el("p", null, "A day at the forge. The number is what the next opponent feels."));
-      ["arena", "sica", "spear", "dual", "spatha", "hammer"].forEach((id) => {
+      sheetEl.appendChild(el("p", null, "New gear costs one day. Swap your own weapons and armor for free."));
+      ["gladius", "arena", "sica", "spear", "dual", "spatha", "hammer"].forEach((id) => {
         const item = WEAPONS[id];
         const ghost = Object.assign({}, run, { weapon: id });
         const next = combatMods(ghost, meta);
         const line = el("div", "hub-line");
         const owned = run.weapon === id;
         line.appendChild(el("span", null, item.name + ". Hits " + next.dmg + ". " + (STYLES[item.style] ? STYLES[item.style].specialName : "Special") + (owned ? " (equipped)." : ".")));
-        line.appendChild(actButton(owned ? "Equipped" : item.price + " denarii", "weapon", id, owned || noDay || run.gold < item.price));
+        line.appendChild(equipButton(run,"weapon",id,item));
         sheetEl.appendChild(line);
       });
-      ["leather", "scale", "lorica"].forEach((id) => {
+      ["rags", "leather", "scale", "lorica"].forEach((id) => {
         const item = ARMORS[id];
         const ghost = Object.assign({}, run, { armor: id });
         const next = combatMods(ghost, meta).def;
         const line = el("div", "hub-line");
-        const owned = run.armor === id;
         line.appendChild(el("span", null, item.name + ". Defense " + mods.def + " → " + next + ". A heavy cut still gets through."));
-        line.appendChild(actButton(owned ? "Wearing" : item.price + " denarii", "armor", id, owned || noDay || run.gold < item.price));
+        line.appendChild(equipButton(run,"armor",id,item));
         sheetEl.appendChild(line);
       });
     } else if (sheet === "market") {
       sheetEl.appendChild(el("p", null, "Looks for the cheap seats. Relics for the sand. Three relics max."));
       Object.keys(LOOKS).forEach((id) => {
-        if (id === "none") return;
         const item = LOOKS[id];
         const line = el("div", "hub-line");
-        const owned = run.cosmetic === id;
         line.appendChild(el("span", null, item.name + ". " + item.blurb));
-        line.appendChild(actButton(owned ? "Wearing" : item.price + " denarii", "cosmetic", id, owned || noDay || run.gold < item.price));
+        line.appendChild(equipButton(run,"cosmetic",id,item));
         sheetEl.appendChild(line);
       });
       sheetEl.appendChild(el("h3", null, "Relics"));
@@ -1258,11 +1452,11 @@
         : "The next fight uses this body. Rest is free and slow. The physician is not."));
       const line1 = el("div", "hub-line");
       line1.appendChild(el("span", null, "Bed. Free. +" + Math.min(32, max - run.hp) + " health, up to " + max + "."));
-      line1.appendChild(actButton("Rest", "rest", "", noDay || (run.hp >= max && !run.deepCut)));
+      line1.appendChild(actButton("Rest", "rest", "", noDay || run.hp >= max));
       sheetEl.appendChild(line1);
       const line2 = el("div", "hub-line");
       line2.appendChild(el("span", null, "Physician. " + PHYSICIAN + " denarii. Full health, deep cut closed."));
-      line2.appendChild(actButton("Pay", "physician", "", noDay || run.gold < PHYSICIAN || (run.hp >= 100 && !run.deepCut)));
+      line2.appendChild(actButton("Pay", "physician", "", noDay || run.gold < PHYSICIAN || (run.hp >= max && !run.deepCut)));
       sheetEl.appendChild(line2);
     } else if (sheet === "home") {
       const here = VILLA[run.villa];
@@ -1301,41 +1495,7 @@
       boast.appendChild(actButton("Provoke", "party", "boast", noDay || run.gold < 25));
       sheetEl.appendChild(boast);
     } else if (sheet === "gate") {
-      const offers = card(run);
-      sheetEl.appendChild(el("p", null, offers.length > 1
-        ? "Pick one. The others wait, and so does the hurt you walk in with."
-        : "One name left on the card."));
-      if (run.heatPending) {
-        sheetEl.appendChild(el("p", null, RIVAL + " paid the next ordinary bout. They have more blood."));
-      }
-      if (!offers.length) {
-        sheetEl.appendChild(el("p", null, "The card is blank. The Arena Challenge still waits."));
-      }
-      const endlessLine = el("div", "fight-card");
-      endlessLine.appendChild(el("b", null, "Arena Challenge — Endless"));
-      endlessLine.appendChild(el("span", null, "Waves that do not stop. Best wave is remembered. Purse grows with the count."));
-      endlessLine.appendChild(actButton("Enter the Challenge", "endless", "", false));
-      sheetEl.appendChild(endlessLine);
-      offers.forEach((f) => {
-        const cardEl = el("div", "fight-card" + (f.booked ? " booked" : ""));
-        cardEl.appendChild(el("b", null, f.kicker + " — " + f.title));
-        if (run.grudge === f.id) {
-          cardEl.classList.add("grudge");
-          cardEl.appendChild(el("strong", null, "Grudge match · Faster opponent · +25 denarii"));
-        }
-        cardEl.appendChild(el("span", null, f.tagline));
-        let money = "Purse " + f.purse;
-        if (run.patron === "gallus") money += " + Gallus";
-        if (run.partyTip) money += " + crowd";
-        money += " · " + f.risk;
-        if (run.hp < max * 0.7) money += " · you are hurt";
-        cardEl.appendChild(el("span", null, money));
-        if (f.id === "varro" && run.rivalHeat) {
-          cardEl.appendChild(el("span", null, "He heard you. Faster hands. Purse grows by " + (run.rivalHeat * 15) + "."));
-        }
-        cardEl.appendChild(actButton("Take this fight", "fight", f.id, false));
-        sheetEl.appendChild(cardEl);
-      });
+      paintCards(sheetEl,run,meta);
     }
     const close = actButton("Back to the street", "close", "", false);
     sheetEl.appendChild(close);
@@ -1442,6 +1602,7 @@
     perform: perform,
     onWin: onWin,
     onMercy: onMercy,
+    defend, pressure, purseFor, talentPoints,
     combatMods: combatMods,
     legendBody: legendBody,
     stationAt: stationAt,
