@@ -232,6 +232,3 @@
   #btn-exhibition b {font-size:18px}
   #hub-dock .hub-row button {font-size:10px;white-space:normal}
 }
-@media (pointer:coarse) {
-  #btn-exhibition {display:none}
-}

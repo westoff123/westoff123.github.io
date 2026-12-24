@@ -1,7 +1,5 @@
 /* Rome Wants Blood — pit combat plus the career that starts when the gate opens.
-   Top-down fights. No external assets.
-   Desktop: WASD, mouse aim, left click attack, right click block, Space dodge.
-   Touch: joystick, Attack / Block / Dodge. Aim follows the stick, or the enemy when you stand still. */
+   Top-down fights. Desktop only: WASD, mouse aim, left click attack, right click block, Space dodge. */
 (function () {
   "use strict";
 
@@ -38,26 +36,11 @@
   ];
 
   const LESSONS = {
-    move: {
-      desk: "Move with WASD. Learn the size of the pit.",
-      touch: "Drag the stick to move. Learn the size of the pit.",
-    },
-    attack: {
-      desk: "Aim with the mouse. Left click swings the sword.",
-      touch: "You face your stick, or the enemy if you stand still. Tap Attack.",
-    },
-    block: {
-      desk: "Hold right click to block. Press it when the club flares white — that perfect block staggers him. Holding early only softens the blow.",
-      touch: "Hold Block. Press it when the club flares white — that perfect block staggers him. Holding early only softens the blow.",
-    },
-    dodge: {
-      desk: "Space dodges, with a brief moment you cannot be hit. When the hound flares, roll off the orange line. A block will not save you cleanly.",
-      touch: "Dodge when the hound flares and roll off the orange line. A block will not save you cleanly.",
-    },
-    boss: {
-      desk: "He punishes wild swings. Do not hit a raised guard. Dodge orange lanes and red circles. Block when a cut flares white. Spend stamina on purpose.",
-      touch: "He punishes wild swings. Do not hit a raised guard. Dodge orange lanes and red circles. Block when a cut flares white. Spend stamina on purpose.",
-    },
+    move: "Move with WASD. Learn the size of the pit.",
+    attack: "Aim with the mouse. Left click swings the sword.",
+    block: "Hold right click to block. Press it when the club flares white — that perfect block staggers him. Holding early only softens the blow.",
+    dodge: "Space dodges, with a brief moment you cannot be hit. When the hound flares, roll off the orange line. A block will not save you cleanly.",
+    boss: "He punishes wild swings. Do not hit a raised guard. Dodge orange lanes and red circles. Block when a cut flares white. Spend stamina on purpose.",
   };
 
   /* Armor below 1 means the hit lands but skids — windups are for reading, not for mashing. */
@@ -274,15 +257,12 @@
 
   const key = {};
   const mouse = { wx: 160, wy: 90, aimOk: false, left: false, right: false };
-  const joy = { x: 0, y: 0, active: false };
-  const btn = { attack: false, block: false, dodge: false, special: false };
   // A quick tap can begin and end between frames, especially during hitstop.
   const taps = new Set();
   let prevSpecial = false;
   let prevDodge = false;
   let attackWas = false;
   let attackBuffer = 0;
-  let forcedTouch = false;
 
   let floorCanvas = null;
   let crowdMood = 0; /* -1 boo … 1 roar, for visuals */
@@ -317,7 +297,6 @@
   }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   function damp(v, dt) { return v * Math.exp(-10 * dt); }
-  function touchMode() { return document.body.classList.contains("touch"); }
 
   function inside(ent) {
     const rx = ARENA.rx - ent.r;
@@ -1680,13 +1659,7 @@
     if (player.action === "dodge" || player.action === "hurt" || player.action === "dead") return;
     let ang = null;
     if (inp.aimOk) ang = Math.atan2(inp.aimY - player.y, inp.aimX - player.x);
-    else if (touchMode()) {
-      const mag = Math.hypot(inp.mx, inp.my);
-      const near = nearestFoe();
-      if ((player.action === "block" || mag < 0.22) && near) {
-        ang = Math.atan2(near.y - player.y, near.x - player.x);
-      } else if (mag >= 0.22) ang = Math.atan2(inp.my, inp.mx);
-    } else {
+    else {
       const near = nearestFoe();
       if (near) ang = Math.atan2(near.y - player.y, near.x - player.x);
     }
@@ -2014,19 +1987,18 @@
     if (key.KeyS || key.ArrowDown) my += 1;
     if (key.KeyA || key.ArrowLeft) mx -= 1;
     if (key.KeyD || key.ArrowRight) mx += 1;
-    if (joy.active) { mx = joy.x; my = joy.y; }
-    else if (mx && my) {
+    if (mx && my) {
       const l = Math.hypot(mx, my);
       mx /= l;
       my /= l;
     }
     return {
       mx, my,
-      attack: mouse.left || btn.attack,
-      block: mouse.right || btn.block,
-      dodge: !!key.Space || btn.dodge,
-      special: !!key.KeyF || !!key.ShiftLeft || !!key.ShiftRight || btn.special,
-      aimOk: mouse.aimOk && !touchMode(),
+      attack: mouse.left,
+      block: mouse.right,
+      dodge: !!key.Space,
+      special: !!key.KeyF || !!key.ShiftLeft || !!key.ShiftRight,
+      aimOk: mouse.aimOk,
       aimX: mouse.wx,
       aimY: mouse.wy,
     };
@@ -2300,7 +2272,7 @@
       el.textContent = f ? f.tip : "";
       return;
     }
-    el.textContent = LESSONS[id][touchMode() ? "touch" : "desk"];
+    el.textContent = LESSONS[id] || "";
   }
 
   function hidePrompt() { $("prompt").hidden = true; }
@@ -2340,9 +2312,6 @@
   }
 
   function controlsText() {
-    if (touchMode()) {
-      return "Stick moves. Attack, Block, Dodge, Special. Perfect-block on the white flare. Build Hype for Arena Frenzy and crowd gifts.";
-    }
     return "WASD moves. Mouse aims. Click attacks. Right-click blocks. Space dodges. F or Shift uses your special. Q salutes in the pit, exhibitions and career bouts. Stand exposed for 0.65s to earn 20 Hype.";
   }
 
@@ -2473,11 +2442,6 @@
     const on = mode === "hub";
     document.body.classList.toggle("hub-on", on);
     document.body.classList.toggle("shop-open", on && !!hubSheet);
-    if (on && hubSheet && joy.active) {
-      joy.active = false;
-      joy.x = joy.y = 0;
-      $("knob").style.transform = "translate(-50%, -50%)";
-    }
     $("career-strip").hidden = !on;
     $("hub-dock").hidden = !on;
     if (!on || !run) return;
@@ -4779,12 +4743,6 @@
         ? ((ap.specialName || "Special") + (ready ? " ready" : (" " + specialCd.toFixed(1) + "s")))
         : "";
     }
-    const spBtn = $("btn-special");
-    if (spBtn) {
-      spBtn.classList.toggle("is-ready", specialCd <= 0 && mode === "fight");
-      const ap = attackProfile();
-      spBtn.textContent = (ap.specialName || "Special").split(" ").pop();
-    }
   }
 
   function layout() {
@@ -4814,42 +4772,24 @@
   }
 
   /* ---------- boot ---------- */
-  function detectTouch() {
-    const coarse = matchMedia("(pointer: coarse)").matches;
-    document.body.classList.toggle("touch", coarse || forcedTouch);
-    $("touch").hidden = !(coarse || forcedTouch);
-    syncControlsCopy();
-    layout();
+  function desktopCapable() {
+    return matchMedia("(hover: hover) and (pointer: fine)").matches;
   }
 
-  function bindHold(el, name) {
-    el.addEventListener("pointerdown", (e) => {
-      if (mode !== "fight" && mode !== "intro") return;
-      e.preventDefault();
-      el.setPointerCapture(e.pointerId);
-      btn[name] = true;
-      taps.add(name);
-      el.classList.add("is-down");
-    });
-    const up = () => {
-      btn[name] = false;
-      el.classList.remove("is-down");
-    };
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", () => {
-      taps.delete(name);
-      up();
-    });
+  function syncDesktopGate() {
+    const ok = desktopCapable();
+    const gate = $("desktop-gate");
+    if (gate) gate.hidden = ok;
+    document.body.classList.toggle("desktop-blocked", !ok);
+    if (ok) syncControlsCopy();
+    layout();
+    return ok;
   }
 
   function bind() {
-    detectTouch();
-    matchMedia("(pointer: coarse)").addEventListener("change", detectTouch);
-    window.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "touch" && !forcedTouch) {
-        forcedTouch = true;
-        detectTouch();
-      }
+    syncDesktopGate();
+    matchMedia("(hover: hover) and (pointer: fine)").addEventListener("change", syncDesktopGate);
+    window.addEventListener("pointerdown", () => {
       try { audio(); } catch (err) { /* ignore */ }
     }, true);
 
@@ -4910,11 +4850,7 @@
       Object.keys(key).forEach((k) => { key[k] = false; });
       mouse.left = false;
       mouse.right = false;
-      btn.attack = btn.block = btn.dodge = btn.special = false;
       taps.clear();
-      joy.active = false;
-      joy.x = joy.y = 0;
-      $("knob").style.transform = "translate(-50%, -50%)";
     });
 
     window.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -4942,43 +4878,6 @@
       mouse.wy = p.y;
       mouse.aimOk = true;
     });
-
-    const joyEl = $("joy");
-    const knob = $("knob");
-    function joySet(clientX, clientY) {
-      const rect = joyEl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const max = rect.width * 0.36;
-      const mag = Math.hypot(dx, dy) || 1;
-      const clamped = Math.min(mag, max);
-      joy.x = (dx / mag) * (clamped / max);
-      joy.y = (dy / mag) * (clamped / max);
-      if (Math.hypot(joy.x, joy.y) < 0.18) { joy.x = 0; joy.y = 0; }
-      knob.style.transform = "translate(calc(-50% + " + (dx / mag) * clamped + "px), calc(-50% + " + (dy / mag) * clamped + "px))";
-    }
-    joyEl.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      joyEl.setPointerCapture(e.pointerId);
-      joy.active = true;
-      joySet(e.clientX, e.clientY);
-    });
-    joyEl.addEventListener("pointermove", (e) => { if (joy.active) joySet(e.clientX, e.clientY); });
-    const joyEnd = () => {
-      joy.active = false;
-      joy.x = 0;
-      joy.y = 0;
-      knob.style.transform = "translate(-50%, -50%)";
-    };
-    joyEl.addEventListener("pointerup", joyEnd);
-    joyEl.addEventListener("pointercancel", joyEnd);
-
-    bindHold($("btn-attack"), "attack");
-    bindHold($("btn-block"), "block");
-    bindHold($("btn-dodge"), "dodge");
-    if ($("btn-special")) bindHold($("btn-special"), "special");
 
     $("btn-exhibition").addEventListener("click",openExhibition);
     $("btn-ring-back").addEventListener("click",bootTitle);
@@ -5066,7 +4965,7 @@
     bind();
     setMuted(muted);
     bootTitle();
-    if (location.hash==="#exhibition" && !touchMode()) openExhibition();
+    if (location.hash === "#exhibition" && desktopCapable()) openExhibition();
     layout();
     last = performance.now();
     requestAnimationFrame(frame);
