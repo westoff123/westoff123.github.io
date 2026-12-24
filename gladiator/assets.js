@@ -48,7 +48,7 @@
     ["enemyHeavy", "enemy-heavy.png"],
     ["enemyFast", "enemy-fast.png"],
   ];
-  if (desktop) MANIFEST.push(["cast", "cast.webp"], ["pit", "pit.webp"]);
+  if (desktop) MANIFEST.push(["cast", "cast.webp"], ["pit", "pit.webp"], ["marks","marks.webp"]);
 
   // Rasterize once at the canvas resolution. A few extended weapons reach
   // into adjacent cells, so those frames use a polygon in atlas coordinates.
@@ -115,6 +115,9 @@
 
   /* Logical draw size (world units). Art faces: hero RIGHT, enemies LEFT. */
   const DRAW = {
+    rose:   {sheet:"marks",w:10,h:11,crop:[40,520,422,486]},
+    laurel: {sheet:"marks",w:11,h:11,crop:[1024,23,491,470]},
+    steel:  {sheet:"marks",w:11,h:11,crop:[1030,532,480,478]},
     prisoner: {sheet:"cast",w:29,h:30,foot:1,pivot:16,crop:[32,40,298,305]},
     brute:    {sheet:"cast",w:36,h:37,foot:1,pivot:20,crop:[375,8,336,343]},
     boss:     {sheet:"cast",w:39,h:38,foot:1,pivot:23,crop:[719,0,361,350]},

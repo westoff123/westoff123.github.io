@@ -1,0 +1,237 @@
+/* Blood & Glory · ringside print, fight posters and street stories */
+.mark, #banner[data-verdict]::after, :is(#panel-mercy,#panel-dead,#panel-champion)::after {
+  display:block;aspect-ratio:1;
+  background:url(assets/marks.webp) 0 0/300% 200% no-repeat;
+  pointer-events:none;
+}
+.mark.mercy, #banner[data-verdict=mercy]::after, #panel-mercy::after {background-position:50% 0}
+.mark.crown, #panel-champion::after {background-position:100% 0}
+.mark.rose {background-position:0 100%}
+.mark.coin {background-position:50% 100%}
+.mark.steel {background-position:100% 100%}
+#btn-exhibition {
+  position:fixed;right:5vw;bottom:8vh;isolation:isolate;
+  display:flex;align-items:center;gap:16px;
+  padding:12px 24px 12px 9px;cursor:pointer;
+  background:var(--paper);color:#10070f;
+  border:none;box-shadow:5px 6px 0 #0b070b,8px 10px 0 var(--pink);
+  transform:rotate(-5deg);text-align:left;font:bold 13px Arial,sans-serif;
+}
+#btn-exhibition::before {
+  content:"";position:absolute;left:-7px;top:-8px;width:40%;height:13px;transform:rotate(-8deg);background:var(--pink);
+}
+#btn-exhibition .mark {width:clamp(66px,6.3vw,104px);filter:drop-shadow(2px 2px #330517)}
+#btn-exhibition span {border-left:2px dashed #31152277;padding-left:16px}
+#btn-exhibition small {font:bold 12px monospace;text-transform:uppercase;letter-spacing:.09em}
+#btn-exhibition b {display:block;font:normal clamp(26px,2.5vw,40px)/1.28 var(--display);text-transform:uppercase;transform:skew(-4deg)}
+#btn-exhibition:is(:hover,:focus-visible) {background:var(--acid);transform:rotate(-2deg) translateY(-4px)}
+#overlay[data-panel=exhibition] {
+  background:linear-gradient(#0c060cd6,#0d050bee),url(assets/grandstand.webp) 50% 36% / cover;
+  padding:18px;
+}
+#panel-exhibition {
+  width:min(96vw,1220px);max-height:96dvh;
+  padding:0;box-shadow:none;border:none;background:none;
+}
+#panel-exhibition::before {display:none}
+.ring-nav {display:flex;justify-content:space-between;align-items:center;margin:0 0 14px;font:bold 13px monospace;color:var(--paper);letter-spacing:.1em;text-transform:uppercase}
+#btn-ring-back {color:var(--acid);font:inherit;text-transform:uppercase;cursor:pointer;padding:6px;background:none;border:0}
+#btn-ring-back:hover {color:white}
+#ring-card {
+  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(440px,1fr);
+  border:1px solid #75485d;background:#0e0a0e;text-align:left;
+}
+.match-art {
+  position:relative;overflow:hidden;isolation:isolate;display:flex;
+  flex-direction:column;align-items:center;justify-content:space-between;
+  min-height:0;padding:clamp(18px,3.2vh,40px) 16px;text-align:center;
+  background:#220c17;
+}
+.match-art::before,.match-art::after {content:"";position:absolute;inset:0;z-index:-1}
+.match-art::before {background:url(assets/provincial.webp) center / cover}
+.match-art[data-venue=colosseum]::before {background-image:url(assets/colosseum.webp)}
+.match-art[data-venue=finals]::before {background-image:url(assets/eclipse.webp)}
+.match-art::after {background:linear-gradient(#100710f7,#0c080c55 44%,#0b050b44 57%,#070408ef 89%),linear-gradient(115deg,#00495563 49.7%,#ff0b6b47 50%)}
+.match-title {position:relative;z-index:2;width:100%;text-shadow:2px 3px 0 #16050d}
+.match-title small,.pick-label {text-transform:uppercase;color:var(--acid);font:bold clamp(12px,1vw,15px) monospace;letter-spacing:.09em}
+.match-title h2 {
+  font:normal clamp(34px,4vw,64px)/1.18 var(--display);color:var(--paper);letter-spacing:.005em;
+  transform:skew(-6deg) rotate(-2deg);margin:6px 0;overflow-wrap:anywhere;
+}
+.versus {position:relative;width:100%;display:flex;align-items:center;justify-content:center;flex:1;min-height:205px}
+.versus canvas.portrait {
+  position:absolute;width:55%;height:109%;max-height:395px;left:-5%;top:-5%;object-fit:contain;filter:drop-shadow(-3px 2px #56efff) drop-shadow(0 9px 5px #000b);
+}
+.versus canvas.portrait:last-child {
+  left:auto;right:-5%;filter:drop-shadow(3px 2px var(--pink)) drop-shadow(0 9px 5px #000b)
+}
+.versus .echo {transform:scaleX(-1)}
+.versus b {
+  position:relative;z-index:1;display:block;transform:rotate(-13deg) skew(-9deg);
+  color:var(--pink);font:normal clamp(50px,5vw,88px) var(--display);
+  -webkit-text-stroke:2px #110812;text-shadow:3px 3px #0a0609,5px 5px var(--paper);
+}
+.match-score {position:relative;display:grid;gap:5px;justify-items:center;padding-top:10px}
+.match-score strong {color:#150613;background:var(--pink);padding:3px 14px;font:normal 23px var(--display);text-transform:uppercase;transform:rotate(-2deg)}
+.match-score span {font:bold 14px/1.4 Arial,sans-serif;color:white;margin-top:6px;text-shadow:0 1px 4px #000}
+.match-side {background:linear-gradient(145deg,#20151c,#100b11);padding:clamp(16px,2.5vw,40px);display:flex;flex-direction:column;justify-content:center;border-left:1px solid #72465f}
+.match-opponents,.match-weapons {display:flex;gap:8px;margin-top:11px}
+.match-side .pick {
+  flex:1;min-width:0;
+  position:relative;
+  background:#0d080f;
+  border:1px solid #634452;padding:7px 3px 9px;
+  color:#e4d6dd;font:normal clamp(13px,1.12vw,18px) var(--display);text-transform:uppercase;
+  display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;overflow-wrap:anywhere;
+}
+.pick span {max-width:100%}
+.pick .portrait,.pick .mark {width:98%;height:clamp(62px,10.4vh,124px);object-fit:contain;margin:0 0 7px}
+.pick small {display:block;font:bold 10px monospace;margin-top:3px;color:#e9c1d5}
+.match-weapons .portrait {height:clamp(52px,8.5vh,91px)}
+.match-side .pick[aria-pressed=true] {border:1px solid var(--pink);color:white;background:radial-gradient(#8c2e58,#25101c);box-shadow:0 3px var(--pink)}
+.match-side .pick[aria-pressed=true]::before {content:"";position:absolute;right:0;top:0;border:6px solid var(--pink);border-bottom-color:transparent;border-left-color:transparent}
+.match-side .pick:hover {border-color:white}
+#ring-card .ex-hint {font:14px/1.4 Arial,sans-serif;color:#f0e1e6;white-space:pre-wrap;margin:14px 0 20px}
+#ring-card .bell {
+  width:100%;padding:10px;cursor:pointer;border:none;
+  background:var(--acid);color:#100810;
+  font:normal clamp(19px,1.75vw,25px) var(--display);text-transform:uppercase;transform:skew(-4deg);
+}
+#ring-card .bell:hover {background:#fff}
+#ring-card .ex-footer {font:12px/1.4 monospace;color:#dbc4d2;text-align:center;margin:12px 0 0}
+
+/* The district */
+#hub-dock .hub-row {grid-template-columns:repeat(5,minmax(0,1fr))}
+#hub-dock .hub-row button {padding:7px 2px}
+#hub-dock button:is([data-arg=tavern],[data-arg=rivals]):not(.is-on) {color:#ff90b8}
+#hub-dock .street-links {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#hub-dock .street-links .hub-btn {flex:auto;text-align:left;background:#27141f;color:#ff91b7;border-left:3px solid var(--pink);padding:7px 12px}
+#hub-dock .street-links .hub-btn[data-arg=rivals] {border-left-color:var(--acid);color:var(--acid)}
+#hub-dock .crowd-line {color:#f4b975;font:bold 11px/1.4 monospace}
+#hub-dock .tavern-art {
+  position:relative;min-height:156px;height:clamp(175px,26vh,310px);display:flex;flex-direction:column;
+  justify-content:flex-end;align-items:flex-start;padding:16px;
+  background:linear-gradient(transparent 40%,#10060ddb),url(assets/tavern.webp) center 31%/cover;
+}
+.tavern-art small {font:bold 12px monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--acid)}
+.tavern-art b {font:normal clamp(24px,2.2vw,35px) var(--display);transform:skew(-4deg);text-transform:uppercase}
+#hub-dock .hub-sheet .quote {color:#fff;font:bold 16px/1.42 Arial,sans-serif;margin:14px 0 6px}
+#hub-dock .hub-sheet .fineprint {font:13px/1.45 Arial,sans-serif;color:#dac6ce}
+#hub-dock .deal {display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;padding:13px;margin-bottom:8px;text-transform:none}
+#hub-dock .deal span {display:block;font:14px/1.38 Arial,sans-serif}
+#hub-dock .deal b {display:block;font:normal 18px/1.3 var(--display);text-transform:uppercase;margin-bottom:3px}
+#hub-dock .deal strong {font:bold 13px monospace;color:var(--acid);margin-left:10px;white-space:nowrap}
+#hub-dock .deal:enabled:hover {background:#392030}
+#hub-dock .hub-sheet .receipt {color:var(--acid);border-left:3px solid;padding:8px 14px}
+#hub-dock .ledger .line {color:#ff96c2;font-weight:bold}
+#hub-dock .ledger .scout {font:bold 11px monospace;color:#ffdd91}
+#hub-dock .ledger [data-act=return] {background:var(--acid);color:#1c0a13;margin-top:6px}
+.rivals-empty {margin:15px 0;min-height:150px;padding:16px 6px;background:linear-gradient(90deg,#100916fb 16%,#10071488),url(assets/eclipse.webp) center 33%/cover}
+.rivals-empty canvas {width:26%;height:124px;float:left;margin-right:16px}
+.rivals-empty b,.trophy b {font:normal 20px/1.2 var(--display);text-transform:uppercase}
+.trophy {display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #442935;margin:6px 0;background:#21151f}
+.trophy .mark {width:clamp(44px,4.4vw,75px);flex-shrink:0}
+.trophy div {display:grid;gap:3px;flex:1}
+.trophy.locked .mark {filter:grayscale(1);opacity:.65}
+.trophy.worn {border-color:var(--acid)}
+.trophy span {font:14px/1.3 Arial,sans-serif}
+.trophy small {text-transform:uppercase;color:#ff82b8;font:bold 11px monospace}
+#career-strip h2 em {display:inline-block;margin:4px 0 4px 13px;vertical-align:middle;font:normal clamp(14px,1.2vw,19px) var(--display);color:#140610;background:var(--pink);padding:2px 9px;transform:rotate(-3deg)}
+.life-record {margin:14px 0;color:var(--acid);font:bold 13px/1.6 monospace}
+.hall-entry {list-style:none;padding:10px 0;border-bottom:1px solid #482531;text-align:left;min-height:86px;overflow-wrap:anywhere}
+.hall-entry canvas,.hall-entry .mark {float:left;width:65px;height:65px;margin-right:12px}
+.hall-entry b,.hall-entry small {display:block}
+.hall-entry b {color:var(--paper);font:normal 20px var(--display);text-transform:uppercase}
+.hall-entry small {color:var(--acid);font:12px/1.5 monospace}
+#panel-hall {width:min(630px,95vw)}
+#panel-hall .hall {padding-left:0}
+
+/* Ring information lives outside the playable ellipse. */
+#salute,#stand-rule,#chant {display:none}
+@media (pointer:fine) and (min-width:940px) and (min-height:535px) {
+  #stand-rule,#salute {
+    display:flex;gap:7px;position:absolute;left:var(--gutter,12px);
+    background:#0b060df0;padding:7px 10px;align-items:center;
+    font:bold clamp(11px,.95vw,16px)/1.4 monospace;
+  }
+  #stand-rule {
+    flex-direction:column;align-items:start;gap:0;top:calc(var(--gutter,12px) + clamp(95px,7.75vw,143px));
+    border-left:4px solid var(--crew);
+  }
+  #stand-crew {text-transform:uppercase;color:var(--crew)}
+  #stand-deal:not(:empty) {color:var(--acid);margin-top:3px;max-width:21vw}
+  #salute {left:auto;right:var(--gutter,12px);top:calc(var(--gutter,12px) + 150px);text-transform:uppercase;color:#ffe580}
+  #score-tag[hidden] ~ #salute {top:calc(var(--gutter,12px) + 111px)}
+  #salute kbd {color:#0d0709;background:#ffe580;padding:0 5px;font-weight:bold}
+  #salute.waiting {color:#e4c7d8}
+  #salute.waiting kbd {background:#e4c7d8}
+  #chant {
+    display:block;position:absolute;left:50%;transform:translateX(-50%) rotate(-3deg);
+    top:18%;padding:3px 16px;background:#130711ef;color:#ff60a3;text-shadow:2px 2px #130711;
+    font:normal clamp(17px,1.85vw,34px)/1.2 var(--display);text-transform:uppercase;text-align:center;
+    max-width:51%;overflow-wrap:anywhere;
+  }
+  #app[data-frenzy="1"] #chant,.banner-on #chant {display:none}
+  #banner[data-verdict] {
+    min-width:clamp(308px,30vw,490px);
+    border:0;border-bottom:4px solid var(--call);
+    padding:12px 22px 16px clamp(90px,8.5vw,156px);
+    box-shadow:6px 7px #070508;
+    background:linear-gradient(#0b0408d8,#090308f0),url(assets/grandstand.webp) 40% 60%/cover;
+  }
+  #banner[data-verdict]::after {
+    content:"";position:absolute;width:clamp(74px,7.5vw,137px);left:12px;top:50%;transform:translateY(-50%) rotate(-12deg)
+  }
+  #app[data-mode=judging] #banner {
+    padding:15px 26px;background:linear-gradient(90deg,#0c060ff0,#170711a8),url(assets/grandstand.webp) 50% 48%/cover
+  }
+  #app[data-mode=judging] #banner::after {
+    content:"";height:4px;background:var(--acid);position:absolute;left:0;bottom:-4px;right:0;
+    transform-origin:left;animation:clock-vote .8s linear;
+  }
+  #overlay:is([data-panel=dead],[data-panel=mercy],[data-panel=champion]) {
+    background:linear-gradient(#100712b5,#0b050bed 92%),url(assets/grandstand.webp) center/cover
+  }
+  :is(#panel-dead,#panel-mercy,#panel-champion)::after {
+    content:"";position:absolute;right:15px;top:20px;transform:rotate(10deg);width:78px;
+  }
+  #panel-champion::after {top:4px;width:58px}
+  .panel.verdict,#panel-champion {box-shadow:7px 7px #070508}
+  .panel.verdict::before,#panel-champion::before {display:none}
+}
+@keyframes clock-vote {from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:no-preference) {
+  #btn-exhibition {transition:transform .16s}
+  .match-title,.tavern-art,.versus,.trophy,#chant,.match-score {animation:entrance .2s ease-out}
+}
+@media (max-width:1030px),(max-height:640px) {
+  .match-side {padding:15px}
+  #ring-card .ex-hint {margin:8px 0 12px;font-size:13px}
+  .ring-nav {margin-bottom:6px}
+  #hub-dock .hub-row button {font-size:11px;letter-spacing:0}
+  #btn-exhibition {right:3.5vw;bottom:max(6vh,33px);gap:10px;padding-right:13px}
+}
+@media (pointer:fine) and (min-width:881px) and (max-height:745px) {
+  #panel-title {padding-block:10px 14px}
+  #panel-title .mast {padding:0;width:min(55vw,660px)}
+  #panel-title .mast h1 {font-size:min(8.75vw,12.25dvh);margin-block:10px}
+  #panel-title .lede {margin:12px 0}
+  #panel-title .mode-list {gap:9px}
+  #panel-title .mode-list button {margin:0;font-size:clamp(18px,2vw,25px);padding:10px 15px}
+  #panel-title #btn-resume-career {font-size:17px;padding-block:7px}
+  #panel-title .extras {margin-top:7px;gap:12px}
+  #panel-title .extras button {margin:0;padding:6px 0;font-size:10px}
+  #panel-title .controls-line {margin:6px 0 0}
+}
+@media (max-width:880px) {
+  #ring-card {grid-template-columns:1fr}
+  .match-art {display:none}
+  #panel-title #btn-exhibition {position:static;transform:none;align-self:start;margin:12px 0}
+  #btn-exhibition .mark {width:42px}
+  #btn-exhibition b {font-size:18px}
+  #hub-dock .hub-row button {font-size:10px;white-space:normal}
+}
+@media (pointer:coarse) {
+  #btn-exhibition {display:none}
+}

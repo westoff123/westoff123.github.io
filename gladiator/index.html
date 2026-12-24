@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#050308">
-<meta name="description" content="Rome Wants Blood. Win your freedom in the pit. Build Crowd Hype and face the verdict in this punk gladiator roguelite.">
+<meta name="description" content="Rome Wants Blood. Fight for freedom, take bets at the Tavern and settle grudges in Blood &amp; Glory, the new gladiator career expansion.">
 <title>Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ff2d4a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3Cpath fill='%23ffe14a' d='M3 3h1v1H3zm9 2h1v1h-1zM2 12h2v1H2z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=season">
 <link rel="stylesheet" href="eclipse.css?v=season">
 <link rel="stylesheet" href="season.css?v=1">
 <link rel="stylesheet" href="desktop.css?v=1" media="(pointer:fine)">
+<link rel="stylesheet" href="glory.css?v=1">
 </head>
 <body>
 <div id="app" data-mode="title" data-fight="0" data-hp="100" data-stam="100" data-ehp="0" data-frenzy="0">
@@ -49,6 +50,13 @@
         <div id="special-hint"></div>
         <div id="dare" hidden><span id="dare-text"></span><i></i></div>
         <div id="score-tag" hidden></div>
+        <div id="stand-rule" hidden>
+          <strong id="stand-crew"></strong>
+          <span id="stand-goal"></span>
+          <span id="stand-deal"></span>
+        </div>
+        <div id="salute" hidden><kbd>Q</kbd> <span></span></div>
+        <div id="chant" hidden></div>
       </div>
       <p id="prompt" hidden></p>
       <div id="banner" hidden>
@@ -79,7 +87,7 @@
         <a class="site-feedback" href="feedback.html" target="_blank" rel="noopener">Give feedback</a>
       </div>
       <div class="mast">
-        <p class="edition">Underground games &nbsp; / &nbsp; Rome</p>
+        <p class="edition">Blood &amp; Glory &nbsp; / &nbsp; Career expansion</p>
         <h1>Rome Wants <img src="../eastons-zine/assets/blood.svg" alt="Blood" width="431" height="150"></h1>
         <p class="lede">They paid to see you die. Make them chant your name.</p>
         <div class="mode-list">
@@ -96,12 +104,25 @@
         </div>
         <p class="controls-line" id="title-legend"></p>
       </div>
+      <button type="button" id="btn-exhibition">
+        <i class="mark crown" aria-hidden="true"></i>
+        <span><small>New &nbsp; / &nbsp; No stakes</small><b>Exhibition</b>Pick a rival &amp; fight →</span>
+      </button>
+    </section>
+    <section class="panel" id="panel-exhibition" hidden>
+      <div class="ring-nav">
+        <button type="button" id="btn-ring-back">← Title</button>
+        <span>Blood &amp; Glory &nbsp; / &nbsp; Exhibition</span>
+      </div>
+      <div id="ring-card"></div>
     </section>
     <section class="panel" id="panel-guide" hidden>
       <p class="eyebrow">Fight manual</p><h2>Play to the crowd</h2>
       <p class="controls-line" id="title-controls"></p>
       <p>Land hits in quick succession, dodge attacks or perfect-block to build Hype. Finish a crowd dare before time runs out for 8 HP and 15 Hype. Reach 100 for Frenzy.</p>
       <p><b>Career</b> · Win four pit fights for freedom. Prisoners always get Blood. In town, open Fighter to choose talents. Take an Under Fire bout for a bigger purse. Mercy saves you with 25 HP. Win the crown and defend it next season.</p>
+      <p><b>Blood &amp; Glory</b> · Try an exhibition without risking your save. In career, take a deal at the Tavern before a bout. A rival spared by the crowd can challenge you again. Check Rivals for the counter they learned. Equip a hard-earned name at Home.</p>
+      <p><b>The stands</b> · Chain three hits at the harbor, parry once or dodge twice on the marble, or land a special at the eclipse. Earn a gift and 10 Hype. Even at 100 Hype, Blood is 60% likely outside the pit.</p>
       <p><b>Riot Run</b> · Fight five bouts. Pick a new power after each win. Mercy lets you retry the round. Your career stays safe.</p>
       <button type="button" class="primary" id="btn-guide-back">Back</button>
     </section>
@@ -147,6 +168,7 @@
       <p class="odds" id="dead-odds"></p>
       <p id="dead-blurb">The sand keeps the body. The yard keeps the name. The next prisoner starts at the first fight.</p>
       <div class="stats" id="dead-stats"></div>
+      <div class="life-record" id="dead-record" hidden></div>
       <button type="button" class="primary" id="btn-again">From the first fight</button>
       <button type="button" class="secondary" id="btn-dead-hall">Hall</button>
       <button type="button" class="secondary" id="btn-dead-title">Title</button>
@@ -158,6 +180,7 @@
       <h2>Champion of Rome</h2>
       <p id="champ-name"></p>
       <p id="champ-copy"></p>
+      <div class="life-record" id="champ-record" hidden></div>
       <button type="button" class="primary" id="btn-defend">Defend the crown</button>
       <button type="button" class="secondary" id="btn-champ-again">Retire fighter</button>
       <button type="button" class="secondary" id="btn-champ-title">Title</button>
@@ -177,11 +200,13 @@
 </div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
 <script src="sprites.js"></script>
-<script src="assets.js?v=arena"></script>
-<script src="graphics.js?v=1"></script>
+<script src="assets.js?v=glory"></script>
+<script src="graphics.js?v=glory"></script>
 <script src="audio.js"></script>
-<script src="career.js?v=arena"></script>
+<script src="glory.js?v=1"></script>
+<script src="career.js?v=glory"></script>
+<script src="glory-ui.js?v=1"></script>
 <script src="riot.js?v=arena"></script>
-<script src="game.js?v=arena"></script>
+<script src="game.js?v=glory"></script>
 </body>
 </html>

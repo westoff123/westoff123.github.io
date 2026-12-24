@@ -181,10 +181,11 @@
   }
 
   function gift(g, item, bob) {
-    const color = {heal:"#bbff36",stam:"#41faff",buff:"#ff3771",gold:"#ffe456"}[item.kind];
+    const color = {heal:"#bbff36",stam:"#41faff",buff:"#ff3771",gold:"#ffe456",
+      rose:"#ff397a",laurel:"#ffce37",steel:"#4bfff5"}[item.kind];
     const x = item.x, y = item.y + bob;
     light(g,x,y,10,color,0.55);
-    if (item.kind === "gold" && assets.drawSprite(g,"gold",x,y+4)) return;
+    if (assets.get(item.kind) && assets.drawSprite(g,item.kind,x,y+4)) return;
     g.save();
     g.translate(x,y);
     g.fillStyle = "#190f20";
@@ -275,6 +276,104 @@
     g.restore();
   }
 
+  // Two waves of confetti travel down the stands in response to a chant.
+  // Work from chant time so this never consumes a combat random number.
+  function ovation(g,chant,color) {
+    if (still || chant<=0) return;
+    const elapsed = 1.65-chant;
+    g.save();
+    for (let i=0;i<8;i++) {
+      const x=14+i*42, y=39+Math.abs(i-3.5)*4;
+      const t=elapsed-0.12*Math.abs(i-3.5);
+      if (t<0 || t>=1.2) continue;
+      light(g,x,y,18,color,0.46*(1-t/1.2));
+      for (let n=0;n<12;n++) {
+        const age=t-(n%5)*0.08;
+        if (age<=0 || age>0.88) continue;
+        const a=n*7.28+i*1.6;
+        g.globalAlpha=Math.min(1,(0.88-age)*3);
+        g.fillStyle=n%4===0?"#ffde88":n%4===1?"#fff6e7":color;
+        g.fillRect(x+Math.cos(a)*age*33,y-(42+17*Math.sin(a))*age+61*age*age,
+          Math.cos(age*9+a)*1.7,0.95);
+      }
+    }
+    g.restore();
+  }
+
+  function salute(g,p) {
+    const progress = Math.min(1,p.actionT/0.65);
+    g.save();
+    g.translate(p.x,p.y+1);
+    g.scale(1,0.38);
+    g.beginPath();
+    g.arc(0,0,13,-tau/4,tau*(progress-0.25));
+    g.strokeStyle="#120515";
+    g.lineWidth=2.2;
+    g.stroke();
+    g.lineWidth=1.15;
+    g.strokeStyle="#ffe96f";
+    g.stroke();
+    g.restore();
+  }
+
+  // The final impact has a different silhouette for each weapon family.
+  function finish(g,target,style,angle,age) {
+    if (still || age>=0.5) return;
+    const life=1-2*age;
+    const reach=1-life**3;
+    const color={hammer:"#ffac30",dual:"#ff297f",spear:"#4affed",gladius:"#ff435c"}[style];
+    const line=(x,y,rotation,length,width)=>{
+      g.save();
+      g.translate(x,y);
+      g.rotate(rotation);
+      for (const size of [1,0.3]) {
+        g.fillStyle=size===1 ? color : "#fffada";
+        g.beginPath();
+        g.moveTo(-length*0.55,0);
+        g.lineTo(0,-width*size);
+        g.lineTo(length,0);
+        g.lineTo(length*0.25,width*size);
+        g.fill();
+      }
+      g.restore();
+    };
+    g.save();
+    g.translate(target.x,target.y-9);
+    g.globalCompositeOperation="lighter";
+    light(g,0,0,31,color,life*0.78);
+    g.globalAlpha=life;
+    if (style==="hammer") {
+      g.translate(0,9);
+      g.scale(1,0.53);
+      g.strokeStyle=color;
+      g.lineWidth=2*life;
+      g.beginPath();
+      g.arc(0,0,38*reach,0,tau);
+      g.stroke();
+      for (let i=0;i<11;i++) {
+        g.rotate(tau/11);
+        line(21*reach,0,0,reach*(14+i%4*4),1.2);
+      }
+    } else {
+      g.rotate(angle);
+      if (style==="spear") {
+        for(const y of [-5,0,5]) line(0,y,0,reach*(y?35:45),1.3);
+      } else if (style==="dual") {
+        line(0,0,0.7,reach*38,2.2);
+        line(0,0,-0.7,reach*38,2.2);
+      } else {
+        g.translate(-25,0);
+        g.fillStyle=color;
+        g.beginPath();
+        g.arc(0,0,25+6*reach,-1.25,1.25);
+        g.quadraticCurveTo(38,0,7,-29);
+        g.fill();
+        line(28,0,1.4,reach*40,1.9);
+      }
+    }
+    g.restore();
+  }
+
   function guard(g,p,frenzy) {
     const bash = p.action === "special" && p.specialKind === "bash";
     const strike = p.action === "special" && p.specialKind === "lunge";
@@ -313,5 +412,5 @@
     g.restore();
   }
 
-  window.GS_FX = { background, atmosphere, boundary, hazard, gift, contact, trail, guard };
+  window.GS_FX = { background, atmosphere, boundary, hazard, gift, contact, trail, guard, ovation, salute, finish };
 })();

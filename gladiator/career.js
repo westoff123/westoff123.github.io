@@ -3,6 +3,7 @@
 (function () {
   "use strict";
 
+  const Glory = window.GS_GLORY;
   const KEY = "gs-legend-v2";
   const KEY_LEGACY = "gs-legend-v1";
   const RUN_KEY = "gs-run-v2";
@@ -663,6 +664,7 @@
         fate: String(h.fate || ""),
         points: h.points | 0,
         fame: h.fame | 0,
+        record: h.record && typeof h.record === "object" ? h.record : null,
       }));
     }
     base.endlessBest = Math.max(0, data.endlessBest | 0);
@@ -710,6 +712,7 @@
       fate: entry.fate,
       points: entry.points,
       fame: entry.fame || 0,
+      record: entry.record || null,
     });
     if (meta.hall.length > 12) meta.hall.length = 12;
     save(meta);
@@ -763,11 +766,14 @@
     if (!run.crowned) return false;
     run.crowned = false;
     run.season++;
+    // Once a new season starts they can meet again on the main card.
+    for (const record of Object.values(run.glory.records)) record.open = false;
     run.beaten = {};
     run.grudge = null;
     run.deepCut = false;
     run.hp = hpMax(run);
     freshness(run);
+    run.glory.choice = null;
     run.note = "Season " + run.season + ". " + fightById(rival(run)).title + " wants your crown. Rival fighters hit harder and carry bigger purses.";
     saveRun(run);
     return true;
@@ -849,8 +855,10 @@
     board.replaceChildren();
     const portrait = window.GS_ASSETS?.portrait(WEAPONS[run.weapon].style + "0");
     if (portrait) board.appendChild(portrait);
-    board.append(el("small",null,"Season " + run.season + "   /   " + run.wins + " wins   /   " + run.titles + " titles   /   " + run.fans + " fans"),
+    board.append(el("small",null,["Season "+run.season,Glory.count(run.wins,"win"),Glory.count(run.titles,"title"),Glory.count(run.fans,"fan")].join("   /   ")),
       el("h2",null,run.name),el("p",null,WEAPONS[run.weapon].name + " · " + mods.specialName + " · " + ARMORS[run.armor].name));
+    const nickname = Glory.title(run.glory);
+    if (nickname) board.querySelector("h2").appendChild(el("em",null,nickname));
     const track = el("div","route");
     r.stages.forEach((label,i)=>{
       track.appendChild(el("span",i===r.target ? "current" : r.cleared[i] === r.goal[i] ? "done" : "",
@@ -865,13 +873,18 @@
     sheet.appendChild(el("p","road-note",r.message + " " + r.cleared[r.target] + "/" + r.goal[r.target]));
     if (run.heatPending) sheet.appendChild(el("p", null, RIVAL + " paid the next ordinary opponent. Expect extra health."));
     if (run.season > 1) sheet.appendChild(el("p",null,"Title defense · Enemy health +" + pressure(run)*15 + "% · Damage +" + pressure(run)*8 + "%"));
-    sheet.appendChild(el("p",null,"Choose a purse in denarii. Under Fire adds firebombs and 50% of the base purse."));
+    window.GS_GLORY_UI.booked(sheet,run);
+    sheet.appendChild(el("p",null,"Purses in denarii. Under Fire adds firebombs for 50% more base pay."));
     offers.forEach(f=>{
       const box = el("div","fight-card" + (f.booked ? " booked" : ""));
       const portrait = window.GS_ASSETS?.portrait(f.kind);
       if (portrait) box.appendChild(portrait);
       const badge = el("small","risk",f.kicker + " / " + f.risk);
-      box.append(badge,el("b",null,f.title),el("span",null,f.tagline));
+      const memory = Glory.scout(run,f);
+      const title = memory?.record.fallen ? "Heir of " + f.title : f.title;
+      box.append(badge,el("b",null,title),el("span",null,memory ? memory.read.tip : f.tagline));
+      const crowd = Glory.crowds[f.venue];
+      box.appendChild(el("small","crowd-line",crowd.name + " · " + crowd.goal));
       if (run.grudge === f.id) {
         box.classList.add("grudge");
         box.appendChild(el("strong",null,"Grudge · Faster opponent · +25 included"));
@@ -892,7 +905,7 @@
   function createRun(o) {
     return {
       name: o.name,
-      season:1, titles:0, crowned:false, fire:false,
+      season:1, titles:0, crowned:false, fire:false, glory:Glory.fresh(),
       ranks:{wolf:0,iron:0,idol:0}, journal:[],
       locker:{weapon:["gladius"],armor:["rags"],cosmetic:["none"]},
       day: 1,
@@ -981,6 +994,8 @@
     run.season = Math.max(1,run.season|0);
     run.titles = Math.max(0,run.titles|0);
     run.crowned = !!run.crowned;
+    run.glory = Glory.restore(run.glory,run.titles);
+    run.returning = false;
     run.fire = false;
     run.journal = Array.isArray(run.journal) ? run.journal.slice(0,12) : [];
     run.ranks = Object.fromEntries(Object.keys(PATHS).map(k=>[k,Math.min(3,Math.max(0,run.ranks?.[k]|0))]));
@@ -1033,6 +1048,7 @@
       const copy = JSON.parse(JSON.stringify(run));
       delete copy.currentId;
       delete copy._index;
+      delete copy.returning;
       localStorage.setItem(RUN_KEY, JSON.stringify(copy));
       localStorage.removeItem(RUN_KEY_LEGACY);
     } catch (err) { /* private mode */ }
@@ -1072,6 +1088,16 @@
   }
 
   function perform(run, action, arg) {
+    if (action === "wear") return Glory.wear(run,arg);
+    if (action === "sign") return Glory.sign(run,arg);
+    if (action === "return") {
+      const f = Glory.returnBout(run,arg);
+      if (!f) return {ok:false,msg:"That challenge is closed."};
+      run.currentId = f.id;
+      run.returning = true;
+      run.fire = false;
+      return {ok:true,fight:true,msg:f.title};
+    }
     if (action === "open") return { ok: true, open: arg, msg: run.note };
     if (action === "close") return { ok: true, close: true, msg: run.note };
     if (action === "talent") {
@@ -1148,6 +1174,7 @@
           const choices = ["cloak", "laurel", "pelt"];
           const pickId = choices[Math.floor(Math.random() * choices.length)];
           run.cosmetic = pickId;
+          if (!run.locker.cosmetic.includes(pickId)) run.locker.cosmetic.push(pickId);
           return { ok: true, msg: "Lady Marcia hates a bare shoulder. She gives you the " + LOOKS[pickId].name + "." };
         }
         run.gold += 28;
@@ -1209,11 +1236,13 @@
       const offers = card(run);
       const f = offers.find((x) => x.id === arg);
       if (!f) return { ok: false, msg: "That bout is not on today's card." };
+      run.returning = false;
       run.fire = action === "fire" && f.kind !== "vesper";
       run.currentId = f.id;
       return { ok: true, fight: true, msg: f.title };
     }
     if (action === "endless") {
+      run.returning = false;
       run.fire = false;
       run.endless = true;
       run.endlessWave = 0;
@@ -1225,6 +1254,7 @@
 
   function onMercy(run, fightMax) {
     if (!run.endless) run.grudge = run.currentId;
+    run.returning = false;
     logBout(run,run.endless ? "Arena Challenge" : fightById(run.currentId)?.title || "The pit","Spared · 25 HP");
     run.fire = false;
     run.currentId = null;
@@ -1241,7 +1271,7 @@
     const purse = purseFor(run,fight,run.fire);
     const grudge = run.grudge === fight.id;
     if (grudge) run.grudge = null;
-    logBout(run,fight.title,(run.fire ? "Under fire" : grudge ? "Revenge" : "Win") + " · +" + purse);
+    logBout(run,fight.title,(fight.side ? "Vendetta" : run.fire ? "Under fire" : grudge ? "Revenge" : "Win") + " · +" + purse);
     run.fire = false;
     const rent = (VILLA[run.villa] && VILLA[run.villa].rent) || 0;
     run.partyTip = 0;
@@ -1250,7 +1280,8 @@
     run.fame += 1;
     run.wins += 1;
     if (!run.beaten) run.beaten = {};
-    if (fight.id) run.beaten[fight.id] = true;
+    if (fight.id && !fight.side) run.beaten[fight.id] = true;
+    run.returning = false;
     run.currentId = null;
     run.lastTaken = Math.max(0, Math.round(fightMax - hp));
     if (hp < fightMax * 0.45) run.deepCut = true;
@@ -1377,6 +1408,9 @@
     const row = el("div","hub-row");
     const tabs = [["gate","Fights"],["fighter","Fighter" + (talentPoints(run) ? " +" + talentPoints(run) : "")],
       ["yard","Yard"],["smith","Smith"],["market","Market"],["heal","Heal"],["home","Home"],["court","Court"]];
+    const calls = Object.values(run.glory.records).filter(r=>r.open).length;
+    tabs.splice(2,0,["rivals","Rivals" + (calls ? " +" + calls : "")],
+      ["tavern",run.glory.choice ? "Tavern" : "Tavern ✦"]);
     tabs.forEach(([id,label])=>{
       const b = actButton(label,"open",id,false);
       b.setAttribute("aria-pressed",String(sheet===id));
@@ -1388,11 +1422,14 @@
     if (!sheet) return;
     const sheetEl = el("div", "hub-sheet");
     const station = STATIONS.find((s) => s.id === sheet);
-    sheetEl.appendChild(el("h3", null, sheet==="fighter" ? run.name + " · " + run.wins + " wins · " + run.titles + " titles · " + run.fans + " fans" :
-      sheet==="gate" ? "Fight card" : station ? station.name : "The street"));
+    const labels = {tavern:"The Crooked Crown",rivals:"Rivalries",home:"Arena names"};
+    sheetEl.appendChild(el("h3", null, labels[sheet] || (sheet==="fighter" ? [run.name,Glory.count(run.wins,"win"),Glory.count(run.titles,"title"),Glory.count(run.fans,"fan")].join(" · ") :
+      sheet==="gate" ? "Fight card" : station ? station.name : "The street")));
     const noDay = run.days < 1;
 
-    if (sheet === "fighter") paintFighter(sheetEl,run,mods);
+    if (sheet === "tavern") window.GS_GLORY_UI.tavern(sheetEl,run);
+    else if (sheet === "rivals") window.GS_GLORY_UI.rivals(sheetEl,run);
+    else if (sheet === "fighter") paintFighter(sheetEl,run,mods);
     else if (sheet === "yard") {
       sheetEl.appendChild(el("p", null, "One day. You feel it on the next swing, not on a plaque."));
       Object.keys(TRAIN).forEach((id) => {
@@ -1463,6 +1500,7 @@
       line2.appendChild(actButton("Pay", "physician", "", noDay || run.gold < PHYSICIAN || (run.hp >= max && !run.deepCut)));
       sheetEl.appendChild(line2);
     } else if (sheet === "home") {
+      window.GS_GLORY_UI.trophies(sheetEl,run);
       const here = VILLA[run.villa];
       sheetEl.appendChild(el("p", null, here.name + ". " + here.blurb));
       if (run.villa < VILLA.length - 1) {
@@ -1534,6 +1572,7 @@
     meta.hall.forEach((h) => {
       const li = el("li");
       li.textContent = h.name + " — " + h.fate + "  (+" + h.points + " Legend)";
+      if (h.record) window.GS_GLORY_UI.hall(li,h);
       list.appendChild(li);
     });
     root.appendChild(list);
@@ -1541,6 +1580,8 @@
 
   function taunt(run, fight) {
     if (!fight) return "";
+    const rival = run && Glory.scout(run,fight);
+    if (rival) return rival.voice;
     if (fight.kind === "varro") {
       if (run && run.rivalHeat >= 2) return "Still talking, pit rat? Good. I brought a faster sword.";
       if (run && run.rivalHeat === 1) return "I heard the supper. I was not invited. I came anyway.";
