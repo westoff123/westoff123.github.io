@@ -576,7 +576,7 @@
 
   function floater(x, y, text, color) {
     const str = String(text);
-    const big = /CRIT|PARRY|STAGGER|FRENZY|ROARS|THUMBS|SURGE|BREAK|COUNTER|RIPOSTE|WHIFF|SNARE/i.test(str);
+    const big = /CRIT|PARRY|STAGGER|FRENZY|ROARS|THUMBS|SURGE|BREAK|COUNTER|RIPOSTE|WHIFF|SNARE|MEASURED FEINT|FEINT/i.test(str);
     numbers.push({
       x: x + (Math.random() * 6 - 3),
       y,
@@ -1184,9 +1184,14 @@
   }
 
   function judgeBout(won) {
-    const odds = bloodChance();
-    const blood = odds === 100 || Math.random() * 100 < odds;
     const card = currentCard();
+    let odds = bloodChance();
+    let blood = odds === 100 || Math.random() * 100 < odds;
+    /* Named story rivals: clinic recovery only — rival permadeath deferred. */
+    if (won && card && card.storyRival) {
+      blood = false;
+      odds = 0;
+    }
     const wave = run && run.endless ? run.endlessWave + 1 : 0;
     verdict = {
       won, blood, wave,
@@ -1941,6 +1946,10 @@
 
   /* ---------- enemy AI ---------- */
   function onPhaseEnter(e, ph) {
+    /* Quintus Measured Feint HUD callout — AI/telegraph only; no sprite frame changes. */
+    if (ph && ph.feintCall && e && e.kind === "quintus") {
+      floater(e.x, e.y - 36, "MEASURED FEINT!", "#e8c070");
+    }
     if (ph.tag === "strike" && ph.hit && !ph.hit.persist) {
       e.didHit = true;
       resolveEnemyHit(e, ph.hit);
@@ -3199,6 +3208,11 @@
         final: !!f.final,
         side: !!f.side,
         kicker: f.kicker,
+        title: f.title,
+        opponent: f.title,
+        fightId: f.id,
+        id: f.id,
+        storyRival: f.storyRival || null,
       });
     }
     if (f.final) {
@@ -5635,6 +5649,25 @@
     last = performance.now();
     requestAnimationFrame(frame);
   }
+
+  /* Debug: GS_STORY.spawnRivalFight → beginCareerFight for a named rival card. */
+  window.__GS_SPAWN_RIVAL_FIGHT = function (fightId) {
+    if (!fightId || !window.GS_CAREER) return false;
+    const f = window.GS_CAREER.fightById(fightId);
+    if (!f) return false;
+    if (!run) {
+      run = window.GS_CAREER.loadRun && window.GS_CAREER.loadRun();
+    }
+    if (!run) return false;
+    run.currentId = fightId;
+    if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    if (mode === "town" || mode === "title" || mode === "hub") {
+      beginCareerFight();
+      return fightId;
+    }
+    beginCareerFight();
+    return fightId;
+  };
 
   document.documentElement.classList.add("gs-booting");
   if (window.GS_ASSETS && window.GS_ASSETS.loadAll) {

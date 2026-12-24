@@ -133,18 +133,95 @@
       purse: 46,
     },
     {
+      id: "sabina",
+      match: "rival",
+      kind: "sabina",
+      tier: "provincial",
+      venue: "provincial",
+      kicker: "Rival",
+      title: "Sabina · House Debt",
+      risk: "Fast",
+      tagline: "Scout's daughter. Dry humor. Needs the purse more than the chant.",
+      sub: "No theater. Just footwork and a deed to buy back.",
+      tip: "She hates lazy blocks. Dodge the second cut. Don't salute for the cheap seats — she'll punish the show.",
+      purse: 44,
+      storyRival: "sabina",
+    },
+    {
+      id: "titus",
+      match: "rival",
+      kind: "titus",
+      tier: "provincial",
+      venue: "provincial",
+      kicker: "Rival",
+      title: "Titus · Hungry Kid",
+      risk: "Dirty",
+      tagline: "Street chalk and spite. Wants your rung the ugly way.",
+      sub: "Elbows. Cheap angles. Homework in his eyes.",
+      tip: "Flurries come dirty. Chip will land through a held block. Roll the dash; punish the greed.",
+      purse: 40,
+      storyRival: "titus",
+    },
+    {
       id: "decimus",
-      match: "duel",
+      match: "rival",
       kind: "veteran",
       tier: "colosseum",
       venue: "colosseum",
-      kicker: "Colosseum",
-      title: "Decimus",
+      kicker: "Rival",
+      title: "Decimus · Old Iron",
       risk: "Trained",
-      tagline: "Marble and a man who has buried prettier names. Two cuts, then a circle.",
-      sub: "Sunset. The cheap seats already know him.",
+      tagline: "Bran's old card-mate. Soft-spoken heavy. Coworker rules.",
+      sub: "Sunset. Water skin. Zero trash talk.",
       tip: "Two quick cuts, then a circle at his feet. Leave the circle. His lunge can be blocked. His guard cannot be hit.",
       purse: 54,
+      storyRival: "decimus",
+    },
+    {
+      id: "drusus",
+      match: "rival",
+      kind: "drusus",
+      tier: "colosseum",
+      venue: "colosseum",
+      kicker: "Rival",
+      title: "Drusus · Crowd's Darling",
+      risk: "Showy",
+      tagline: "Gilt armor. Loud finishes. Felix's favorite horse.",
+      sub: "Marble light loves him. For now.",
+      tip: "He telegraphs for the stands. Punish the bow. Perfect-block the white flare; dodge the gilt rush.",
+      purse: 62,
+      storyRival: "drusus",
+    },
+    {
+      id: "quintus",
+      match: "rival",
+      kind: "quintus",
+      tier: "colosseum",
+      venue: "colosseum",
+      kicker: "Rival",
+      title: "Quintus · Wax Tablet",
+      risk: "Feint",
+      tagline: "Ex-surveyor. Geometry in the sand. Exclusive Measured Feint.",
+      sub: "He will take notes on your corpse if you rush the block.",
+      tip: "MEASURED FEINT! Wait out the fake windup or dodge — early blocks get snapped around.",
+      purse: 58,
+      storyRival: "quintus",
+    },
+    {
+      id: "aurelius",
+      match: "rival",
+      kind: "aurelius",
+      tier: "booked",
+      booked: true,
+      venue: "finals",
+      kicker: "Rival",
+      title: "Aurelius · King's Favorite",
+      risk: "Pedigree",
+      tagline: "Imperial steel. Clean pairings. Convinced the Chair is inheritance.",
+      sub: "Private trainer on the rail. Warm-up meat no longer.",
+      tip: "Polished tempo. Don't eat the spear lane. His pride breaks uglier than his guard.",
+      purse: 95,
+      storyRival: "aurelius",
     },
     {
       id: "lion",
@@ -443,6 +520,70 @@
         { t: 0.7, tag: "recover" },
       ],
     },
+    /* Quintus exclusive — Measured Feint: fake windup → bait pause → dirty punish through early blocks.
+       No new fighter sprite frames; AI timing + telegraph + HUD callout only. */
+    quintusFeint: {
+      superArmor: true,
+      measuredFeint: true,
+      phases: [
+        { t: 0.34, tag: "windup", track: 0.22, flare: 0.2, cock: 0.9, armor: 0.35, feintCall: true, telegraph: cone(32, 1.05, "#e8c070") },
+        { t: 0.42, tag: "gap", armor: 0.4 },
+        { t: 0.18, tag: "windup", track: 0.12, flare: 0.12, cock: 1.2, armor: 0.45, telegraph: cone(36, 1.25, "#e23b32") },
+        { t: 0.1, tag: "strike", armor: 0.45, hit: hitCone(38, 1.35, { dmg: 14, dirty: true, chip: 10, perfectChip: 4, kb: 110, hitstun: 0.22, stagger: 0.35, blockStam: 12 }) },
+        { t: 0.55, tag: "recover" },
+      ],
+    },
+    quintusCut: {
+      superArmor: false,
+      phases: [
+        { t: 0.4, tag: "windup", track: 0.24, flare: 0.16, cock: 0.85, telegraph: cone(30, 1.0, "#f0c84a") },
+        { t: 0.1, tag: "strike", hit: hitCone(32, 1.1, { dmg: 11, chip: 3, kb: 80, hitstun: 0.16, stagger: 0.5, blockStam: 7 }) },
+        { t: 0.48, tag: "recover" },
+      ],
+    },
+    sabinaCut: {
+      superArmor: false,
+      phases: [
+        { t: 0.28, tag: "windup", track: 0.18, flare: 0.12, cock: 0.7, telegraph: cone(28, 1.05, "#3ecfcf") },
+        { t: 0.08, tag: "strike", hit: hitCone(30, 1.15, { dmg: 10, kb: 70, hitstun: 0.14, stagger: 0.55, blockStam: 6 }) },
+        { t: 0.16, tag: "gap" },
+        { t: 0.22, tag: "windup", track: 0.14, flare: 0.12, cock: 0.8, telegraph: cone(30, 1.1, "#3ecfcf") },
+        { t: 0.08, tag: "strike", hit: hitCone(32, 1.2, { dmg: 12, kb: 90, hitstun: 0.18, stagger: 0.4 }) },
+        { t: 0.42, tag: "recover" },
+      ],
+    },
+    titusDirty: {
+      superArmor: false,
+      phases: [
+        { t: 0.3, tag: "windup", track: 0.16, flare: 0.12, cock: 0.75, telegraph: cone(26, 1.2, "#ff3db8") },
+        { t: 0.1, tag: "strike", hit: hitCone(28, 1.3, { dmg: 9, dirty: true, chip: 7, perfectChip: 3, kb: 60, hitstun: 0.12, blockStam: 8 }) },
+        { t: 0.38, tag: "recover" },
+      ],
+    },
+    drususBow: {
+      superArmor: true,
+      phases: [
+        { t: 0.5, tag: "windup", track: 0.28, flare: 0.18, cock: 1.1, armor: 0.35, telegraph: cone(34, 1.15, "#d4b45a") },
+        { t: 0.12, tag: "strike", armor: 0.35, hit: hitCone(36, 1.25, { dmg: 15, chip: 4, kb: 120, hitstun: 0.22, stagger: 0.55, blockStam: 9 }) },
+        { t: 0.58, tag: "recover" },
+      ],
+    },
+    aureliusSpear: {
+      superArmor: true,
+      phases: [
+        { t: 0.52, tag: "windup", track: 0.3, flare: 0.16, armor: 0.4, telegraph: { shape: "lane", length: 100, width: 18, color: "#f0d78a" } },
+        { t: 0.22, tag: "strike", move: 220, armor: 0.4, hit: { shape: "circle", range: 12, persist: true, dmg: 16, kb: 140, hitstun: 0.24, guardbreak: true, blockDmg: 10, stagger: 0.4 } },
+        { t: 0.6, tag: "recover" },
+      ],
+    },
+    aureliusJudgment: {
+      superArmor: true,
+      phases: [
+        { t: 0.48, tag: "windup", track: 0.26, flare: 0.18, cock: 1.05, armor: 0.4, telegraph: cone(36, 0.95, "#f0d78a") },
+        { t: 0.1, tag: "strike", armor: 0.4, hit: hitCone(38, 1.05, { dmg: 17, chip: 5, kb: 100, hitstun: 0.2, stagger: 0.7, blockStam: 10 }) },
+        { t: 0.55, tag: "recover" },
+      ],
+    },
     aeliaJudgment: {
       superArmor: true,
       scales: true,
@@ -548,6 +689,12 @@
     aelia: { sprite: "aelia", hp: 255, speed: 36, r: 10, prefer: 34, think: 0.18, weapon: { len: 26, thick: 1, color: "#ffe14a", edge: "#050308", jagged: true } },
     archer: { sprite: "archer", hp: 72, speed: 38, r: 8, prefer: 72, think: 0.28, weapon: { len: 18, thick: 1, color: "#2ef0e0", edge: "#050308" } },
     rusher: { sprite: "rusher", hp: 68, speed: 78, r: 7, prefer: 22, think: 0.14, weapon: { len: 12, thick: 1, color: "#f4efe6", edge: "#ff2d4a", jagged: true } },
+    /* Story rivals — reuse existing sprites; palette / AI differentiate. No new frames. */
+    sabina: { sprite: "rusher", hp: 88, speed: 72, r: 7, prefer: 24, think: 0.15, weapon: { len: 14, thick: 1, color: "#3ecfcf", edge: "#0a2a2a", jagged: true } },
+    titus: { sprite: "rusher", hp: 78, speed: 80, r: 7, prefer: 20, think: 0.12, weapon: { len: 12, thick: 1, color: "#ff3db8", edge: "#050308", jagged: true } },
+    drusus: { sprite: "murmillo", hp: 128, speed: 34, r: 10, prefer: 28, think: 0.28, weapon: { len: 18, thick: 2, color: "#d4b45a", edge: "#050308", jagged: true } },
+    aurelius: { sprite: "varro", hp: 198, speed: 38, r: 9, prefer: 34, think: 0.19, weapon: { len: 24, thick: 1, color: "#f0d78a", edge: "#050308", jagged: true } },
+    quintus: { sprite: "veteran", hp: 132, speed: 40, r: 9, prefer: 30, think: 0.22, weapon: { len: 18, thick: 1, color: "#e8c070", edge: "#3a2010", jagged: true } },
   };
 
   const ARENAS = {
@@ -630,6 +777,44 @@
       return weighted(e, [
         ["rushDash", d > 34 || blocking ? 6 : 3],
         ["rushFlurry", d < 40 ? 6 : 3],
+      ]);
+    }
+    if (e.kind === "sabina") {
+      return weighted(e, [
+        ["sabinaCut", 6],
+        ["rushDash", d > 36 || blocking ? 5 : 2],
+        ["rushFlurry", d < 38 ? 4 : 2],
+      ]);
+    }
+    if (e.kind === "titus") {
+      return weighted(e, [
+        ["titusDirty", blocking ? 7 : 5],
+        ["rushDash", d > 32 ? 5 : 3],
+        ["rushFlurry", 4],
+      ]);
+    }
+    if (e.kind === "drusus") {
+      return weighted(e, [
+        ["drususBow", 5],
+        ["shieldBash", blocking ? 5 : 3],
+        ["shieldHook", 4],
+        ["shieldWall", mash ? 6 : 1.2],
+      ]);
+    }
+    if (e.kind === "aurelius") {
+      return weighted(e, [
+        ["aureliusJudgment", 5],
+        ["aureliusSpear", d > 48 || blocking ? 6 : 2],
+        ["varroAegis", mash ? 7 : 1.4],
+      ]);
+    }
+    if (e.kind === "quintus") {
+      /* Measured Feint is exclusive to Quintus — bait early blocks, then dirty punish. */
+      return weighted(e, [
+        ["quintusFeint", blocking ? 9 : (mash ? 6 : 4)],
+        ["quintusCut", 5],
+        ["vetLunge", d > 46 ? 4 : 2],
+        ["vetGuard", mash && !blocking ? 5 : 1.2],
       ]);
     }
     return "trident";
@@ -965,6 +1150,52 @@
     return available.sort((a,b)=>(b.season || 1) - (a.season || 1));
   }
 
+  function storyAct() {
+    if (window.GS_STORY && window.GS_STORY.actNumber) {
+      try { return window.GS_STORY.actNumber(); } catch (err) { /* ignore */ }
+    }
+    return "I";
+  }
+
+  function storyRivalOffers(run) {
+    const act = storyAct();
+    const offers = [];
+    const pushId = (id, extra) => {
+      const f = fightById(id);
+      if (!f || (run.beaten && run.beaten[id] && act !== "V")) return;
+      /* Act V rematches allowed even if beaten — clinic recovery, no permadeath. */
+      if (run.beaten && run.beaten[id] && act === "V") {
+        offers.push(Object.assign({}, f, extra || {}, { risk: "Rematch", tagline: f.tagline + " Livia patched them. Again." }));
+        return;
+      }
+      offers.push(Object.assign({}, f, extra || {}));
+    };
+    if (act === "I") {
+      pushId("sabina");
+      pushId("titus");
+    } else if (act === "II") {
+      pushId("drusus");
+      pushId("decimus");
+      pushId("sabina", { risk: "Clinic debt" });
+    } else if (act === "III") {
+      pushId("quintus");
+      pushId("aurelius", { risk: "Sweating" });
+      pushId("titus", { risk: "Forge shadow" });
+    } else if (act === "IV") {
+      pushId("aurelius", { risk: "Favorite" });
+      pushId("sabina", { risk: "Fix warning" });
+      pushId("quintus", { risk: "Bad odds" });
+    } else if (act === "V") {
+      pushId("sabina");
+      pushId("titus");
+      pushId("aurelius");
+      pushId("drusus");
+      pushId("decimus");
+      pushId("quintus");
+    }
+    return offers;
+  }
+
   /* Two or three bouts on the card. The rival and the champion are booked, not next-in-line. */
   function card(run) {
     const out = [];
@@ -973,10 +1204,12 @@
       out.push(Object.assign({}, f, extra || {}));
     };
     if (!run || run.crowned || run.beaten[rival(run)]) return out;
+    /* Named story rivals weave into the card by Act (clinic recovery — rematches stay possible). */
+    storyRivalOffers(run).slice(0, 2).forEach((f) => push(f));
     if (run.beaten && run.beaten.varro) {
       push(fightById(rival(run)));
       unbeaten(run, "colosseum").slice(0, 1).forEach((f) => push(f, { risk: "One more purse before her" }));
-      return out;
+      return out.slice(0, 3);
     }
     const provWins = winsOf(run, "provincial");
     const coloWins = winsOf(run, "colosseum");

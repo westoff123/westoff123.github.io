@@ -1425,6 +1425,33 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   padding-bottom: 8px;
   border-bottom: 1px dashed #2a1820;
 }
+.ledger-rivals .rival-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+}
+.ledger-rivals .rival-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+}
+.ledger-rivals .rival-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ledger-rivals .rival-body b {
+  display: block;
+  margin: 0 0 2px;
+}
+.story-card.accent-gilded {
+  border-color: #f0d78a;
+  box-shadow: 8px 8px 0 #000, -3px -3px 0 #f0d78a;
+}
+.story-stage.rival-centerpiece .story-card {
+  border-color: #f0d78a;
+  box-shadow: 8px 8px 0 #000, -3px -3px 0 #ff2d4a;
+}
 .fallen-cause {
   margin: 4px 0 0;
   color: var(--magenta);
