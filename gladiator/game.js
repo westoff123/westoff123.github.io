@@ -932,6 +932,10 @@
     p.hp = Math.max(1, Math.min(mods.hpMax, Math.round(run.hp)));
     p.weaponLook = mods.weaponLook;
     p.look = mods.look;
+    /* Story missions: Kaeso returned-kit edge bonus (no sprite changes). */
+    if (!riot && window.GS_STORY && window.GS_STORY.missionBonus) {
+      p.dmg += window.GS_STORY.missionBonus().dmg | 0;
+    }
     if (riot) prepareRiotFighter(p);
     if (run.oil) run.oil = 0;
   }
@@ -2761,8 +2765,23 @@
     const {winner,purse} = verdict;
     run = winner;
     if (window.GS_STORY) {
-      window.GS_STORY.noteHype(hype);
-      window.GS_STORY.noteWin(run, hype);
+      const d = verdict.detail || {};
+      window.GS_STORY.noteBout({
+        won: true,
+        blood: !!verdict.blood,
+        hype: hype,
+        salutes: d.salutes | 0,
+        seconds: d.seconds != null ? d.seconds : fightTime,
+        hp: d.hp != null ? d.hp : Math.ceil(player.hp),
+        max: d.max || player.hpMax,
+        weapon: run.weapon,
+        tier: f.tier,
+        venue: f.venue,
+        match: f.match,
+        final: !!f.final,
+        side: !!f.side,
+        kicker: f.kicker,
+      });
     }
     if (f.final) {
       finishChampion();
@@ -2989,8 +3008,21 @@
     if (res.open) hubSheet = res.open;
     if (res.close) hubSheet = null;
     if (res.msg) run.note = res.msg;
+    /* Livia clinic mission: donated supplies improve rest healing. */
+    if (res.ok && b.dataset.act === "rest" && window.GS_STORY && window.GS_STORY.missionBonus) {
+      const bonus = window.GS_STORY.missionBonus().healBoost | 0;
+      if (bonus) {
+        const max = window.GS_CAREER.hpMax(run);
+        const before = run.hp;
+        run.hp = Math.min(max, run.hp + bonus);
+        if (run.hp > before) {
+          run.note = (res.msg || "") + " Clinic supplies +" + bonus + ".";
+          window.GS_CAREER.saveRun(run);
+        }
+      }
+    }
     sfx(res.ok ? "ui" : "empty");
-    announce(res.msg || "");
+    announce(res.msg || run.note || "");
     if (res.fight) {
       beginCareerFight();
       return;

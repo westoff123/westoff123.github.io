@@ -19,7 +19,7 @@
       hub: "heal",
       name: "Livia",
       role: "Healer",
-      hook: "Sawbones with Roman debt and gallows humor.",
+      hook: "Tired clinic hands. Roman debt. Still likes helping.",
     },
     yard: {
       id: "yard",
@@ -205,8 +205,8 @@
       when: { runMin: 3, bondMin: 1, requireSeen: ["smith-r3-notches"] },
       lines: [
         "Late. The forge is quieter than it should be.",
-        "“Had a brother. Pit took him. Rome sold the scrap.”",
-        "Kaeso doesn’t look at you. “I hate arming meat. I hate burying steel more.”",
+        "“Had a son. Pit took him. Rome auctioned his Kaeso-forged kit to the rivals as trophy loot.”",
+        "Kaeso doesn’t look at you. “I hate arming meat. I hate burying my boy’s steel more.”",
       ],
       choices: [
         {
@@ -277,24 +277,24 @@
       once: true,
       when: { runMax: 2, bondMax: 1 },
       lines: [
-        "Livia doesn’t wash her hands. There’s no point.",
-        "“Another hole that walks. Sit. Or don’t. Rome bills either way.”",
-        "She points at a stool sticky with last week’s optimism.",
+        "Livia rinses a bowl, sighs, and waves you to the stool.",
+        "“Sit. You’re not the first scraped-up fighter today, and you won’t be the last.”",
+        "“Roman debt’s a pain, but honestly? Could be doing worse. At least I still like the work.”",
       ],
       choices: [
         {
           text: "Patch me like you mean it.",
-          reply: ["“I mean the invoice. Hold still.”"],
+          reply: ["“I do. Hold still — this part stings less if you breathe.”"],
           effects: { attitude: { grit: 1 } },
         },
         {
           text: "I’ll die tomorrow. Save the thread.",
-          reply: ["“Cute. Thread’s cheaper than a funeral cart.”"],
+          reply: ["“Nah. Thread’s cheap. Dead patients are paperwork. Sit.”"],
           effects: { attitude: { humor: 1 }, bond: 1 },
         },
         {
-          text: "Rome can choke on the bill.",
-          reply: ["“Get in line. I’m already choking.”"],
+          text: "Rome can choke on the clinic bill.",
+          reply: ["“They already are — interest first. Still, you’re here. Let’s keep you walking.”"],
           effects: { attitude: { spite: 1 }, bond: 1 },
         },
       ],
@@ -306,18 +306,18 @@
       once: true,
       when: { runMax: 2, requireSeen: ["heal-r1-annoyed"] },
       lines: [
-        "“Interest on this clinic grows faster than infections.”",
-        "Livia grins without joy. “Keep bleeding. Keeps me employed.”",
+        "“Interest on this place grows faster than I can stitch.”",
+        "Livia shrugs, almost smiling. “Doesn’t mean I stop. Helping people still feels better than collecting rent for Rome.”",
       ],
       choices: [
         {
           text: "I’ll bleed on Rome’s ledger.",
-          reply: ["“Poetry. Bad poetry. I like it.”"],
+          reply: ["“Dark. Fine. Just don’t bleed on my clean rag.”"],
           effects: { attitude: { spite: 1 }, bond: 1 },
         },
         {
           text: "You deserve better tools.",
-          reply: ["She looks away. “Deserve is a rich word.”"],
+          reply: ["“Appreciate that. For now I’ve got needle, wine, and stubbornness.”"],
           effects: { attitude: { mercy: 1 }, bond: 1 },
         },
       ],
@@ -329,8 +329,8 @@
       once: true,
       when: { runMin: 2, runMax: 2 },
       lines: [
-        "Livia squints. “I’ve stitched that eyebrow before.”",
-        "“Different face. Same stupid angle. Don’t explain.”",
+        "Livia squints at your eyebrow. “I’ve seen that angle before.”",
+        "“Different face, same bad dodge. Don’t explain — just let me close it.”",
       ],
       choices: [
         {
@@ -339,8 +339,8 @@
           effects: { flag: "healer-echo", attitude: { grit: 1 } },
         },
         {
-          text: "I’m just that charming.",
-          reply: ["“Charm doesn’t clot.”"],
+          text: "I’m just that memorable.",
+          reply: ["“Memorable bruises. Hold still.”"],
           effects: { attitude: { humor: 1 } },
         },
       ],
@@ -606,23 +606,23 @@
       lines: [
         "Nix lights up like you walked into his favorite bout.",
         "“Hey — living customer. Love that for both of us.”",
-        "“Your stance’s already got a story. Tell me you like a shield bash, I’ll geek out for free.”",
+        "“Free tip before you die cute: tap Q in the pit to salute. Stands eat that up. Hype’s real currency.”",
       ],
       choices: [
         {
-          text: "I like whatever keeps me breathing.",
-          reply: ["“Honest. Breathing’s the meta. Come back anytime.”"],
-          effects: { bond: 1, attitude: { grit: 1 } },
+          text: "Q. Salute. Got it.",
+          reply: ["“Yes! Do it when you’re winning — or about to. Crowd loves a show-off who lives.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "nix-taught-salute" },
         },
         {
           text: "Geek out. I’m listening.",
-          reply: ["He actually claps. “Okay so the weight of a gladius versus—”"],
-          effects: { bond: 1, attitude: { humor: 1 } },
+          reply: ["He claps. “Okay — Q for the salute, then we’ll talk steel.”"],
+          effects: { bond: 1, attitude: { humor: 1 }, flag: "nix-taught-salute" },
         },
         {
           text: "Most of this street wants me dead.",
-          reply: ["“Yeah. I’m the weird one. In it for the sport, not the funeral.”"],
-          effects: { bond: 1, attitude: { mercy: 1 } },
+          reply: ["“Yeah. I’m the weird one. In it for the sport — and teaching you Q before the first bell.”"],
+          effects: { bond: 1, attitude: { mercy: 1 }, flag: "nix-taught-salute" },
         },
       ],
     },
@@ -633,19 +633,20 @@
       once: true,
       when: { runMax: 2, requireSeen: ["market-r1-scavenge"] },
       lines: [
-        "“Relic tip from a fan, not a shark: if it hums, it’s spicy. If it doesn’t, it’s still cool.”",
-        "Nix nudges a charm toward you. “Crowd hype loves a trinket. I just love the craft.”",
+        "“Second free tip, fight-nerd edition: perfect blocks.”",
+        "“Don’t just hold the shield. Press it when the club flares white — stands erupt, foe staggers, you look like a legend.”",
+        "Nix nudges a charm. “Trinkets help. Timing helps more.”",
       ],
       choices: [
         {
-          text: "Show me what you’d wear in the pit.",
-          reply: ["“Oh you’re speaking my language.” He digs with joy."],
-          effects: { attitude: { grit: 1 }, bond: 1 },
+          text: "White flare. Perfect block. Locked in.",
+          reply: ["“That’s my fighter. Metaphorically. Please don’t die.”"],
+          effects: { attitude: { grit: 1 }, bond: 1, flag: "nix-taught-block" },
         },
         {
           text: "Appreciate a stall that isn’t hostile.",
-          reply: ["“Hostile doesn’t sell. Friendship does. Also relics.”"],
-          effects: { attitude: { humor: 1 }, bond: 1 },
+          reply: ["“Hostile doesn’t sell. Friendship does. Also perfect blocks.”"],
+          effects: { attitude: { humor: 1 }, bond: 1, flag: "nix-taught-block" },
         },
       ],
     },
@@ -658,7 +659,7 @@
       lines: [
         "Nix studies your hands with pure fight-nerd focus — no chill in it.",
         "“Same callus map as a Thracian who made the cheap seats lose their minds.”",
-        "“Not saying you’re haunted. Saying you’ve got style worth watching.”",
+        "“Remember: Q to hype them, perfect-block the white flare to make them erupt. Style plus timing.”",
       ],
       choices: [
         {
@@ -1205,18 +1206,18 @@
       once: true,
       when: { bondMin: 2, runMin: 2 },
       lines: [
-        "Livia sets aside clean bandages. Labeled with your name. First time.",
-        "“Don’t make me erase it.”",
+        "Livia sets aside clean bandages. Your name’s on the strip. First time she’s bothered.",
+        "“Don’t make me erase it. I finally spelled it right.”",
       ],
       choices: [
         {
           text: "Ink it deeper.",
-          reply: ["“Trying.”"],
+          reply: ["“Deal. Come back upright.”"],
           effects: { bond: 1 },
         },
         {
           text: "I’ll try not to be a rewrite.",
-          reply: ["“Poetry again. Ugh. Keep it.”"],
+          reply: ["“Good plan. Bad poetry. Keep both.”"],
           effects: { bond: 1, attitude: { humor: 1 } },
         },
       ],
@@ -1313,16 +1314,513 @@
         },
       ],
     },
+
+    /* ========== ACT II — Mission beats ========== */
+    {
+      id: "smith-mission-open",
+      character: "smith",
+      priority: 70,
+      once: true,
+      when: { runMin: 3 },
+      lines: [
+        "Kaeso sets three empty pegs on the wall. Dust outlines where steel used to hang.",
+        "“My boy’s kit. Rome auctioned it to the rivals as trophies — Notched Guard, Scarred Pauldron, Maker’s Clasp.”",
+        "“You bring those pieces home, maybe I remember how to forge for the living.”",
+      ],
+      choices: [
+        {
+          text: "I’ll take them back.",
+          reply: ["He nods once. “Don’t die wearing someone else’s scrap.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "mission-smith" },
+        },
+        {
+          text: "Rome doesn’t get to keep family steel.",
+          reply: ["“…Hnh.” That’s almost soft."],
+          effects: { bond: 1, attitude: { spite: 1 }, flag: "mission-smith" },
+        },
+      ],
+    },
+    {
+      id: "smith-return-guard",
+      character: "smith",
+      priority: 80,
+      once: true,
+      when: { runMin: 3, requireFlag: "hold-notched-guard", forbidFlag: "gave-notched-guard" },
+      lines: [
+        "You set the Notched Guard on the anvil. Kaeso’s hands shake once, then still.",
+        "“That’s his. I cut those notches so he’d know the edge in the dark.”",
+        "He clears a square of dust off a smaller workbench. “One piece home.”",
+      ],
+      choices: [
+        {
+          text: "Two more.",
+          reply: ["“Two more.” He sharpens your blade without naming the price."],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "gave-notched-guard", missionReturn: "notched-guard" },
+        },
+      ],
+    },
+    {
+      id: "smith-return-pauldron",
+      character: "smith",
+      priority: 80,
+      once: true,
+      when: { runMin: 3, requireFlag: "hold-scarred-pauldron", forbidFlag: "gave-scarred-pauldron" },
+      lines: [
+        "The Scarred Pauldron hits the bench with a familiar ring.",
+        "“He wore that the last morning he left. Said he’d be back for supper.”",
+        "Kaeso’s wall cracks. “I used to make plow blades. Hammers for roofs. Normal tools.”",
+      ],
+      choices: [
+        {
+          text: "We’ll get there.",
+          reply: ["“Don’t promise. Bring the clasp.” Free edge on your steel anyway."],
+          effects: { bond: 1, attitude: { mercy: 1 }, flag: "gave-scarred-pauldron", missionReturn: "scarred-pauldron" },
+        },
+      ],
+    },
+    {
+      id: "smith-return-clasp",
+      character: "smith",
+      priority: 85,
+      once: true,
+      when: { runMin: 3, requireFlag: "hold-makers-clasp", forbidFlag: "gave-makers-clasp" },
+      lines: [
+        "Maker’s Clasp. His mark, small as a thumbprint.",
+        "Kaeso closes his fist around it and laughs once — raw, alive.",
+        "“Three. That’s his kit. Thank you.” He looks at the cleared workbench. “When the pit ends… maybe hammers for houses again.”",
+      ],
+      choices: [
+        {
+          text: "Keep the bench ready.",
+          reply: ["“You keep breathing. I’ll keep the fire.” Your edge sings sharper."],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "gave-makers-clasp", missionReturn: "makers-clasp", flag2: "kaeso-hope" },
+        },
+      ],
+    },
+    {
+      id: "heal-mission-open",
+      character: "healer",
+      priority: 70,
+      once: true,
+      when: { runMin: 3 },
+      lines: [
+        "Livia slides the debt tablet aside and rubs her eyes.",
+        "“Clinic’s one bad week from Rome locking the door. Coin or supplies help. Spared rivals too — I patch them on your tab.”",
+        "“Keep people walking. That’s the whole job.”",
+      ],
+      choices: [
+        {
+          text: "I’ll keep the clinic open.",
+          reply: ["“Then we’re partners. Bad coffee included.”"],
+          effects: { bond: 1, attitude: { mercy: 1 }, flag: "mission-healer" },
+        },
+        {
+          text: "Mercy’s cheaper than funerals.",
+          reply: ["“Finally, someone gets the math.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "mission-healer" },
+        },
+      ],
+    },
+    {
+      id: "heal-spare-story",
+      character: "healer",
+      priority: 60,
+      once: false,
+      when: { runMin: 3, requireFlag: "mission-healer", afterWin: true, cooldown: 1, requireMission: { healerSparedMin: 1 } },
+      lines: [
+        "“That fighter you spared? Sat right there. Hands wouldn’t stop shaking.”",
+        "Livia rolls her shoulders. “Told me about a kid who thinks they’re a baker, not a corpse. I billed you. Worth it.”",
+      ],
+      choices: [
+        {
+          text: "Bill me again.",
+          reply: ["“Careful. I might start liking this arrangement.”"],
+          effects: { bond: 1, attitude: { mercy: 1 } },
+        },
+        {
+          text: "Glad they’re still a person.",
+          reply: ["“That’s the whole point of the roof.”"],
+          effects: { bond: 1, attitude: { grit: 1 } },
+        },
+      ],
+    },
+    {
+      id: "heal-clinic-thanks",
+      character: "healer",
+      priority: 65,
+      once: true,
+      when: { runMin: 3, requireFlag: "mission-healer", requireMission: { healerDonatedMin: 40 } },
+      lines: [
+        "“Your coin bought clean linen and one less collection visit.”",
+        "Livia almost smiles. “Rest hits harder now — I’m not stretching one salve across six bodies. Could be doing worse.”",
+      ],
+      choices: [
+        {
+          text: "Keep the door open.",
+          reply: ["“Working on it. You’re helping.”"],
+          effects: { bond: 1, attitude: { mercy: 1 }, flag: "clinic-boost" },
+        },
+      ],
+    },
+    {
+      id: "yard-mission-open",
+      character: "yard",
+      priority: 70,
+      once: true,
+      when: { runMin: 3 },
+      lines: [
+        "Bran checks the sundial, then the gate, then you.",
+        "“Pipe dream: two days off. Wife, kids, coast. First real break. Need a little coin and the captain in a good mood.”",
+        "“You help with that, I’ll actually leave this spear alone. Don’t make it weird.”",
+      ],
+      choices: [
+        {
+          text: "Coast sounds good. I’ll help.",
+          reply: ["“Look at that. Patron of boredom.”"],
+          effects: { bond: 1, attitude: { humor: 1 }, flag: "mission-yard" },
+        },
+        {
+          text: "Win clean, fund the leave. Deal.",
+          reply: ["“Deal. Try not to die before payroll.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "mission-yard" },
+        },
+      ],
+    },
+    {
+      id: "yard-leave-ready",
+      character: "yard",
+      priority: 75,
+      once: true,
+      when: { runMin: 3, requireFlag: "mission-yard", requireMission: { yardReady: true }, forbidFlag: "bran-away" },
+      lines: [
+        "Bran stares at the signed leave slate like it’s a myth.",
+        "“Captain said yes. Coast. Two days. Kids have never seen the water.”",
+        "“I’ll be gone a bout or two. Try not to die while I’m out. That’s an order from a very bored man.”",
+      ],
+      choices: [
+        {
+          text: "Go. I’ve got the yard.",
+          reply: ["He salutes with two fingers. “Don’t burn it down.”"],
+          effects: { bond: 1, attitude: { mercy: 1 }, flag: "bran-away", missionYardLeave: true },
+        },
+      ],
+    },
+    {
+      id: "yard-coast-return",
+      character: "yard",
+      priority: 78,
+      once: true,
+      when: { runMin: 3, requireFlag: "bran-returned" },
+      lines: [
+        "Bran is sunburned, grinning, and slightly peeling.",
+        "“Coast was loud. Kids screamed at waves like they were unpaid overtime. Best two days of my life.”",
+        "He presses a cheap seashell into your palm. “Keepsake. Don’t lose it in a blood puddle.”",
+      ],
+      choices: [
+        {
+          text: "Glad you went.",
+          reply: ["“Me too. Sundial’s still evil. I’m still bored. Happier bored.”"],
+          effects: { bond: 1, attitude: { humor: 1 }, flag: "bran-keepsake" },
+        },
+        {
+          text: "Shell’s going on my kit.",
+          reply: ["“Fashion. Dangerous.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "bran-keepsake" },
+        },
+      ],
+    },
+    {
+      id: "market-mission-open",
+      character: "market",
+      priority: 72,
+      once: true,
+      when: { runMin: 3, requireSeen: ["market-r3-legend"] },
+      lines: [
+        "Nix leans in, eyes bright in a way that almost worries you.",
+        "“Legend hunt. Real relics: Charcoal Cell Rubbing, Scrubbed Fight-Bill, Broken Iron Cuff.”",
+        "“Bring them back. We’ll stitch the myth. And yes — the blood makes the story better. Don’t look at me like that.”",
+      ],
+      choices: [
+        {
+          text: "I’ll find them.",
+          reply: ["“Front row for the sequel.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "mission-market", clue: "first-legend" },
+        },
+        {
+          text: "Your smile got weirder.",
+          reply: ["“Spectacle’s the point. I’m honest about it.”"],
+          effects: { bond: 1, attitude: { humor: 1 }, flag: "mission-market", clue: "first-legend" },
+        },
+      ],
+    },
+    {
+      id: "market-return-rubbing",
+      character: "market",
+      priority: 80,
+      once: true,
+      when: { runMin: 3, requireFlag: "hold-charcoal-rubbing", forbidFlag: "gave-charcoal-rubbing" },
+      lines: [
+        "Nix spreads the charcoal rubbing like a holy card.",
+        "“Cell notches. Mid-week stop. Same hand every decade.”",
+        "He almost whispers. “The stands are going to lose their minds when this lands.”",
+      ],
+      choices: [
+        {
+          text: "File it. What’s next?",
+          reply: ["“Fight-bill. Rome scrubbed a name. We un-scrub.”"],
+          effects: { bond: 1, clue: "cell-notches", flag: "gave-charcoal-rubbing", missionReturn: "charcoal-rubbing" },
+        },
+      ],
+    },
+    {
+      id: "market-return-bill",
+      character: "market",
+      priority: 80,
+      once: true,
+      when: { runMin: 3, requireFlag: "hold-scrubbed-bill", forbidFlag: "gave-scrubbed-bill" },
+      lines: [
+        "Scrubbed Fight-Bill. One name blacked out hard enough to tear the slate.",
+        "“Rome hates a story it didn’t invent.” Nix’s grin is too sharp. “We’re inventing it back.”",
+      ],
+      choices: [
+        {
+          text: "Keep going.",
+          reply: ["“Cuff next. The torn-shackle kind.”"],
+          effects: { bond: 1, attitude: { spite: 1 }, flag: "gave-scrubbed-bill", missionReturn: "scrubbed-bill" },
+        },
+      ],
+    },
+    {
+      id: "market-return-cuff",
+      character: "market",
+      priority: 85,
+      once: true,
+      when: { runMin: 3, requireFlag: "hold-broken-cuff", forbidFlag: "gave-broken-cuff" },
+      lines: [
+        "Broken Iron Cuff. Jagged rip through the brand line.",
+        "“They tore it off before the Crown fight. Same night they invented the salute you do with Q.”",
+        "Nix’s voice goes soft and hungry. “Crowd still answers that ghost.”",
+      ],
+      choices: [
+        {
+          text: "Then the salute’s a scar.",
+          reply: ["“Best kind.” He locks the cuff in a case like treasure."],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "gave-broken-cuff", missionReturn: "broken-cuff", clue: "first-legend", flag2: "salute-myth" },
+        },
+      ],
+    },
+    {
+      id: "tavern-mission-open",
+      character: "tavern",
+      priority: 70,
+      once: true,
+      when: { runMin: 3 },
+      lines: [
+        "Mara taps the bar. “Contracts. VIP bait plus combat stunts.”",
+        "“Bring Senate bottles from Harbor and Marble wins. Pull salutes, fast finishes, fancy weapons, bloody comebacks.”",
+        "“Drunk Romans talk. I listen. You leave smarter.”",
+      ],
+      choices: [
+        {
+          text: "Put me on the slate.",
+          reply: ["“Already did. Don’t disappoint the pour.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "mission-tavern" },
+        },
+        {
+          text: "Felix still schmoozing upstairs?",
+          reply: ["“Always. We’ll catch him in a glass soon.”"],
+          effects: { bond: 1, attitude: { spite: 1 }, flag: "mission-tavern", flag2: "bookie-suspect" },
+        },
+      ],
+    },
+    {
+      id: "tavern-intel-1",
+      character: "tavern",
+      priority: 68,
+      once: true,
+      when: { runMin: 3, requireFlag: "mission-tavern", requireMission: { tavernIntelMin: 1 } },
+      lines: [
+        "“Senator’s aide drank your salute stunt and spilled: next booked rival’s weak on the left flank.”",
+        "Mara refills nothing. “Also — Felix is buying drinks for people above his pay grade.”",
+      ],
+      choices: [
+        {
+          text: "Keep the intel coming.",
+          reply: ["“Keep the stunts coming.”"],
+          effects: { bond: 1, attitude: { grit: 1 }, flag: "mara-intel-1" },
+        },
+      ],
+    },
+    {
+      id: "tavern-intel-2",
+      character: "tavern",
+      priority: 69,
+      once: true,
+      when: { runMin: 3, requireFlag: "mission-tavern", requireMission: { tavernIntelMin: 2 } },
+      lines: [
+        "Quiet corner. Mara’s voice drops.",
+        "“High Box is watching longer bouts. The Chair. The Crown. The Pale Man — pick a nickname, they all mean the same silence.”",
+        "“Felix laughed too loud when someone said ‘mercy deal.’ Watch him.”",
+      ],
+      choices: [
+        {
+          text: "I’m watching.",
+          reply: ["“Good. Drink’s on the district.”"],
+          effects: { bond: 1, clue: "high-box", flag: "mara-intel-2", flag2: "leader-whisper" },
+        },
+      ],
+    },
+    {
+      id: "bookie-wealth-boots",
+      character: "bookie",
+      priority: 58,
+      once: true,
+      when: { runMin: 3, requireFlag: "fanclub-born", fanMin: 1 },
+      lines: [
+        "Felix taps new boots that still squeak with money.",
+        "“Alley Whispers tier. Fan Club grows, my wardrobe improves. Purely scientific.”",
+      ],
+      choices: [
+        {
+          text: "Keep the club loud.",
+          reply: ["“Loud and lucrative.”"],
+          effects: { bond: 1, attitude: { spite: 1 }, flag: "felix-boots" },
+        },
+      ],
+    },
+    {
+      id: "bookie-wealth-rings",
+      character: "bookie",
+      priority: 59,
+      once: true,
+      when: { runMin: 3, fanMin: 2, requireFlag: "fanclub-born" },
+      lines: [
+        "Gold rings. Silk coat. A slate-boy trailing him with chalk.",
+        "“Tavern Backroom now. I’m drinking with higher-ups who pretend they don’t need a bookie.”",
+        "Felix grins. “They need me. You need the odds. Everybody wins until they don’t.”",
+      ],
+      choices: [
+        {
+          text: "Don’t sell me upstairs.",
+          reply: ["“Wouldn’t dream — unless the dream pays.”"],
+          effects: { flag: "bookie-suspect", attitude: { grit: 1 }, flag2: "felix-silk" },
+        },
+        {
+          text: "Flashy looks good on a hustler.",
+          reply: ["“Flattery accepted as tip.”"],
+          effects: { bond: 1, attitude: { humor: 1 }, flag: "felix-silk" },
+        },
+      ],
+    },
+    {
+      id: "leader-decree-murmur",
+      character: "tavern",
+      priority: 90,
+      once: true,
+      when: { runMin: 3, requireFlag: "leader-decree" },
+      lines: [
+        "Mara nods at the gate. “You saw the sealed decree.”",
+        "“High Box stood up. No clap. Just that gilded left glove on the rail.”",
+        "“Stakes are up. The Crown noticed you.”",
+      ],
+      choices: [
+        {
+          text: "Let them watch.",
+          reply: ["“They already are.”"],
+          effects: { clue: "high-box", attitude: { spite: 1 }, bond: 1 },
+        },
+      ],
+    },
+  ];
+
+  const SMITH_PIECES = [
+    { id: "notched-guard", name: "Notched Guard", blurb: "Kaeso’s son’s wrist steel. Auction notches still catch light." },
+    { id: "scarred-pauldron", name: "Scarred Pauldron", blurb: "Shoulder plate with a forge scar only a father would know." },
+    { id: "makers-clasp", name: "Maker's Clasp", blurb: "Tiny maker’s mark. Family steel, not trophy scrap." },
+  ];
+
+  const LEGEND_RELICS = [
+    { id: "charcoal-rubbing", name: "Charcoal Cell Rubbing", blurb: "Notches counted into stone. Stopped mid-week." },
+    { id: "scrubbed-bill", name: "Scrubbed Fight-Bill", blurb: "A name blacked out until the slate tore." },
+    { id: "broken-cuff", name: "Broken Iron Cuff", blurb: "Jagged rip through a prisoner brand. Salute’s ghost." },
+  ];
+
+  const MARA_CONTRACTS = [
+    { id: "salute-show", label: "Salute Show", blurb: "Win a bout with at least 2 crowd salutes (Q).", type: "salutes", need: 2 },
+    { id: "fast-steel", label: "Fast Steel", blurb: "Win a bout in under 45 seconds.", type: "time", need: 45 },
+    { id: "trident-night", label: "Trident Night", blurb: "Win a bout with the Net & trident equipped.", type: "weapon", need: "spear" },
+    { id: "sica-flash", label: "Sica Flash", blurb: "Win a bout with the Thracian sica equipped.", type: "weapon", need: "sica" },
+    { id: "bloody-comeback", label: "Bloody Comeback", blurb: "Win a bout while below 40% HP.", type: "lowhp", need: 0.4 },
+  ];
+
+  const MISSIONS = {
+    smith: {
+      id: "sons-steel",
+      title: "His Son's Steel",
+      character: "smith",
+      summary: "Recover 3 pieces of Kaeso's son's auctioned kit from rivals.",
+    },
+    healer: {
+      id: "keep-clinic",
+      title: "Keep the Clinic Open",
+      character: "healer",
+      summary: "Fund Livia's clinic and spare rivals for her to patch.",
+    },
+    yard: {
+      id: "coast-days",
+      title: "Two Days at the Coast",
+      character: "yard",
+      summary: "Help Bran fund leave for a family trip to the coast.",
+    },
+    market: {
+      id: "first-legend",
+      title: "The First Legend",
+      character: "market",
+      summary: "Hunt Legend relics with Nix across the arenas.",
+    },
+    tavern: {
+      id: "crooked-crown",
+      title: "The Crooked Crown Intel",
+      character: "tavern",
+      summary: "VIP bait + combat stunts to loosen Roman tongues.",
+    },
+    bookie: {
+      id: "growing-ledger",
+      title: "Growing the Ledger",
+      character: "bookie",
+      summary: "Fan Club climbs; Felix's wealth gets louder.",
+    },
+    leader: {
+      id: "high-box",
+      title: "The High Box",
+      character: "leader",
+      summary: "Silent acknowledgment. Sealed Gate Decree. Stakes rise.",
+    },
+  };
+
+  const FELIX_WEALTH = [
+    "Worn sandals. Chalk dust. Hustle only.",
+    "New boots that still squeak.",
+    "Gold rings and a silk coat. Hired slate-boy in tow.",
+    "Openly bragging about drinking with higher-ups.",
   ];
 
   window.GS_STORY_DATA = {
-    VERSION: 1,
+    VERSION: 2,
     ACT: "I",
     ACT_TITLE: "Disposable",
+    ACT2_TITLE: "Echoes",
     BOND: BOND,
     FAN: FAN,
     CHARACTERS: CHARACTERS,
     CLUES: CLUES,
     BEATS: BEATS,
+    MISSIONS: MISSIONS,
+    SMITH_PIECES: SMITH_PIECES,
+    LEGEND_RELICS: LEGEND_RELICS,
+    MARA_CONTRACTS: MARA_CONTRACTS,
+    FELIX_WEALTH: FELIX_WEALTH,
+    CLINIC_DONATE: 20,
+    YARD_LEAVE_COST: 25,
   };
 })();
