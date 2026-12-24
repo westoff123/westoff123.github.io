@@ -1731,6 +1731,1247 @@
         },
       ],
     },
+
+    /* ========== CONNECTED RUNS — Street Echoes (Run 2+ after a death) ========== */
+    {
+      id: "echo-smith-prev",
+      character: "smith",
+      priority: 88,
+      once: false,
+      when: { afterEcho: true, requireFallen: true, runMin: 2, cooldown: 1 },
+      lines: [
+        "Kaeso’s hammer slows. He doesn’t look at your face — at your hands.",
+        "“You hold the blade like {prevName}. Same ugly thumb on the wrap.”",
+        "“{prevName} went to {prevCause}. Don’t copy the ending.”",
+      ],
+      choices: [
+        {
+          text: "I’ll finish what they couldn’t.",
+          tone: "defiant",
+          reply: ["“Spite’s a tool. Don’t cut yourself with it.”"],
+          effects: { attitude: { spite: 1 }, reputation: { defiant: 1 }, bond: 1 },
+        },
+        {
+          text: "Different hands. Same scrap steel.",
+          tone: "pragmatic",
+          reply: ["He nods. “Then keep them attached.”"],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
+        },
+        {
+          text: "Did you like them?",
+          tone: "kind",
+          reply: ["A long pause. “I liked that they came back for sharpening. Once.”"],
+          effects: { attitude: { mercy: 1 }, reputation: { kind: 1 }, bond: 1, callback: "asked-kaeso-prev" },
+        },
+        {
+          text: "Their tab’s cleared. Mine’s open.",
+          tone: "greedy",
+          reply: ["“Denarii don’t patch a grip. Edge does.”"],
+          effects: { reputation: { greedy: 1 }, attitude: { humor: 1 } },
+        },
+      ],
+    },
+    {
+      id: "echo-healer-prev",
+      character: "healer",
+      priority: 88,
+      once: false,
+      when: { afterEcho: true, requireFallen: true, runMin: 2, cooldown: 1 },
+      lines: [
+        "Livia tilts your chin, then freezes.",
+        "“Same stubborn jaw as {prevName}. I closed that cut once. Then {prevCause} opened everything.”",
+        "“Sit. I’m not doing the paperwork twice in one week if I can help it.”",
+      ],
+      choices: [
+        {
+          text: "I’m not them.",
+          tone: "defiant",
+          reply: ["“Good. Prove it by bleeding less creatively.”"],
+          effects: { attitude: { spite: 1 }, reputation: { defiant: 1 } },
+        },
+        {
+          text: "Patch me. I’ll walk it off.",
+          tone: "pragmatic",
+          reply: ["“Walking’s the goal. Drama’s optional.”"],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "How bad was {prevName}’s last night?",
+          tone: "kind",
+          reply: ["She softens. “Bad enough. You don’t need the inventory.”"],
+          effects: { attitude: { mercy: 1 }, reputation: { kind: 1 }, bond: 1, callback: "asked-livia-prev" },
+        },
+        {
+          text: "Any discount for reincarnation?",
+          tone: "greedy",
+          reply: ["“Cute. Rome still taxes the thread.”"],
+          effects: { attitude: { humor: 1 }, reputation: { greedy: 1 } },
+        },
+      ],
+    },
+    {
+      id: "echo-yard-prev",
+      character: "yard",
+      priority: 88,
+      once: false,
+      when: { afterEcho: true, requireFallen: true, runMin: 2, cooldown: 1 },
+      lines: [
+        "Bran launches into the same bored speech — chin down, feet apart, don’t die cute.",
+        "Halfway through he stops. Squints.",
+        "“…Wait. {prevName} asked me that exact same thing. Right before {prevCause}.”",
+        "He sighs at the sundial. “If this is a bit, it’s overworked. Elbows in.”",
+      ],
+      choices: [
+        {
+          text: "I’ll break the loop for your shift.",
+          tone: "defiant",
+          reply: ["“Please. Overtime’s a war crime.”"],
+          effects: { attitude: { humor: 1 }, reputation: { defiant: 1 }, bond: 1 },
+        },
+        {
+          text: "Elbows in. Got it. Again.",
+          tone: "pragmatic",
+          reply: ["“Look at that. Institutional memory.”"],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
+        },
+        {
+          text: "How are the kids?",
+          tone: "kind",
+          reply: ["He blinks. “Loud. Expensive. Worth the sundial torture. Thanks for asking.”"],
+          effects: { attitude: { mercy: 1 }, reputation: { kind: 1 }, bond: 1, callback: "asked-bran-kids" },
+        },
+        {
+          text: "Bet you I last longer than {prevName}.",
+          tone: "greedy",
+          reply: ["“I don’t bet on meat. Felix does. I’m union-adjacent.”"],
+          effects: { attitude: { humor: 1 }, reputation: { greedy: 1 } },
+        },
+      ],
+    },
+    {
+      id: "echo-market-prev",
+      character: "market",
+      priority: 88,
+      once: false,
+      when: { afterEcho: true, requireFallen: true, runMin: 2, cooldown: 1 },
+      lines: [
+        "Nix’s grin flickers — fight-nerd grief, half a second.",
+        "“Crowd still tries to chant {prevName} sometimes. Rome hates unfinished choruses.”",
+        "“{prevCause} was a bad edit. You’re the remaster. Q when it counts.”",
+      ],
+      choices: [
+        {
+          text: "I’ll make them chant louder.",
+          tone: "defiant",
+          reply: ["“That’s the sequel energy. Don’t die in act one.”"],
+          effects: { attitude: { spite: 1 }, reputation: { defiant: 1 }, bond: 1 },
+        },
+        {
+          text: "Salute timing. Block flare. Same lessons.",
+          tone: "pragmatic",
+          reply: ["“Curriculum never changes. Students do.”"],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, flag: "nix-taught-salute" },
+        },
+        {
+          text: "Tell me their best move.",
+          tone: "kind",
+          reply: ["He lights up. “Feint low, cut high — messy, brave. I miss the footage.”"],
+          effects: { attitude: { mercy: 1 }, reputation: { kind: 1 }, bond: 1, callback: "nix-lore-prev" },
+        },
+        {
+          text: "Any {prevName} merch left?",
+          tone: "greedy",
+          reply: ["“Tasteful. I like you. Also: no. Rome scrubbed the stalls.”"],
+          effects: { attitude: { humor: 1 }, reputation: { greedy: 1 } },
+        },
+      ],
+    },
+    {
+      id: "echo-tavern-prev",
+      character: "tavern",
+      priority: 88,
+      once: false,
+      when: { afterEcho: true, requireFallen: true, runMin: 2, cooldown: 1 },
+      lines: [
+        "Mara polishes a cup that doesn’t need it.",
+        "“Street whispers say {prevName} went down to {prevCause}. Whispers are rarely kind. Sometimes accurate.”",
+        "“You’re wearing the same rumor. Pour’s the same price.”",
+      ],
+      choices: [
+        {
+          text: "I’ll give them a better rumor.",
+          tone: "defiant",
+          reply: ["“Make it loud. Drunk Romans tip better for drama.”"],
+          effects: { attitude: { spite: 1 }, reputation: { defiant: 1 }, bond: 1 },
+        },
+        {
+          text: "What are the elites saying?",
+          tone: "pragmatic",
+          reply: ["“That the pit’s recycling faces. I didn’t correct them.”"],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "traded-mara-rumor" },
+        },
+        {
+          text: "Raise one for {prevName}.",
+          tone: "kind",
+          reply: ["She pours two fingers. “On the house. Don’t make me do a third.”"],
+          effects: { attitude: { mercy: 1 }, reputation: { kind: 1 }, bond: 1 },
+        },
+        {
+          text: "Rumors move odds. What’s my line?",
+          tone: "greedy",
+          reply: ["“Ask Felix. I sell truth with a cork. He sells fiction with chalk.”"],
+          effects: { attitude: { humor: 1 }, reputation: { greedy: 1 } },
+        },
+      ],
+    },
+    {
+      id: "echo-bookie-prev",
+      character: "bookie",
+      priority: 88,
+      once: false,
+      when: { afterEcho: true, requireFallen: true, runMin: 2, cooldown: 1 },
+      lines: [
+        "Felix flourishes a slate like a welcome mat made of debt.",
+        "“{prevName} left a tab. Emotionally. Also slightly financially. {prevCause} is a terrible payment plan.”",
+        "“You’re the refinance. Smile for the Fan Club.”",
+      ],
+      choices: [
+        {
+          text: "I’m not settling their debts.",
+          tone: "defiant",
+          reply: ["“Nobody asked you to. I’m asking you to win prettier.”"],
+          effects: { attitude: { spite: 1 }, reputation: { defiant: 1 } },
+        },
+        {
+          text: "What’s the smart ticket tonight?",
+          tone: "pragmatic",
+          reply: ["“Back yourself when the card’s soft. Dive only when I say. I’m money-motivated, not suicidal.”"],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "Did the street miss them?",
+          tone: "kind",
+          reply: ["“Miss is expensive. Nostalgia’s free. I sell the first one.”"],
+          effects: { attitude: { humor: 1 }, reputation: { kind: 1 } },
+        },
+        {
+          text: "Wipe the tab. Open mine bigger.",
+          tone: "greedy",
+          reply: ["He laughs too loud. “That’s my kind of reincarnation.”"],
+          effects: { attitude: { humor: 1 }, reputation: { greedy: 1 }, bond: 1, callback: "teased-felix" },
+        },
+      ],
+    },
+
+    /* ========== REACTIVE TOWN — contextual barks ========== */
+    {
+      id: "react-felix-bet-win",
+      character: "bookie",
+      priority: 92,
+      once: false,
+      when: { lastBet: "won", runMin: 1 },
+      lines: [
+        "Felix counts with his fingers like it’s theater.",
+        "“You hit. I love when the product cooperates. Don’t get pious — get louder.”",
+      ],
+      choices: [
+        {
+          text: "Again. Same window.",
+          tone: "greedy",
+          reply: ["“That’s the spirit. House still has a max. I’m not funding your villa.”"],
+          effects: { reputation: { greedy: 1 }, attitude: { humor: 1 }, clearBet: true },
+        },
+        {
+          text: "Luck’s a tool. I’m the craftsman.",
+          tone: "defiant",
+          reply: ["“Write that on a banner. Fan Club eats slogans.”"],
+          effects: { reputation: { defiant: 1 }, fan: 0, clearBet: true },
+        },
+        {
+          text: "Keep the odds honest.",
+          tone: "pragmatic",
+          reply: ["“Honest is a brand. I sell adjacent.”"],
+          effects: { reputation: { pragmatic: 1 }, clearBet: true },
+        },
+      ],
+    },
+    {
+      id: "react-felix-underdog",
+      character: "bookie",
+      priority: 93,
+      once: false,
+      when: { lastBet: "won-underdog", runMin: 1 },
+      lines: [
+        "“Underdog cash-in.” Felix looks personally offended and delighted.",
+        "“The Pit Board felt that. So did my coat fund. Beautiful violence.”",
+      ],
+      choices: [
+        {
+          text: "Pay up and praise me.",
+          tone: "greedy",
+          reply: ["“Praise is free. Payout already moved. Don’t spend it on dignity.”"],
+          effects: { reputation: { greedy: 1 }, bond: 1, clearBet: true },
+        },
+        {
+          text: "I read the card better than you.",
+          tone: "defiant",
+          reply: ["“Dangerous sentence. Attractive sentence.”"],
+          effects: { reputation: { defiant: 1 }, clearBet: true },
+        },
+        {
+          text: "What’s the next soft line?",
+          tone: "pragmatic",
+          reply: ["He taps the slate. “Ask after you survive the next bell.”"],
+          effects: { reputation: { pragmatic: 1 }, clearBet: true },
+        },
+      ],
+    },
+    {
+      id: "react-felix-bust",
+      character: "bookie",
+      priority: 92,
+      once: false,
+      when: { lastBet: "busted", runMin: 1 },
+      lines: [
+        "Felix doesn’t hide the smile.",
+        "“Busted. Tragic. Educational. The house thanks you for your service.”",
+      ],
+      choices: [
+        {
+          text: "I’ll take it back next bout.",
+          tone: "defiant",
+          reply: ["“That’s what they all say. Some even do.”"],
+          effects: { reputation: { defiant: 1 }, clearBet: true },
+        },
+        {
+          text: "Smaller tickets. Smarter spots.",
+          tone: "pragmatic",
+          reply: ["“Growth. I hate growth. It’s bad for my jewelry.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1, clearBet: true },
+        },
+        {
+          text: "You enjoyed that.",
+          tone: "kind",
+          reply: ["“Professionally. Personally I’m weeping into silk.”"],
+          effects: { reputation: { kind: 1 }, attitude: { humor: 1 }, clearBet: true },
+        },
+      ],
+    },
+    {
+      id: "react-felix-dive",
+      character: "bookie",
+      priority: 94,
+      once: false,
+      when: { lastBet: "dive", runMin: 1 },
+      lines: [
+        "“Dive paid.” Felix straightens a ring that didn’t need straightening.",
+        "“Fall pretty, cash ugly. Act IV will want a bigger lie — this was practice.”",
+      ],
+      choices: [
+        {
+          text: "Don’t get used to my knees.",
+          tone: "defiant",
+          reply: ["“Knees are inventory. I’ll rent them again when the purse is rude.”"],
+          effects: { reputation: { defiant: 1 }, clearBet: true },
+        },
+        {
+          text: "Cooldown noted. Show me the books.",
+          tone: "pragmatic",
+          reply: ["“Cooldown’s sacred. Books are prettier.”"],
+          effects: { reputation: { pragmatic: 1 }, clearBet: true },
+        },
+        {
+          text: "Split the guilt with wine.",
+          tone: "greedy",
+          reply: ["“Guilt’s on you. Wine’s on Mara. I’m liquid either way.”"],
+          effects: { reputation: { greedy: 1 }, clearBet: true },
+        },
+      ],
+    },
+    {
+      id: "react-livia-narrow",
+      character: "healer",
+      priority: 91,
+      once: false,
+      when: { lastBout: "narrow", runMin: 1 },
+      lines: [
+        "Livia sees the limp before you speak.",
+        "“Under thirty percent and still swaggering. Sit. Roman debt can wait; your ribs can’t.”",
+      ],
+      choices: [
+        {
+          text: "It looked worse from the sand.",
+          tone: "defiant",
+          reply: ["“It was worse. I have the stain.”"],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+        {
+          text: "Patch the loud parts. I’ll rest the rest.",
+          tone: "pragmatic",
+          reply: ["“That’s almost adult of you.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1, clearBout: true },
+        },
+        {
+          text: "Clinic still drowning in interest?",
+          tone: "kind",
+          reply: ["“Always. Thanks for asking. Now breathe.”"],
+          effects: { reputation: { kind: 1 }, bond: 1, callback: "checked-livia-debt", clearBout: true },
+        },
+        {
+          text: "Do survivors get a loyalty punch card?",
+          tone: "greedy",
+          reply: ["“You’re the punchline. Hold still.”"],
+          effects: { reputation: { greedy: 1 }, attitude: { humor: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-livia-spared",
+      character: "healer",
+      priority: 91,
+      once: false,
+      when: { lastBout: "spared", runMin: 1 },
+      lines: [
+        "“You spared them.” Livia’s voice loses a layer of tired.",
+        "“I’ll patch the rival on your tab. Could be doing worse — both of you.”",
+      ],
+      choices: [
+        {
+          text: "Mercy’s a strategy.",
+          tone: "pragmatic",
+          reply: ["“I’ll take strategy if it keeps my floor cleaner.”"],
+          effects: { reputation: { pragmatic: 1 }, attitude: { mercy: 1 }, clearBout: true },
+        },
+        {
+          text: "They’ll remember.",
+          tone: "kind",
+          reply: ["“So will I.”"],
+          effects: { reputation: { kind: 1 }, bond: 1, clearBout: true },
+        },
+        {
+          text: "Don’t make it soft. I can still finish a job.",
+          tone: "defiant",
+          reply: ["“Noted. Soft isn’t the same as stupid.”"],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-kaeso-gear",
+      character: "smith",
+      priority: 91,
+      once: false,
+      when: { gearUpgraded: true, runMin: 1 },
+      lines: [
+        "Kaeso eyes the new kit like it insulted his anvil.",
+        "“Fresh iron. Don’t baptize it in stupid. My son’s steel taught me what stupid costs.”",
+      ],
+      choices: [
+        {
+          text: "I’ll bring it back sharper.",
+          tone: "defiant",
+          reply: ["“Bring it back attached to you.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1, clearGear: true },
+        },
+        {
+          text: "Balance feels right. Any tweak?",
+          tone: "pragmatic",
+          reply: ["He adjusts a rivet a hair. “There. Don’t thank me.”"],
+          effects: { reputation: { pragmatic: 1 }, clearGear: true },
+        },
+        {
+          text: "I’ll treat it like it mattered to someone.",
+          tone: "kind",
+          reply: ["A nod. Almost soft. “It did.”"],
+          effects: { reputation: { kind: 1 }, bond: 1, callback: "kaeso-gear-promise", clearGear: true },
+        },
+      ],
+    },
+    {
+      id: "react-kaeso-flawless",
+      character: "smith",
+      priority: 90,
+      once: false,
+      when: { lastBout: "flawless", runMin: 1 },
+      lines: [
+        "“Low damage. Clean lines.” Kaeso almost smiles.",
+        "“That’s how you keep steel — and smiths — less bitter.”",
+      ],
+      choices: [
+        {
+          text: "Teach me meaner edges.",
+          tone: "defiant",
+          reply: ["“Survive first. Mean comes free.”"],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+        {
+          text: "I’ll keep the blood off your floor.",
+          tone: "pragmatic",
+          reply: ["“Hnh. Deal.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1, clearBout: true },
+        },
+        {
+          text: "Credit the forge.",
+          tone: "kind",
+          reply: ["“Credit the living. Forge just enables.”"],
+          effects: { reputation: { kind: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-mara-stunt",
+      character: "tavern",
+      priority: 91,
+      once: false,
+      when: { lastBout: "stunt", runMin: 1 },
+      lines: [
+        "Mara’s already heard. Cups are still vibrating.",
+        "“Q salutes, fast noise, elites leaning in. You’re baiting my bar whether you meant to or not.”",
+      ],
+      choices: [
+        {
+          text: "Send the drunk Romans my regards.",
+          tone: "defiant",
+          reply: ["“I’ll send their secrets. Regards are free.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1, clearBout: true },
+        },
+        {
+          text: "What did they spill?",
+          tone: "pragmatic",
+          reply: ["“Enough to keep Felix nervous. Drink first.”"],
+          effects: { reputation: { pragmatic: 1 }, callback: "traded-mara-rumor", clearBout: true },
+        },
+        {
+          text: "Keep a stool warm for me.",
+          tone: "kind",
+          reply: ["“It’s warm. You’re late.”"],
+          effects: { reputation: { kind: 1 }, clearBout: true },
+        },
+        {
+          text: "Stunts should pay double.",
+          tone: "greedy",
+          reply: ["“Tips scale with drama. You’re climbing.”"],
+          effects: { reputation: { greedy: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-mara-fame",
+      character: "tavern",
+      priority: 85,
+      once: false,
+      when: { fanMin: 2, runMin: 2, cooldown: 2 },
+      lines: [
+        "“Fame tier’s climbing. {fame}. Street’s louder; so are the liars.”",
+        "Mara leans in. “I hear everything. Use me before Rome does.”",
+      ],
+      choices: [
+        {
+          text: "Trade me something sharp.",
+          tone: "pragmatic",
+          reply: ["“Felix is buying friends above his station. Sharp enough?”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "bookie-suspect", bond: 1 },
+        },
+        {
+          text: "I’m not Rome’s mascot.",
+          tone: "defiant",
+          reply: ["“Then don’t smile for free.”"],
+          effects: { reputation: { defiant: 1 } },
+        },
+        {
+          text: "Thanks for watching my back.",
+          tone: "kind",
+          reply: ["“I watch the district. You’re part of the furniture now.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+        },
+      ],
+    },
+    {
+      id: "react-bran-streak",
+      character: "yard",
+      priority: 90,
+      once: false,
+      when: { lastBout: "win", runMin: 1 },
+      lines: [
+        "Bran checks the sundial like it owes him money.",
+        "“Win streak. Great. My shift got interesting. I hate interesting. Keep your elbows in anyway.”",
+      ],
+      choices: [
+        {
+          text: "I’ll bore you with competence.",
+          tone: "pragmatic",
+          reply: ["“That’s the dream. Competence and clock-out.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1, clearBout: true },
+        },
+        {
+          text: "Interesting pays better than mopping.",
+          tone: "greedy",
+          reply: ["“Tell my wife. She budgets in vegetables.”"],
+          effects: { reputation: { greedy: 1 }, callback: "asked-bran-kids", clearBout: true },
+        },
+        {
+          text: "Coast fund still on?",
+          tone: "kind",
+          reply: ["“Always. Kids don’t vacation on vibes.”"],
+          effects: { reputation: { kind: 1 }, bond: 1, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-bran-returned",
+      character: "yard",
+      priority: 95,
+      once: true,
+      when: { requireFlag: "bran-returned", runMin: 3 },
+      lines: [
+        "Bran’s sunburned. Smiling. Holding a seashell like contraband.",
+        "“Coast was loud. Kids were louder. I’m back. Gaius left the spear rack organized wrong on purpose.”",
+        "“Don’t die now. I just used my vacation days.”",
+      ],
+      choices: [
+        {
+          text: "Welcome back, sundial martyr.",
+          tone: "kind",
+          reply: ["“Martyr’s strong. I’m hourly.”"],
+          effects: { reputation: { kind: 1 }, bond: 1, flag: "bran-keepsake" },
+        },
+        {
+          text: "Temp was useless. Missed your boredom.",
+          tone: "pragmatic",
+          reply: ["“Correct. Gaius said ‘elbows’ six times and napped.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "Souvenir fight tips?",
+          tone: "defiant",
+          reply: ["“Swim against the tide. Same as the pit. That’s free.”"],
+          effects: { reputation: { defiant: 1 } },
+        },
+      ],
+    },
+    {
+      id: "react-nix-hype",
+      character: "market",
+      priority: 90,
+      once: false,
+      when: { lastBout: "stunt", runMin: 1 },
+      lines: [
+        "Nix is vibrating. “Hype peak. Salute landed. That’s Legend-adjacent physics.”",
+        "“If {prevName} taught the cheap seats anything, it’s that choruses hate silence.”",
+      ],
+      choices: [
+        {
+          text: "Frame-by-frame. Let’s geek.",
+          tone: "kind",
+          reply: ["He claps. “I knew you were one of us.”"],
+          effects: { reputation: { kind: 1 }, bond: 1, callback: "geeked-with-nix", clearBout: true },
+        },
+        {
+          text: "Hype’s a weapon. Reload me.",
+          tone: "defiant",
+          reply: ["“Q on the white flare after. Stack the roar.”"],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+        {
+          text: "Any relic theories this week?",
+          tone: "pragmatic",
+          reply: ["“Broken cuffs. Scrubbed bills. Same ghost. You’re mid-chapter.”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "legend-seed", clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-nix-fallen-theory",
+      character: "market",
+      priority: 86,
+      once: false,
+      when: { afterEcho: true, requireFallen: true, runMin: 3, cooldown: 2 },
+      lines: [
+        "Nix lowers his voice, then ruins secrecy with enthusiasm.",
+        "“Cross-run deaths. {prevName} to {prevCause}. The district’s writing a serial whether Rome likes it or not.”",
+        "“I’m collecting chapters. You’re living them.”",
+      ],
+      choices: [
+        {
+          text: "Then archive me carefully.",
+          tone: "pragmatic",
+          reply: ["“Already am. Charm’s optional. Story isn’t.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "I’ll make the next chapter louder.",
+          tone: "defiant",
+          reply: ["“Please. Front row’s getting soft.”"],
+          effects: { reputation: { defiant: 1 } },
+        },
+        {
+          text: "Does the crowd ever mourn?",
+          tone: "kind",
+          reply: ["“For a verse. Then they want a chorus. That’s the game. I love the game.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+        },
+      ],
+    },
+
+    /* ========== DEEPER BRANCHING — multi-turn voice + callbacks ========== */
+    {
+      id: "smith-voice-fork",
+      character: "smith",
+      priority: 48,
+      once: true,
+      when: { runMin: 1, runMax: 3, requireSeen: ["smith-r1-waste"] },
+      lines: [
+        "Kaeso finally looks up. Sparks light the grief he won’t name.",
+        "“Say something that isn’t prisoner noise. I’ve heard every flavor.”",
+      ],
+      choices: [
+        {
+          text: "Rome took enough sons. I’m not theirs.",
+          tone: "defiant",
+          effects: { reputation: { defiant: 1 }, attitude: { spite: 1 } },
+          followUp: {
+            lines: [
+              "His jaw locks. Softens. Locks again.",
+              "“Careful. Hope’s a blade with no handle.”",
+            ],
+            choices: [
+              {
+                text: "Then put a handle on it for me.",
+                reply: ["“…Come back alive. We’ll talk handles.”"],
+                effects: { bond: 1, callback: "kaeso-hope-promise" },
+              },
+              {
+                text: "I’ll earn the steel first.",
+                reply: ["“That’s the only currency I take.”"],
+                effects: { attitude: { grit: 1 }, bond: 1 },
+              },
+            ],
+          },
+        },
+        {
+          text: "Sharpen me. Skip the sermon.",
+          tone: "pragmatic",
+          reply: ["He takes the blade. “Finally.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "What was your son’s favorite edge?",
+          tone: "kind",
+          effects: { reputation: { kind: 1 }, callback: "asked-kaeso-son" },
+          followUp: {
+            lines: [
+              "Silence long enough to hear the quench hiss.",
+              "“Balanced. Not showy. He hated showy.”",
+            ],
+            choices: [
+              {
+                text: "I’ll carry that without the show.",
+                reply: ["A nod. Almost thanks."],
+                effects: { bond: 1, attitude: { mercy: 1 } },
+              },
+              {
+                text: "Showy’s how the stands tip.",
+                reply: ["“Stands didn’t bury him. I did.”"],
+                effects: { attitude: { grit: 1 } },
+              },
+            ],
+          },
+        },
+        {
+          text: "What’s the upgrade cost for not dying?",
+          tone: "greedy",
+          reply: ["“Denarii and discipline. You’re short on both.”"],
+          effects: { reputation: { greedy: 1 }, attitude: { humor: 1 } },
+        },
+      ],
+    },
+    {
+      id: "smith-callback-promise",
+      character: "smith",
+      priority: 70,
+      once: true,
+      when: { runMin: 2, requireCallback: "kaeso-hope-promise" },
+      lines: [
+        "“You promised you’d come back for handles.” Kaeso doesn’t smile.",
+        "“Déjà vu’s a curse. Keep the promise anyway.”",
+      ],
+      choices: [
+        {
+          text: "I’m here. Forge the handle.",
+          tone: "defiant",
+          reply: ["He sets a wrapped grip on the bench. “Temporary. Like hope.”"],
+          effects: { bond: 1, reputation: { defiant: 1 } },
+        },
+        {
+          text: "I remember. Across worse nights.",
+          tone: "kind",
+          reply: ["“…Don’t make me like you.”"],
+          effects: { bond: 1, reputation: { kind: 1 } },
+        },
+        {
+          text: "Practical first. Emotion later.",
+          tone: "pragmatic",
+          reply: ["“Emotion’s already here. Hide it under oil.”"],
+          effects: { reputation: { pragmatic: 1 } },
+        },
+      ],
+    },
+    {
+      id: "healer-voice-fork",
+      character: "healer",
+      priority: 48,
+      once: true,
+      when: { runMin: 1, runMax: 3, requireSeen: ["heal-r1-annoyed"] },
+      lines: [
+        "Livia ties off a bandage, then waits — actually waits — for your answer.",
+        "“People talk while I work. Helps me ignore Rome’s interest rates. Your turn.”",
+      ],
+      choices: [
+        {
+          text: "I’m going to outlive their ledger.",
+          tone: "defiant",
+          reply: ["“Ambitious. I respect ambitious patients.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1, callback: "checked-livia-debt" },
+        },
+        {
+          text: "Needle, wine, stubbornness. Same as you.",
+          tone: "pragmatic",
+          reply: ["“Flattery via tools. Acceptable.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "You okay? Debt jokes only cover so much.",
+          tone: "kind",
+          effects: { reputation: { kind: 1 }, callback: "checked-livia-debt" },
+          followUp: {
+            lines: [
+              "She pauses. Real pause.",
+              "“I’m okay enough. Could be doing worse. Thanks for asking like a person.”",
+            ],
+            choices: [
+              {
+                text: "I’ll keep asking.",
+                reply: ["“Dangerous habit. Keep it.”"],
+                effects: { bond: 1 },
+              },
+              {
+                text: "Then I’ll keep walking in.",
+                reply: ["“Best outcome on the chart.”"],
+                effects: { bond: 1, attitude: { grit: 1 } },
+              },
+            ],
+          },
+        },
+        {
+          text: "Any paid upgrades to the stitch job?",
+          tone: "greedy",
+          reply: ["“Thread’s thread. Your gold’s better as clinic oxygen.”"],
+          effects: { reputation: { greedy: 1 } },
+        },
+      ],
+    },
+    {
+      id: "healer-callback-debt",
+      character: "healer",
+      priority: 68,
+      once: true,
+      when: { runMin: 2, requireCallback: "checked-livia-debt" },
+      lines: [
+        "“You asked about the debt again.” Livia almost smiles.",
+        "“Across faces. Across runs. Either you’re kind or the pit’s haunted. Both, maybe.”",
+      ],
+      choices: [
+        {
+          text: "Haunted and stubborn.",
+          tone: "defiant",
+          reply: ["“My favorite diagnosis.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1 },
+        },
+        {
+          text: "Kind’s cheaper than funerals.",
+          tone: "pragmatic",
+          reply: ["“True. Stay cheap.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "I meant it both times.",
+          tone: "kind",
+          reply: ["“I know. That’s why the stool’s always yours.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+        },
+      ],
+    },
+    {
+      id: "yard-voice-fork",
+      character: "yard",
+      priority: 48,
+      once: true,
+      when: { runMin: 1, runMax: 3, requireSeen: ["yard-r1-meat"] },
+      lines: [
+        "Bran leans harder on the spear. Professional boredom.",
+        "“You’ve got the look of someone about to ask a question that extends my shift.”",
+      ],
+      choices: [
+        {
+          text: "Give me one tip that shortens mopping.",
+          tone: "pragmatic",
+          reply: ["“Shield a hair higher. There. Shift saved. Don’t hug me.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "How old are the kids now?",
+          tone: "kind",
+          effects: { reputation: { kind: 1 }, callback: "asked-bran-kids" },
+          followUp: {
+            lines: [
+              "He softens despite himself.",
+              "“Young enough to think spears are cool. Old enough to ask when Dad’s home.”",
+            ],
+            choices: [
+              {
+                text: "Coast trip would help.",
+                reply: ["“You’re speaking my budget’s language.”"],
+                effects: { bond: 1, flag: "mission-yard" },
+              },
+              {
+                text: "I’ll try not to make overtime.",
+                reply: ["“Blessed be the sundial.”"],
+                effects: { bond: 1 },
+              },
+            ],
+          },
+        },
+        {
+          text: "I’m here to make the stands scream.",
+          tone: "defiant",
+          reply: ["“Do it after lunch. Earplugs are personal equipment.”"],
+          effects: { reputation: { defiant: 1 } },
+        },
+        {
+          text: "What’s a guard’s side hustle pay?",
+          tone: "greedy",
+          reply: ["“Tips if the show’s good. I’m not Felix. Thankfully.”"],
+          effects: { reputation: { greedy: 1 }, attitude: { humor: 1 } },
+        },
+      ],
+    },
+    {
+      id: "yard-callback-kids",
+      character: "yard",
+      priority: 68,
+      once: true,
+      when: { runMin: 2, requireCallback: "asked-bran-kids" },
+      lines: [
+        "“You asked about the kids last time too.” Bran squints.",
+        "“Different face. Same question. Either you’re decent or the district’s stuck on repeat.”",
+      ],
+      choices: [
+        {
+          text: "Decent. Stuck. Both.",
+          tone: "kind",
+          reply: ["“Weirdly comforting. Elbows in.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+        },
+        {
+          text: "I’m collecting ordinary stakes.",
+          tone: "pragmatic",
+          reply: ["“Ordinary’s underrated. Ask my vacation days.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "Don’t read into it. Habit.",
+          tone: "defiant",
+          reply: ["“Habit’s how I survived glory. Fair.”"],
+          effects: { reputation: { defiant: 1 } },
+        },
+      ],
+    },
+    {
+      id: "market-voice-fork",
+      character: "market",
+      priority: 48,
+      once: true,
+      when: { runMin: 1, runMax: 3, requireSeen: ["market-r1-scavenge"] },
+      lines: [
+        "Nix steeples his fingers like a coach who sells charms.",
+        "“Okay — advanced seminar. What do you actually want from the game?”",
+      ],
+      choices: [
+        {
+          text: "To make the stands choose me over Rome.",
+          tone: "defiant",
+          reply: ["“Correct answer. Q timing. Perfect blocks. Mythology homework.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1, flag: "nix-taught-salute" },
+        },
+        {
+          text: "Useful edges. Clear tips. No mystique tax.",
+          tone: "pragmatic",
+          reply: ["“White flare = perfect block. Salute on the rise. Done.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1, flag: "nix-taught-block" },
+        },
+        {
+          text: "To geek out with someone who loves this.",
+          tone: "kind",
+          effects: { reputation: { kind: 1 }, callback: "geeked-with-nix" },
+          followUp: {
+            lines: [
+              "He nearly drops a charm from joy.",
+              "“Finally. Sit. I’ll talk footwork until the sundial sues me.”",
+            ],
+            choices: [
+              {
+                text: "Start with the Legend crumbs.",
+                reply: ["“Run 3+ unlocks the deep cuts. You’re warming up right.”"],
+                effects: { bond: 1, flag: "ask-nix-legend" },
+              },
+              {
+                text: "Start with surviving Tuesday.",
+                reply: ["“Practical geek. My favorite subtype.”"],
+                effects: { bond: 1 },
+              },
+            ],
+          },
+        },
+        {
+          text: "Profit. Glory. Merch if available.",
+          tone: "greedy",
+          reply: ["“Honest. Felix would marry you. I’m in it for the love — and tips.”"],
+          effects: { reputation: { greedy: 1 }, attitude: { humor: 1 } },
+        },
+      ],
+    },
+    {
+      id: "market-callback-geek",
+      character: "market",
+      priority: 68,
+      once: true,
+      when: { runMin: 2, requireCallback: "geeked-with-nix" },
+      lines: [
+        "“You geeked out with me before.” Nix points at your stance like evidence.",
+        "“Same questions. Same hunger. Either you’re a returning customer or the Legend’s echo is getting rude.”",
+      ],
+      choices: [
+        {
+          text: "Call it echo. I’ll wear it.",
+          tone: "defiant",
+          reply: ["“Chapter title secured.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1, flag: "legend-seed" },
+        },
+        {
+          text: "Call it friendship. Sell me a charm.",
+          tone: "greedy",
+          reply: ["“Friendship discount. Don’t tell Felix.”"],
+          effects: { reputation: { greedy: 1 }, bond: 1 },
+        },
+        {
+          text: "Same hunger. Better footwork this time.",
+          tone: "pragmatic",
+          reply: ["“That’s my fighter. Metaphorically. Please live.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+      ],
+    },
+    {
+      id: "tavern-voice-fork",
+      character: "tavern",
+      priority: 48,
+      once: true,
+      when: { runMin: 1, runMax: 3, requireSeen: ["tavern-r1-cheap"] },
+      lines: [
+        "Mara slides a cup. Eyes sharp. Soft district heart underneath.",
+        "“You can drink quiet, or you can trade. I prefer trade.”",
+      ],
+      choices: [
+        {
+          text: "I’ll pull stunts that lure elites.",
+          tone: "defiant",
+          reply: ["“Good. Drunk Romans are my favorite library.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1, flag: "mission-tavern" },
+        },
+        {
+          text: "What’s the street actually saying?",
+          tone: "pragmatic",
+          effects: { reputation: { pragmatic: 1 }, callback: "traded-mara-rumor" },
+          followUp: {
+            lines: [
+              "“They’re saying faces repeat. They’re saying Felix laughs too loud upstairs.”",
+              "“They’re saying you’re either meat or a problem. Be the problem.”",
+            ],
+            choices: [
+              {
+                text: "Problem it is.",
+                reply: ["“Pour’s on me.”"],
+                effects: { bond: 1 },
+              },
+              {
+                text: "Keep Felix in the gossip.",
+                reply: ["“Already glued there.”"],
+                effects: { flag: "bookie-suspect", bond: 1 },
+              },
+            ],
+          },
+        },
+        {
+          text: "Just a quiet cup. Long day.",
+          tone: "kind",
+          reply: ["She softens. “Quiet’s allowed. Rare, but allowed.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+        },
+        {
+          text: "Rumors that move odds only.",
+          tone: "greedy",
+          reply: ["“Then talk to Felix. I sell truth; he sells chalk.”"],
+          effects: { reputation: { greedy: 1 } },
+        },
+      ],
+    },
+    {
+      id: "tavern-callback-rumor",
+      character: "tavern",
+      priority: 68,
+      once: true,
+      when: { runMin: 2, requireCallback: "traded-mara-rumor" },
+      lines: [
+        "“You traded rumors with me before.” Mara doesn’t look surprised.",
+        "“Same appetite for the district’s soft intel. Déjà vu pours easy here.”",
+      ],
+      choices: [
+        {
+          text: "Then keep the pipeline open.",
+          tone: "pragmatic",
+          reply: ["“Bring bottles. Bring stunts. Pipeline stays wet.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "I’m collecting leverage, not gossip.",
+          tone: "defiant",
+          reply: ["“Same shelf. Different label.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1 },
+        },
+        {
+          text: "I trust your bar more than Rome.",
+          tone: "kind",
+          reply: ["“Smart. Dangerous. Drink.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+        },
+      ],
+    },
+    {
+      id: "bookie-voice-fork",
+      character: "bookie",
+      priority: 48,
+      once: true,
+      when: { runMin: 1, runMax: 3 },
+      lines: [
+        "Felix opens his arms like a invoice with charisma.",
+        "“Product! Let’s establish the relationship. Money first. Myth later.”",
+      ],
+      choices: [
+        {
+          text: "I’m not your product.",
+          tone: "defiant",
+          effects: { reputation: { defiant: 1 }, callback: "teased-felix" },
+          followUp: {
+            lines: [
+              "“Everyone’s product. Some just negotiate better.”",
+              "He grins wider. “I like the ones who argue. Odds love drama.”",
+            ],
+            choices: [
+              {
+                text: "Then cut me in cleaner.",
+                reply: ["“Fan Club’s the cut. Grow it.”"],
+                effects: { bond: 1, flag: "fanclub-born", fan: 1 },
+              },
+              {
+                text: "Drama’s free. Payout isn’t.",
+                reply: ["“Now you’re speaking Felix.”"],
+                effects: { bond: 1, reputation: { greedy: 1 } },
+              },
+            ],
+          },
+        },
+        {
+          text: "Show me the Pit Board rules.",
+          tone: "pragmatic",
+          reply: ["“Caps, tickets, dives, edges. I’ll paint it pretty.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "Don’t get me killed for a coat.",
+          tone: "kind",
+          reply: ["“Coats are collateral. You’re the engine. Engines get oil.”"],
+          effects: { reputation: { kind: 1 } },
+        },
+        {
+          text: "How fast can we both get rich?",
+          tone: "greedy",
+          reply: ["“Underdogs, dives, Fan Club juice. Welcome to the church.”"],
+          effects: { reputation: { greedy: 1 }, bond: 1, callback: "teased-felix" },
+        },
+      ],
+    },
+    {
+      id: "bookie-callback-tease",
+      character: "bookie",
+      priority: 68,
+      once: true,
+      when: { runMin: 2, requireCallback: "teased-felix" },
+      lines: [
+        "“You teased me about the tab last life.” Felix touches a new ring.",
+        "“I remember mouths that mock me. I remember payouts better. Let’s make new ones.”",
+      ],
+      choices: [
+        {
+          text: "New face. Same mockery.",
+          tone: "defiant",
+          reply: ["“Consistency. Brandable.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1 },
+        },
+        {
+          text: "New face. Smarter tickets.",
+          tone: "pragmatic",
+          reply: ["“Growth mindset. Disgusting. Profitable.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "Flashy looks good. Don’t sell me upstairs.",
+          tone: "kind",
+          reply: ["“Wouldn’t dream — unless the dream pays.”"],
+          effects: { reputation: { kind: 1 }, flag: "bookie-suspect" },
+        },
+      ],
+    },
+    {
+      id: "cross-run-memory-mara-nix",
+      character: "tavern",
+      priority: 72,
+      once: true,
+      when: { runMin: 3, requireCallback: "geeked-with-nix", requireFlag: "legend-seed" },
+      lines: [
+        "Mara nods toward the market. “Nix won’t shut up about your ‘shared curriculum.’”",
+        "“Across deaths. Across names. The street’s starting to treat you like a serial.”",
+      ],
+      choices: [
+        {
+          text: "Serials need endings. I’ll write one.",
+          tone: "defiant",
+          reply: ["“Make it loud enough for the High Box.”"],
+          effects: { reputation: { defiant: 1 }, bond: 1, clue: "high-box" },
+        },
+        {
+          text: "Keep feeding me intel while I draft.",
+          tone: "pragmatic",
+          reply: ["“Bottles and stunts. You know the rent.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "Tell Nix I said thanks.",
+          tone: "kind",
+          reply: ["“He’ll cry into a relic. Cute.”"],
+          effects: { reputation: { kind: 1 }, bond: 1 },
+        },
+      ],
+    },
   ];
 
   const SMITH_PIECES = [
@@ -1805,8 +3046,102 @@
     "Openly bragging about drinking with higher-ups.",
   ];
 
+  const EPITAPHS = {
+    "spared rivals": [
+      "{prevName} left rivals breathing. The street still argues if that was mercy or mistake.",
+      "They say {prevName} paid Livia’s tab in living bodies — then {prevCause} closed the books.",
+    ],
+    gambler: [
+      "{prevName} played Felix’s board like a hymn. {prevCause} collected the last marker.",
+      "Chalk still ghosts {prevName}’s underdog tickets. The house remembers the bust.",
+    ],
+    "crowd darling": [
+      "Cheap seats still try to chant {prevName}. Rome hates unfinished choruses.",
+      "{prevName} made the stands loud — then {prevCause} taught them silence again.",
+    ],
+    "dive-taker": [
+      "{prevName} fell pretty for a purse. The street still debates which bruise was acting.",
+      "Dive money spends. {prevName} didn’t. {prevCause} kept the receipt.",
+    ],
+    "pit meat": [
+      "{prevName} · {prevWins} wins · gone to {prevCause}. Another name the sand filed under maybe.",
+      "The district shrugs: {prevName} fought, fell, and left an echo anyway.",
+    ],
+    default: [
+      "{prevName} · {prevWins} wins · {prevCause}. The street keeps the one-line version.",
+    ],
+  };
+
+  const OVERHEARD = {
+    idle: [
+      "Two porters argue whether the next prisoner will last a lunch.",
+      "Someone laughs too loud near Mara’s door — elite accent, cheap wine.",
+    ],
+    heckled: [
+      "A kid throws a pebble at the gate. “Meat!” The sundial doesn’t care.",
+      "Heckles bounce off the Yard wall. Bran doesn’t even look up.",
+    ],
+    whispered: [
+      "Alley whispers: a freedman who salutes like they’ve done this before.",
+      "Half a rumor about repeating faces. Nix is already taking notes.",
+    ],
+    cheered: [
+      "Tavern backroom toast: “To the one who makes cups shake.”",
+      "A chant starts, dies, restarts — practice for a bigger night.",
+    ],
+    idol: [
+      "District cult ink on a shutter: a salute scrawled in charcoal.",
+      "Someone swears the High Box leaned forward. Nobody agrees on the glove.",
+    ],
+    win: [
+      "Street vendors raise prices “for the winner’s crowd.” Opportunists.",
+      "“Did you see the finish?” “I heard the roar. Same thing.”",
+    ],
+    streak: [
+      "Win streak gossip moves faster than Felix’s chalk.",
+      "Porters bet lunch on whether the streak dies before sundown.",
+    ],
+    flawless: [
+      "“Barely a scratch,” someone says, annoyed they lost a side bet.",
+      "Kaeso’s hammer hits cleaner when the steel comes back unruined.",
+    ],
+    narrow: [
+      "Clinic door bangs. “Under thirty and swaggering,” Livia’s voice carries.",
+      "A neighbor mutters: “That one crawled home. Still crawling counts.”",
+    ],
+    spared: [
+      "“Spared a rival. Soft or smart?” The argument buys Mara another round.",
+      "Someone saw Livia take a living body on a fighter’s tab. Soft scandal.",
+    ],
+    stunt: [
+      "Q-salute chatter: elites pretending they weren’t entertained.",
+      "Mara’s bar gets louder after stunts. She pretends it’s a coincidence.",
+    ],
+    "bet-win": [
+      "Felix’s laugh carries. Someone else’s denarii just changed coats.",
+      "Pit Board chalk squeaks a smug little victory hymn.",
+    ],
+    underdog: [
+      "Underdog cash-in. The alley howls like it invented math.",
+      "“Long odds landed.” Felix sounds wounded. Felix sounds rich.",
+    ],
+    bust: [
+      "A busted ticket floats in a gutter. Felix walks past whistling.",
+      "“House always eats,” a porter says, chewing someone else’s lunch.",
+    ],
+    dive: [
+      "Whispers about a pretty fall. Refs suddenly afford better sandals.",
+      "“Dive money,” someone spit-whispers. “Act IV’s going to be worse.”",
+    ],
+    fallen: [
+      "They still say {prevName}’s name wrong — but they say it.",
+      "{prevName} went to {prevCause}. The street files it under echo.",
+      "A kid asks if {prevName} is coming back. Nobody answers clean.",
+    ],
+  };
+
   window.GS_STORY_DATA = {
-    VERSION: 2,
+    VERSION: 3,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
@@ -1820,6 +3155,8 @@
     LEGEND_RELICS: LEGEND_RELICS,
     MARA_CONTRACTS: MARA_CONTRACTS,
     FELIX_WEALTH: FELIX_WEALTH,
+    EPITAPHS: EPITAPHS,
+    OVERHEARD: OVERHEARD,
     CLINIC_DONATE: 20,
     YARD_LEAVE_COST: 25,
   };

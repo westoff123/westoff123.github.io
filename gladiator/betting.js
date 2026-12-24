@@ -457,12 +457,16 @@
       ledger.netProfit += payout - wager;
       writeLedger(ledger);
       if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+      if (window.GS_STORY && window.GS_STORY.noteBet) {
+        window.GS_STORY.noteBet(odds >= 2.2 ? "won-underdog" : "won");
+      }
       return { ok: true, payout: payout, profit: payout - wager, msg: "Back-yourself hits. +" + payout + "d." };
     }
     ledger.betsLost += 1;
     ledger.netProfit -= wager;
     writeLedger(ledger);
     if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    if (window.GS_STORY && window.GS_STORY.noteBet) window.GS_STORY.noteBet("busted");
     return { ok: true, payout: 0, profit: -wager, msg: "You ate sand. Felix keeps the " + wager + "d." };
   }
 
@@ -480,6 +484,7 @@
     ledger.netProfit += purse;
     writeLedger(ledger);
     if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    if (window.GS_STORY && window.GS_STORY.noteBet) window.GS_STORY.noteBet("dive");
     return {
       ok: true,
       purse: purse,
@@ -524,12 +529,17 @@
     return null;
   }
 
-  function recordPitResult(won, profit) {
+  function recordPitResult(won, profit, meta) {
     const ledger = readLedger();
     if (won) ledger.betsWon += 1;
     else ledger.betsLost += 1;
     ledger.netProfit += profit | 0;
     writeLedger(ledger);
+    if (window.GS_STORY && window.GS_STORY.noteBet) {
+      if (!won) window.GS_STORY.noteBet("busted");
+      else if (meta && meta.underdog) window.GS_STORY.noteBet("won-underdog");
+      else window.GS_STORY.noteBet("won");
+    }
     return ledger;
   }
 
