@@ -1,0 +1,312 @@
+# Rome Wants Blood — Story Bible
+
+Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
+**Status:** Act I dialogue exists in code; Acts II–V and finale systems are planned.  
+**Rule:** Do not treat future-build notes as implemented features.
+
+---
+
+## 1. Core Premise, Tone & Loop
+
+### Target scope
+
+A *Hades*-inspired rogue-lite career story of **20+ hours**, built on:
+
+- Small recurring town interactions between runs
+- Personal character quests that deepen across deaths
+- Multi-run progression (Legend, bonds, relics, gear, reputation)
+
+The pit is the loop. The town is the soul. The Empire is the cage.
+
+### Tone
+
+- **Gritty and dark**, with **dry punk humor** throughout
+- Builds toward an **emotional, haunting ending** — not a clean victory lap
+- Early runs should feel disposable and mean; later runs should feel intimate and doomed
+
+### Early pacing
+
+| Phase | Feel |
+| --- | --- |
+| **Runs 1–2** | Completely “normal.” You are another disposable prisoner. Most of town does not care. |
+| **Run 3+** | You and the townspeople start uncovering **the Legend** together across deaths and restarts. |
+
+Do not spoil the myth in Act I. The district should feel ordinary before the echoes wake.
+
+### Motivation & ending cycle
+
+1. **Start:** Fight out of pure survival and punk spite — *they paid to see you die, so refuse to die*.
+2. **Middle:** Fight for the people you grow to love (forge, clinic, yard, market, tavern, even the hustlers).
+3. **End:** Defeat the Leader, take the throne with good intentions — then learn the pit can **never** end.
+   - The crowd itself craves blood (**Nix** as the living face of that hunger).
+   - The wider Empire would raze the district if the arena’s blood tax stopped.
+4. **Cycle:** You enforce the exact same system. You become the new nameless figure in the **High Box**.
+
+The tragedy is not that you fail to win. The tragedy is that winning *is* becoming the machine.
+
+---
+
+## 2. How the Legends Connect
+
+### The Torn-Shackle Scar
+
+- Every prisoner receives an **iron chain brand on the left wrist**.
+- Twenty years ago, the **First Legend** tore their cuff off before their Crown fight.
+- That left a **jagged scar through the brand**.
+- In the same moment, they invented the exact **crowd salute (`Q`)** that still drives the stands wild.
+
+The salute is not just a hype button. It is a ghost of the first prisoner who refused to die quietly.
+
+### The Reveal
+
+- The **Leader of Rome** wears a **gilded left glove / gauntlet** for the entire game.
+- It hides that exact torn-shackle scar.
+- He *was* the First Legend.
+
+The player’s myth and the Leader’s history are the same scar, twenty years apart.
+
+---
+
+## 3. The Leader of Rome
+
+### Name & presence
+
+- Real name stays **unknown until the finale**.
+- Townsfolk use shifting nicknames: *The High Box*, *The Crown*, *The Chair*, *The Pale Man*, and others.
+- He is atmosphere first, antagonist second, mirror last.
+
+### Five-act spine
+
+#### Act I — Runs 1–2
+
+- Pure **ghost / background shadow**.
+- Whispered nicknames only.
+- No stage presence. No acknowledgment. No decree.
+
+#### Act II — Runs 3–5
+
+- First acknowledgment.
+- Stands **silently** in the High Box (**no clapping**).
+- Nails a **sealed decree** to the gate that raises your stakes.
+
+#### Act III — Foreshadowing
+
+Two small, crucial beats (player picked **1/2** for Act III):
+
+1. **The mirrored salute.** After a huge crowd-salute bout, the Leader steps to the rail and **silently mirrors your exact `Q` salute** with his gilded left glove.
+2. **The glove slip.** After you and Nix find an old **broken prisoner cuff**, a **drunk Roman officer at Mara’s bar** lets slip that the Leader **never removes his left gilded glove — not even to eat**.
+
+#### Act IV — The Rigged Dive
+
+- Steps forward for the **first time ever** to demand **mercy** for you during Felix’s rigged-loss mission.
+- Then **double-crosses** you with Felix to rig the final Crown bout.
+
+#### Act V — FINAL BOSS (future build)
+
+> **Future feature note — not built yet.**  
+> Save the full boss fight for a later implementation. Document here so the canon is locked.
+
+- The Leader steps down from the High Box as the game’s **final boss**.
+- Pulls off the gilded left glove → reveals the **torn-shackle scar**.
+- Lays out the brutal truth of the cycle (crowd hunger + Empire blood tax).
+- Yields / falls so you inherit the Chair — and the curse.
+
+See also: [Future Gameplay & Feature Notes](#5-future-gameplay--feature-notes-not-built-yet).
+
+---
+
+## 4. The Six Town Characters
+
+Hubs and roles as used in game data:
+
+| ID | Name | Role | Hub |
+| --- | --- | --- | --- |
+| `smith` | **Kaeso** | Blacksmith | Forge |
+| `healer` | **Livia** | Healer | Clinic |
+| `yard` | **Bran** | Yard Guard | Yard |
+| `market` | **Nix** | Market / Relics Dealer | Market |
+| `tavern` | **Mara** | Tavern Keeper | The Crooked Crown |
+| `bookie` | **Felix** | Town Bookie | Fan Club & Betting |
+
+Each character has a **full five-act arc**. Bonds deepen across runs; quests can span deaths.
+
+---
+
+### Kaeso — Blacksmith (Forge)
+
+**Wound:** Lost his **son** (not brother) to the pit. Rome auctioned his son’s **Kaeso-forged gear** out to arena rivals as trophy loot.
+
+| Act | Arc |
+| --- | --- |
+| **I** | Cold wall. Doesn’t look up. Treats you like meat with borrowed steel. |
+| **II** | Player recovers **3 pieces of his son’s gear** from rivals across runs. Recognition cracks the wall. |
+| **III–IV** | You genuinely give him hope again. He clears dust off his son’s workbench, dreams of forging **normal tools** once the pit ends, and **reforges a finale weapon** for you. |
+| **V** | **Heart crushed.** Your first decree as King orders **twenty fresh prisoner blades by morning**. |
+
+Emotional thesis: hope restored, then weaponized by the same cycle he thought you would end.
+
+---
+
+### Livia — Healer (Clinic)
+
+**Personality lock:** Grounded, normal, likable. **Not** overly cold or edgy. Ditch cheesy lines like *“I don’t learn names until fight four.”*
+
+- Annoyed by her **Roman clinic debt**.
+- Genuinely likes helping people — *“could be doing worse.”*
+
+| Act | Arc |
+| --- | --- |
+| **I** | Practical, tired, human. Debt jokes without cartoon cruelty. |
+| **II** | Helping her clinic survive opens human side stories about rivals; she can **patch up spared rivals on your tab**. |
+| **III** | “Too real.” Sees straight through the hype. Understands how the system works. |
+| **IV–V** | Never expects Rome to change overnight. Isn’t shocked when you become King — just asks you to **keep the worst of it off her patients**. |
+
+Emotional thesis: the quiet adult in the room. She doesn’t need a revolution speech; she needs fewer corpses on her floor.
+
+---
+
+### Bran — Yard Guard (Yard)
+
+**Personality lock:** Chronically bored, clock-watching, **non-political** ex-fighter.
+
+- Chased glory, felt empty, took an easy **9-to-5** guard job.
+- Has a **wife and young kids** at home.
+- No grand goals. No ideology. Just shift length and sundial math.
+
+**Personal quest (small and real):** Help him get a **family vacation to the coast**.
+
+- He is literally **gone from the Yard for a run or two**, with a note taped to the post.
+- Returns **sunburned and happy**.
+
+**Happy ending:**
+
+- As King, you promote him to your **personal guard**.
+- On a **post-ending restart**, **his grown-up son takes over his old Yard Guard job**.
+
+Emotional thesis: the one person who gets something small and good — and whose legacy is ordinary continuity, not martyrdom.
+
+---
+
+### Nix — Market / Relics Dealer (Market)
+
+**Role:** Friendliest guy in town. In it for the love of the game. **Main story driver.**
+
+- First tells you about **The Legend** (Run 3+).
+- Sends you hunting **relics / history** together.
+
+| Act | Arc |
+| --- | --- |
+| **I** | Real, useful gameplay tips: **`Q` to salute / hype the crowd**, **perfect-block timing** for hype. |
+| **II–III** | Slowly reveals an **unsettling love** for bloody spectacle. |
+| **IV** | Realizes he represents the people of Rome — he *wants* blood — and **makes complete peace with it** (not overly conflicted). |
+| **V** | **Pumped** that the pit continues. Front row, leading the crowd’s cheers, knowing exactly what he is doing. |
+
+Emotional thesis: Nix is not a secret villain reveal. He is the honest face of the stands. The ending needs him cheering.
+
+---
+
+### Mara — Tavern Keeper (The Crooked Crown)
+
+**Personality lock:** Smart, confident, well-liked **town knowledge broker**. No economic trap / debt-villain framing.
+
+- Roman higher-ups get drunk at her bar and **spill secrets**.
+- Active quests mix **VIP bait** and **combat stunts**.
+
+**Quest shape:**
+
+1. Bring her rare **Senate bottles / luxuries**.
+2. Pull off specific combat stunts to lure elites into drinking at her bar, e.g.:
+   - Saluting / hyping a set number of times to humiliate a senator’s favorite
+   - Winning fast
+   - Winning with a specific weapon
+   - Winning after taking heavy damage
+3. Eventually expose **Felix** and the **Leader’s rigged endgame**.
+
+Emotional thesis: information is power, and Mara is the district’s soft intelligence network with a hard pour.
+
+---
+
+### Felix — Town Bookie (Fan Club & Betting)
+
+**Personality lock:** Purely **money-motivated**. No sob story.
+
+- Visibly gets richer across runs (nicer coats, rings, silk, assistants).
+- Builds your underground **Fan Club** purely to juice betting odds for higher profit.
+- Openly schmoozes with higher-ups without shame.
+
+#### Act IV big mission — “The Rigged Dive”
+
+1. Convinces you to **lose a huge bout on purpose**.
+2. Crowd screams for blood.
+3. The Leader steps in for the first time to **demand mercy** (per his deal with Felix).
+4. You receive a **massive gold payout** that lets you buy top-tier gear to enter Act V.
+5. Felix **betrays you with the Leader** in the endgame.
+
+#### Act V player choice & next-cycle continuity
+
+| Choice | Outcome | Next playthrough |
+| --- | --- | --- |
+| **Throw him in the pit (Kill)** | Strip all his gold; make him fight and lose everything — and his life — while you laugh from the High Box. | A similar **money-hungry replacement bookie** takes over his stall. |
+| **Spare him (Keep on a leash / Strip back to zero)** | Felix survives, broke or collared. | Returns next playthrough — either **running your books on a leash**, or **starting back in the mud** repeating his hustle. |
+
+Emotional thesis: Felix is the free market with a smile. Sparing or killing him both feed the cycle — only the face of the stall changes.
+
+---
+
+## 5. Future Gameplay & Feature Notes (Not Built Yet)
+
+These are **design locks / backlog**, not current scope.
+
+### Leader of Rome — final boss fight
+
+- Multi-phase **Act V** finale fight.
+- Gilded glove removal / **torn-shackle scar** reveal mid-fight or at phase break.
+- Uses the Legend’s own **salute / moves** against you.
+- Ends with yield / fall → player inherits the Chair and the blood tax.
+
+### Post-freedom betting system (via Felix)
+
+Once free (or as King / High Box continuity):
+
+- Bet gold on bouts
+- Spend gold to buy **pre-fight advantages**
+- Intentionally **throw fights** for big payouts
+
+Tie this to Felix’s Act V choice (leash vs replacement bookie).
+
+### Act I minor cleanup notes
+
+Tracked for a future dialogue pass (do **not** treat as done until code lands):
+
+1. **Kaeso:** Update Act I line from **“brother”** → **“son”** (current beat still says brother).
+2. **Livia:** Soften Act I lines to match grounded / normal personality (less cartoon-edgy).
+3. **Nix:** Add real gameplay tips in Act I — **`Q` salute**, **perfect blocks**.
+4. **District Ledger:** Remove the spoiler text **“Run 3+ wakes the echoes”** from the empty-clues copy.
+
+---
+
+## 6. Quick Reference — Act Map
+
+| Act | Runs (approx.) | Player | Leader | Town temperature |
+| --- | --- | --- | --- | --- |
+| **I** | 1–2 | Disposable prisoner; spite & survival | Ghost / nicknames only | Cold, transactional |
+| **II** | 3–5 | Legend hunt begins; bonds open | Silent High Box + sealed decree | Curiosity, first cracks |
+| **III** | Mid career | Relics, cuff, salute myth | Mirrors `Q`; glove rumor at Mara’s | Hope + unease |
+| **IV** | Late career | Rigged Dive; huge payout | First public mercy → double-cross | Love, leverage, betrayal |
+| **V** | Finale | Crown fight → throne → same cycle | Final boss; scar reveal | Kaeso crushed; Nix cheering; Bran promoted; Livia pragmatic; Felix choice |
+
+---
+
+## 7. Canon Guardrails
+
+- The ending is a **cycle**, not a liberation fantasy.
+- The Leader is the **previous you**, not a cartoon tyrant with a secret soft heart.
+- Nix’s bloodlust is structural (the crowd), not a mid-arc heel turn that needs redemption.
+- Kaeso’s son (not brother) is locked.
+- Bran’s vacation / son-as-guard is the intentional “small happy” counterweight.
+- Felix never gets a tragic backstory that excuses the hustle.
+- Final boss fight and post-freedom betting are **explicitly deferred**.
+
+---
+
+*Last updated from design session: Act III foreshadowing choice = mirrored salute + glove rumor at Mara’s; Leader final boss deferred to future build.*
