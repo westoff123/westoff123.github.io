@@ -55,6 +55,7 @@
       characters: chars,
       seenIds: {},
       missions: emptyMissions(),
+      betting: { betsWon: 0, betsLost: 0, netProfit: 0, divesTaken: 0 },
       activeBeatId: null,
       lineIndex: 0,
       choiceMade: false,
@@ -115,6 +116,14 @@
       base.characters[id].lastBeatRun = src.lastBeatRun | 0;
     });
     base.missions = migrateMissions(raw.missions);
+    if (raw.betting && typeof raw.betting === "object") {
+      base.betting = {
+        betsWon: Math.max(0, raw.betting.betsWon | 0),
+        betsLost: Math.max(0, raw.betting.betsLost | 0),
+        netProfit: raw.betting.netProfit | 0,
+        divesTaken: Math.max(0, raw.betting.divesTaken | 0),
+      };
+    }
     base.version = Data().VERSION;
     return base;
   }
@@ -765,6 +774,15 @@
     fan.appendChild(el("p", null, Data().FAN[state.fanTier] + (state.flags["fanclub-born"] ? "" : " · Not founded yet")));
     card.appendChild(fan);
 
+    const bet = state.betting || { betsWon: 0, betsLost: 0, netProfit: 0, divesTaken: 0 };
+    const books = el("div", "ledger-block");
+    books.appendChild(el("h3", null, "Felix's books"));
+    books.appendChild(el("p", null,
+      "Pit bets W " + (bet.betsWon | 0) + " / L " + (bet.betsLost | 0) +
+      " · Net " + ((bet.netProfit | 0) >= 0 ? "+" : "") + (bet.netProfit | 0) + "d" +
+      " · Dives " + (bet.divesTaken | 0)));
+    card.appendChild(books);
+
     const missions = el("div", "ledger-block ledger-missions");
     missions.appendChild(el("h3", null, "Missions"));
     if ((state.runNumber | 0) < 3) {
@@ -1000,26 +1018,35 @@
     if (!sheetEl) return;
 
     if (sheet === "bookie") {
-      sheetEl.replaceChildren();
-      const who = Data().CHARACTERS.bookie;
-      sheetEl.appendChild(el("h3", null, who.name + " · " + who.role));
-      sheetEl.appendChild(el("p", null, "Fan Club: " + Data().FAN[state.fanTier] + ". Hype peak " + state.hypePeak + "."));
-      sheetEl.appendChild(el("p", null, who.hook));
-      const talk = el("button", "hub-btn primary story-talk", hasFresh("bookie", run) ? "Talk !" : "Talk");
-      talk.type = "button";
-      talk.dataset.story = "talk";
-      talk.dataset.char = "bookie";
-      if (!hasFresh("bookie", run)) talk.disabled = true;
-      sheetEl.appendChild(talk);
-      const led = el("button", "hub-btn", "Open ledger");
-      led.type = "button";
-      led.dataset.story = "ledger";
-      sheetEl.appendChild(led);
-      appendMissionActions(sheetEl, "bookie", run);
-      const close = el("button", "hub-btn", "Back to the street");
-      close.type = "button";
-      close.dataset.act = "close";
-      sheetEl.appendChild(close);
+      if (window.GS_BETTING && window.GS_BETTING.paintBookie) {
+        window.GS_BETTING.paintBookie(sheetEl, run);
+        const closeBtn = sheetEl.querySelector('button[data-act="close"]');
+        appendMissionActions(sheetEl, "bookie", run);
+        if (closeBtn && closeBtn.parentNode === sheetEl) {
+          sheetEl.appendChild(closeBtn);
+        }
+      } else {
+        sheetEl.replaceChildren();
+        const who = Data().CHARACTERS.bookie;
+        sheetEl.appendChild(el("h3", null, who.name + " · " + who.role));
+        sheetEl.appendChild(el("p", null, "Fan Club: " + Data().FAN[state.fanTier] + ". Hype peak " + state.hypePeak + "."));
+        sheetEl.appendChild(el("p", null, who.hook));
+        const talk = el("button", "hub-btn primary story-talk", hasFresh("bookie", run) ? "Talk !" : "Talk");
+        talk.type = "button";
+        talk.dataset.story = "talk";
+        talk.dataset.char = "bookie";
+        if (!hasFresh("bookie", run)) talk.disabled = true;
+        sheetEl.appendChild(talk);
+        const led = el("button", "hub-btn", "Open ledger");
+        led.type = "button";
+        led.dataset.story = "ledger";
+        sheetEl.appendChild(led);
+        appendMissionActions(sheetEl, "bookie", run);
+        const close = el("button", "hub-btn", "Back to the street");
+        close.type = "button";
+        close.dataset.act = "close";
+        sheetEl.appendChild(close);
+      }
       return;
     }
 
