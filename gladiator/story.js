@@ -1425,7 +1425,7 @@
     setTimeout(() => {
       showToast(
         "The Fix · Paid",
-        "Mercy from the Chair. +" + purse + "d. House cap lifted — high-roller tickets are open. Act V gear is finally in reach.",
+        "Mercy from the Chair. +" + purse + "d. House cap lifted — high-roller tickets are open. Top-tier steel is finally in reach.",
         { kind: "", duration: 4200, portrait: "felix" }
       );
     }, 2600);
@@ -1490,7 +1490,7 @@
       showToast(
         "Forge",
         isCenter
-          ? (pieceName(smith, id) + " home. Kaeso's hope peaks.")
+          ? (pieceName(smith, id) + " home. Kaeso sets it on the cleared bench.")
           : (pieceName(smith, id) + " returned. Edge +" + m.edge + ".")
       );
       return;
@@ -1501,7 +1501,7 @@
       if (ix >= 0) m.held.splice(ix, 1);
       if (m.returned.indexOf(id) < 0) m.returned.push(id);
       delete state.flags["hold-" + id];
-      showToast("Market", pieceName(relics, id) + " archived with Nix.");
+      showToast("Market", pieceName(relics, id) + " kept with Nix.");
     }
   }
 
@@ -1600,7 +1600,7 @@
       if (Data().CLUES["felix-fix"]) state.clues["felix-fix"] = true;
       showToast(
         "Felix · Betrayal",
-        "He sold your sequel upstairs. Act V will want a choice — pit or leash."
+        "He sold you upstairs. The Crown will want a choice — pit or leash."
       );
       unlockActV();
     }
@@ -1622,7 +1622,7 @@
       state.previousCrownName = state.fighterName || state.previousCrownName || "the prisoner";
       showToast(
         "The Crown · Taken",
-        "You sit. Good intentions last one clean breath. Then the roar arrives on schedule.",
+        "You sit. The roar arrives on schedule.",
         { kind: "highbox crown", duration: 4800, portrait: "leader" }
       );
       setTimeout(() => {
@@ -2037,7 +2037,7 @@
         (m.edge ? " · edge +" + m.edge : "");
       if (state.flags["ending-kaeso"]) line += " · heart crushed · twenty blades by morning";
       else if (state.flags["kaeso-finale-forged"] || m.finaleForged) line += " · finale steel forging";
-      else if (m.centerpiece || state.flags["kaeso-hope-peak"]) line += " · hope peaking";
+      else if (m.centerpiece || state.flags["kaeso-hope-peak"]) line += " · bench cleared for hinges";
       else if (act3 && (m.returned.length | 0) >= 3) line += " · centerpiece hunt";
       return line;
     }
@@ -2045,13 +2045,13 @@
       let line = "Donated " + m.donated + "d · spared " + m.spared +
         (m.healBoost ? " · heal +" + m.healBoost : "");
       if (state.flags["ending-livia"]) line += " · asked you to spare her patients";
-      else if (act4) line += state.flags["livia-act4"] ? " · keeps fallout off patients" : " · not shocked";
-      else if (act3) line += state.flags["livia-too-real"] ? " · sees the system" : " · Act III clinic";
+      else if (act4) line += state.flags["livia-act4"] ? " · keeps fallout off patients" : " · already counting linen";
+      else if (act3) line += state.flags["livia-too-real"] ? " · clear-eyed about the floor" : " · clinic slate open";
       return line;
     }
     if (id === "yard") {
       if (state.yardIdentity === "rufus" || state.flags["yard-rufus"]) {
-        return "Rufus on post · Bran promoted to personal guard (NG+).";
+        return "Rufus on post · Bran promoted to personal guard.";
       }
       if (m.awayLeft > 0) return "Away at the coast (" + m.awayLeft + " bout" + (m.awayLeft === 1 ? "" : "s") + " left).";
       if (state.flags["ending-bran"] || m.promoted) return "Promoted to personal guard. Steady pay. Kids eat.";
@@ -2060,7 +2060,7 @@
       if (m.returned && act3) {
         return state.flags["hold-chalk-stub"]
           ? "Tan, warm stories. Holding Colosseum chalk for the kids."
-          : "Back from the coast. Act III favor open — no palace talk.";
+          : "Back from the coast. Favor open — no palace talk.";
       }
       if (m.returned) return "Back from the coast. Sunburned and grateful.";
       if (m.funded && m.leaveSigned) return "Leave funded & signed — talk to Bran.";
@@ -2070,8 +2070,8 @@
     if (id === "market") {
       const need = act3 || state.flags["mission-market-act3"] ? 4 : 3;
       let line = "Relics " + m.returned.length + "/" + need + " returned · held " + m.held.length;
-      if (state.flags["ending-nix"]) line += " · front row forever · cheering the Crown";
-      else if (state.flags["nix-is-the-crowd"]) line += " · is the crowd";
+      if (state.flags["ending-nix"]) line += " · stool by the rail · cheering the Crown";
+      else if (state.flags["nix-is-the-crowd"]) line += " · stool by the rail · best week he’s had";
       else if (state.flags["nix-blood-peace"]) line += " · loves the roar";
       else if (act3) line += " · deeper hunt";
       return line;
@@ -2081,11 +2081,11 @@
       let line = "Intel " + m.intel + " · VIP bottles " + m.vipHeld +
         " · " + (c ? ("Contract: " + c.label) : "Contracts complete");
       if (state.flags["ending-mara"]) {
-        line += " · poured for the new Crown · same wheel";
+        line += " · poured for the new Crown · same pour";
       } else if (state.flags["mara-act4"] || state.flags["first-legend-glove"] || state.clues["first-legend-glove"]) {
-        line += " · Legend + glove puzzle logged";
+        line += " · Legend + glove puzzle written down";
       } else if (state.flags["glove-slip"] || m.palaceReady === false && state.missions.leader.gloveRumor) {
-        line += " · glove rumor logged";
+        line += " · glove rumor written down";
       } else if (state.flags["palace-bait-ready"] || m.palaceReady) {
         line += " · drunk official inbound";
       } else if (act4) {
@@ -2103,13 +2103,13 @@
       const bName = (characterWho("bookie") || {}).name || "Felix";
       let line = bName + " · " + Data().FAN[state.fanTier] + " · " + (wealth[tier] || "");
       if (state.flags["felix-fate-pit"] || state.felixFate === "pit") {
-        line += " · thrown to the pit · Cassius next cycle";
+        line += " · thrown to the pit · Cassius takes the stall";
       } else if (state.flags["felix-fate-leash"] || state.felixFate === "leash") {
         line += " · spared on a short leash";
       } else if (state.flags["felix-fate-zero"] || state.felixFate === "zero") {
         line += " · zeroed out · still hustling";
       } else if (state.flags["felix-betrayed"] || m.betrayed) {
-        line += " · betrayed you · Act V trap set";
+        line += " · betrayed you · Crown trap set";
       } else if (state.flags["act4-fix-done"] || m.fixDone) {
         line += " · Fix paid · high-roller caps open";
       } else if (state.flags["felix-fix-accepted"] || m.fixAccepted) {
@@ -2365,18 +2365,18 @@
       ((state.cycleCount | 0) ? (" · Cycle " + state.cycleCount) : "")));
     card.appendChild(el("h2", "story-name", "The weight closes"));
     card.appendChild(el("p", "story-role",
-      leaderDisplayName() + " yielded. You meant well. Rome still wants blood."));
+      leaderDisplayName() + " yielded. The sand still wants tickets. The High Box has a new face."));
 
     const endings = el("div", "ledger-block");
     endings.appendChild(el("h3", null, "Endings"));
     const rows = [
-      ["Kaeso", state.endings && state.endings.kaeso, "Heart crushed. Twenty prisoner blades by morning."],
-      ["Livia", state.endings && state.endings.livia, "Not shocked. Asked you to keep the worst off her patients."],
-      ["Bran", state.endings && state.endings.bran, "Personal guard. Steady pay. Soft ending."],
-      ["Nix", state.endings && state.endings.nix, "Front row. Leading the cheer. Honest hunger."],
-      ["Mara", state.endings && state.endings.mara, "Poured for the new Crown. Same wheel."],
+      ["Kaeso", state.endings && state.endings.kaeso, "Twenty prisoner blades by morning. The hinge hook is empty."],
+      ["Livia", state.endings && state.endings.livia, "Asked you to keep the worst off her patients."],
+      ["Bran", state.endings && state.endings.bran, "Personal guard. Steady pay. Kids eat."],
+      ["Nix", state.endings && state.endings.nix, "Stool by the rail. Leading the cheer."],
+      ["Mara", state.endings && state.endings.mara, "Poured for the new Crown. Same pour."],
       ["Felix", state.flags["felix-fate-done"],
-        state.felixFate === "pit" ? "Thrown to the pit. Cassius takes the stall next cycle."
+        state.felixFate === "pit" ? "Thrown to the pit. Cassius takes the stall."
           : state.felixFate === "leash" ? "Spared on a short leash. Runs your books."
             : state.felixFate === "zero" ? "Zeroed out. Hustling under your shadow."
               : "Judgment pending."],
@@ -2392,7 +2392,7 @@
     card.appendChild(endings);
 
     card.appendChild(el("p", null,
-      "Boss fight deferred — the Chair changed hands without a duel in the sand. The cycle does not need one."));
+      "The Chair changed hands without a duel in the sand. The warrants still arrive by morning."));
 
     if (!endingsComplete()) {
       card.appendChild(el("p", "dim",
@@ -2403,7 +2403,7 @@
       state.crownComplete = true;
       state.flags["crown-epilogue"] = true;
       save(state);
-      const ng = el("button", "story-btn primary crown-cta", "Start New Cycle (NG+)");
+      const ng = el("button", "story-btn primary crown-cta", "Start New Cycle");
       ng.type = "button";
       ng.dataset.story = "new-cycle";
       card.appendChild(ng);
@@ -2672,11 +2672,11 @@
       if (!sheetEl.querySelector(".act3-tavern-note")) {
         const note = el("div", "hub-line mission-actions act3-tavern-note");
         if (state.flags["glove-slip"]) {
-          note.appendChild(el("span", null, "Palace tongue logged. The left glove mystery sits in the Ledger."));
+          note.appendChild(el("span", null, "Palace tongue written down. The left glove mystery sits in the Ledger."));
         } else if (state.flags["palace-bait-ready"]) {
           note.appendChild(el("span", null, "Drunk palace official at the bar. Talk to Mara — carefully."));
         } else {
-          note.appendChild(el("span", null, "Act III VIP bait: stunt + bottle to lure a palace tongue."));
+          note.appendChild(el("span", null, "Stunt and a bottle — lure a palace tongue."));
         }
         sheetEl.appendChild(note);
       }
@@ -2704,14 +2704,14 @@
         looks += " · leashed · running your books.";
       } else if (state.flags["felix-fate-zero"]) {
         looks += " · zeroed · climbing again.";
-      } else if (state.flags["felix-betrayed"]) looks += " · sold your sequel upstairs. Act V trap set.";
+      } else if (state.flags["felix-betrayed"]) looks += " · sold you upstairs. Crown trap set.";
       else if (state.flags["act4-fix-done"] || houseCapLifted()) {
         looks += " · Fix paid. House cap lifted. High-roller tickets open.";
       } else if (state.flags["felix-fix-accepted"]) {
         looks += " · The Fix accepted — lock the rigged dive at the desk before the bell.";
       } else if (state.flags["felix-payday-tease"]) looks += " · teasing a payday that eats the 60d house cap.";
       else if (state.flags["act4"]) looks += " · shameless palace schmoozer. The Fix is coming.";
-      else if (state.flags["act3"]) looks += " · dining with senators. Zero shame.";
+      else if (state.flags["act3"]) looks += " · dining with senators. No shame.";
       line.appendChild(el("span", null, looks));
       sheetEl.appendChild(line);
     }
@@ -2719,7 +2719,7 @@
     if (charId === "smith" && state.flags["act4"] && state.flags["kaeso-finale-forged"]) {
       if (!sheetEl.querySelector(".act4-smith-note")) {
         const note = el("div", "hub-line mission-actions act4-smith-note");
-        note.appendChild(el("span", null, "Finale steel on the billet. Kaeso believes you’ll end the pit."));
+        note.appendChild(el("span", null, "Blade on the billet. Hinge hook empty. Kaeso’s clearing space for quiet work."));
         sheetEl.appendChild(note);
       }
     }
@@ -2727,7 +2727,7 @@
     if (charId === "market" && state.flags["nix-is-the-crowd"]) {
       if (!sheetEl.querySelector(".act4-nix-note")) {
         const note = el("div", "hub-line mission-actions act4-nix-note");
-        note.appendChild(el("span", null, "Nix is the crowd — cheerfully, completely. Front row forever."));
+        note.appendChild(el("span", null, "Nix kept a stool by the rail. Best week he’s had all year."));
         sheetEl.appendChild(note);
       }
     }

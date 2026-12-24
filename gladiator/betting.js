@@ -472,7 +472,7 @@
       return {
         ok: false,
         msg: "Felix waves you off. “Dive window closed — " + run.diveCooldown +
-          " bout" + (run.diveCooldown === 1 ? "" : "s") + " left. Act IV is the real payday.”",
+          " bout" + (run.diveCooldown === 1 ? "" : "s") + " left. The big payday’s still coming.”",
       };
     }
     if (isFix) {
@@ -565,7 +565,7 @@
       ok: true,
       purse: purse,
       msg: "Dive paid. Refs bought. +" + purse + "d. Bruised at 25 HP. Next dive in " +
-        DIVE_COOLDOWN_BOUTS + " bouts — Act IV still owns the real score.",
+        DIVE_COOLDOWN_BOUTS + " bouts — the big score’s still upstairs.",
     };
   }
 
@@ -717,7 +717,7 @@
     )) || (window.GS_STORY_DATA && window.GS_STORY_DATA.FELIX_WEALTH);
     if (act5) {
       sheetEl.appendChild(el("p", "bet-act3-header bet-act5-header",
-        "Act V · The Crown — " + who.name + " still takes tickets under new management."));
+        "The Crown — " + who.name + " still takes tickets under new management."));
       sheetEl.appendChild(el("p", "bet-act3-tease bet-act5-tease",
         flags["felix-fate-pit"] || flags["bookie-cassius"]
           ? "“Previous guy made a bad bet. I don’t. Read the board.”"
@@ -727,16 +727,16 @@
               ? "“Zeroed out. Climbing. Blind tickets still feed me.”"
               : flags["felix-betrayed"]
                 ? "“Crown’s watching. I’m still selling volume until judgment.”"
-                : "“Endgame chalk. Don’t get sentimental.”"));
+                : "“Crown chalk. Don’t get sentimental.”"));
     } else if (act4) {
       const looks = wealth
         ? wealth[Math.min(wealth.length - 1, Math.max(wealth.length - 1, (story.fanTier | 0)))]
         : "High-roller silk. Untouchable grin.";
       sheetEl.appendChild(el("p", "bet-act3-header bet-act4-header",
-        "Act IV · The Fix — " + looks));
+        "The Fix — " + looks));
       sheetEl.appendChild(el("p", "bet-act3-tease bet-act4-tease",
         flags["felix-betrayed"]
-          ? "“Act V’s already sold upstairs. Don’t look shocked — shock is for people who can’t count.”"
+          ? "“Crown bout’s already sold upstairs. Don’t look shocked — shock is for people who can’t count.”"
           : highRoller
             ? "“Cap’s dead. House max " + cap + "d. Top-tier steel is finally in your price range.”"
             : fixOn
@@ -745,12 +745,12 @@
     } else if (act3) {
       const looks = wealth
         ? wealth[Math.min(wealth.length - 1, Math.max(3, (story.fanTier | 0)))]
-        : "Palace perfume. Senator rings. Zero shame.";
+        : "Palace perfume. Senator rings. No shame.";
       sheetEl.appendChild(el("p", "bet-act3-header",
-        "Act III · Flashier Felix — " + looks));
+        "Flashier Felix — " + looks));
       sheetEl.appendChild(el("p", "bet-act3-tease", payday
         ? "“Once-in-a-lifetime payday’s almost here — the kind that blows the " + HOUSE_WAGER_CAP_BASE + "d house cap to smithereens.”"
-        : "“Dining with palace officials. Don’t look shocked. Shock is for people who can’t count.”"));
+        : "“Dining with palace officials. Don’t look shocked — shock is for people who can’t count.”"));
     }
     sheetEl.appendChild(el("p", null, "Fan Club: " + fan + ". Purse: " + ((run && run.gold) | 0) + "d."));
     sheetEl.appendChild(el("p", null, who.hook + (act4
@@ -965,7 +965,7 @@
             ? "Safety: crowd wants blood — Chair demands mercy @ 25 HP. Purse +" + purse +
               "d. Lifts the " + HOUSE_WAGER_CAP_BASE + "d house cap to " + HOUSE_WAGER_CAP_ACT4 + "d."
             : ("Safety: Mercy at 25 HP. Purse capped " + DIVE_PURSE_MIN + "–" + DIVE_PURSE_MAX +
-              "d · once every " + DIVE_COOLDOWN_BOUTS + " bouts. Act IV still owns the big payday.")));
+              "d · once every " + DIVE_COOLDOWN_BOUTS + " bouts. The big payday’s still upstairs.")));
         }
         sheetEl.appendChild(box);
       });

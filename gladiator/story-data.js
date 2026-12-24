@@ -162,7 +162,7 @@
     "felix-fix": {
       id: "felix-fix",
       title: "The Fix",
-      text: "Felix paid you to fall pretty on a high-stakes bout. The Leader demanded mercy. The house cap cracked open. Then Felix sold the sequel upstairs.",
+      text: "Felix paid you to fall pretty on a high-stakes bout. The Leader demanded mercy. The house cap cracked open. Then Felix sold you upstairs.",
     },
     "first-legend-glove": {
       id: "first-legend-glove",
@@ -172,17 +172,17 @@
     "torn-shackle": {
       id: "torn-shackle",
       title: "Torn-shackle scar",
-      text: "Severus pulled off the gilded left glove. Underneath: the jagged scar through a prisoner brand — the First Legend’s cuff, torn twenty years ago. Same salute. Same Chair. Same cycle.",
+      text: "Severus pulled off the gilded left glove. Underneath: the jagged scar through a prisoner brand — the First Legend’s cuff, torn twenty years ago. Same salute. Same Chair.",
     },
     "the-crown": {
       id: "the-crown",
       title: "The Crown",
-      text: "You took the Chair with good intentions. Rome still needs blood. The Empire still taxes sand. The High Box has a new face — yours.",
+      text: "You took the Chair. Rome still needs blood. The Empire still taxes sand. The High Box has a new face — yours.",
     },
     "felix-fate": {
       id: "felix-fate",
       title: "Felix’s judgment",
-      text: "As King you judged Felix for The Fix. Pit or leash — the stall keeps taking bets either way.",
+      text: "As King you judged Felix for the dive. Pit or leash — the stall keeps taking bets either way.",
     },
   };
 
@@ -3711,23 +3711,23 @@
       once: true,
       when: { requireFlags: ["act4"], forbidFlag: "kaeso-finale-forged" },
       lines: [
-        "Kaeso’s forge is clean. Not tidy — intentional. His son’s kit sits whole on the cleared bench like a prayer that learned to hold steel.",
-        "He’s already working something new: a blade that looks like it could cut a decree in half.",
-        "“You’re the one. The pit ends with you. I believe that.” He almost smiles. Dangerous.",
-        "“Take this when it’s ready. Finale steel. Normal tools after — plow blades, door hinges, boring beautiful things.”",
+        "Kaeso’s forge is clean. Not tidy — intentional. His son’s kit sits whole on the cleared bench, dust wiped off the pegs.",
+        "He’s already shaping something new, pausing to measure it against an empty hook meant for hinges.",
+        "“When this is done, take it. After that I’m making plow blades. Door hinges. Boring beautiful things.”",
+        "He sets the hammer down like he’s already living in that week. “I cleared the bench for them.”",
       ],
       choices: [
         {
-          text: "Forge it. I’ll break the cage.",
+          text: "Forge it. I’ll make room for those hinges.",
           tone: "defiant",
-          reply: ["“Then don’t become the cage.” He hammers hope into the billet."],
+          reply: ["“Then bring me a quiet week.” He picks the hammer back up."],
           effects: {
             bond: 1, reputation: { defiant: 1 }, flag: "kaeso-finale-forged", flag2: "kaeso-hope-peak",
             attitude: { spite: 1 }, callback: "promised-kaeso-end",
           },
         },
         {
-          text: "Keep believing. I’ll do the ugly work.",
+          text: "Keep the bench clear. I’ll do the ugly work.",
           tone: "kind",
           reply: ["He nods too hard. “Ugly work’s the only kind that sticks. Go.”"],
           effects: {
@@ -3736,18 +3736,18 @@
           },
         },
         {
-          text: "Steel first. Speeches later.",
+          text: "Steel first. Hinges after.",
           tone: "pragmatic",
-          reply: ["“Steel I understand.” The edge sings like a promise."],
+          reply: ["“Steel I understand.” The edge rings once against the anvil."],
           effects: {
             bond: 1, reputation: { pragmatic: 1 }, flag: "kaeso-finale-forged", flag2: "kaeso-hope-peak",
             callback: "promised-kaeso-end",
           },
         },
         {
-          text: "When Rome pays better, we forge different.",
+          text: "When Rome pays for hinges, we forge hinges.",
           tone: "greedy",
-          reply: ["A dry laugh. “Even hope has a purse. Fine. Bring me a world without auctions.”"],
+          reply: ["A dry laugh. “Bring me a world without auctions. I’ll quote you fair.”"],
           effects: {
             bond: 1, reputation: { greedy: 1 }, flag: "kaeso-finale-forged", flag2: "kaeso-hope-peak",
             attitude: { humor: 1 }, callback: "promised-kaeso-end",
@@ -3762,24 +3762,24 @@
       once: true,
       when: { requireFlags: ["act4"] },
       lines: [
-        "Livia’s clinic is quieter than the street. She’s restocking like weather’s coming.",
-        "“Felix’s fix. The High Box mercy. You’re headed somewhere the stands will call destiny and I’ll call a staffing problem.”",
-        "She’s not shocked. Not even a little. “Rome doesn’t change overnight. I’m asking one thing — keep the worst of the fallout off my patients.”",
+        "Livia’s clinic is quieter than the street. She’s restocking linen like weather’s coming.",
+        "“Felix’s dive. The High Box standing up. You’re headed somewhere loud.”",
+        "She doesn’t look up from the bandage roll. “Rome doesn’t change overnight. Keep the worst of the fallout off my patients. That’s the ask.”",
       ],
       choices: [
         {
           text: "I’ll keep the corpses off your floor.",
           tone: "kind",
-          reply: ["“That’s the only promise I’ll cash. Go fall pretty if you must — come back breathing.”"],
+          reply: ["“That’s the only promise I’ll cash. Fall pretty if you must — come back breathing.”"],
           effects: {
             bond: 1, reputation: { kind: 1 }, flag: "livia-act4", flag2: "mission-healer-act4",
             attitude: { mercy: 1 }, callback: "promised-livia-patients",
           },
         },
         {
-          text: "You saw this coming.",
+          text: "You saw this coming a while ago.",
           tone: "pragmatic",
-          reply: ["“I saw the system. You’re just walking deeper into the job description.”"],
+          reply: ["“I saw the floor fill. You’re walking deeper into the same hallway.”"],
           effects: {
             bond: 1, reputation: { pragmatic: 1 }, flag: "livia-act4", flag2: "mission-healer-act4",
           },
@@ -3796,7 +3796,7 @@
         {
           text: "I’ll buy you linen after the payday.",
           tone: "greedy",
-          reply: ["“Buy living bodies first. Linen second.” Soft. Grounded."],
+          reply: ["“Buy living bodies first. Linen second.”"],
           effects: {
             bond: 1, reputation: { greedy: 1 }, flag: "livia-act4", flag2: "mission-healer-act4",
             attitude: { humor: 1 },
@@ -3812,8 +3812,8 @@
       when: { requireFlags: ["act4"], forbidFlag: "bran-away" },
       lines: [
         "Bran’s back on the sundial like nothing palace-shaped exists. Tan faded. Smile didn’t.",
-        "“You look like the pressure’s stacking. Don’t ask me about High Box politics — I still don’t care.”",
-        "He bumps your shoulder like an old coworker. “Kids drew lions with that chalk. Wife says hi. You eating? Sleeping? Or just collecting myths?”",
+        "“You look tired. Don’t ask me about High Box politics — I still don’t care.”",
+        "He bumps your shoulder like an old coworker. “Kids drew lions with that chalk. Wife says hi. You eating? Sleeping? Or just collecting more bruises?”",
       ],
       choices: [
         {
@@ -3842,7 +3842,7 @@
           },
         },
         {
-          text: "I’ll buy them better chalk after the fix.",
+          text: "I’ll buy them better chalk after the payday.",
           tone: "greedy",
           reply: ["“Bribing children. Growth. Approved.”"],
           effects: {
@@ -3859,16 +3859,16 @@
       once: true,
       when: { requireFlags: ["act4"] },
       lines: [
-        "Nix’s stall is buzzing like a hive that found a religion.",
-        "“I figured it out. I’m not adjacent to the crowd — I am the crowd.”",
-        "He grins too wide, zero conflict. “Rome wants blood. I want blood. The spectacle. The roar. The love of the game.”",
-        "“I’m completely okay with that. Front row forever. Don’t look at me like I need saving.”",
+        "Nix is chalking a fresh bracket on a crate lid, fingers stained red from pomegranate juice—or rust.",
+        "“Missed the third bout yesterday. Almost lost my mind.”",
+        "He grins and slides a wooden peg down into the dead column. “People act like it’s a sickness. I slept great last night. Best week I’ve had all year.”",
+        "“Anyway, front row’s sold out for Saturday, so I kept a stool by the rail. You’re still bleeding in the second match, right?”",
       ],
       choices: [
         {
-          text: "You’re the stands with a smile. Logged.",
+          text: "Keep the stool. I’ll be there.",
           tone: "pragmatic",
-          reply: ["“Finally. No flinch. Archive that honesty under ‘people of Rome.’”"],
+          reply: ["“Good. Don’t make me watch from the cheap seats — I hate the angle.”"],
           effects: {
             bond: 1, reputation: { pragmatic: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
             clue: "first-legend", callback: "nix-accepted-hunger",
@@ -3877,25 +3877,25 @@
         {
           text: "Keep cheering. I’ll keep surviving.",
           tone: "defiant",
-          reply: ["“Deal. I’ll lead the chant when you climb. Loud. Honest.”"],
+          reply: ["“Deal. I’ll start the chant when you climb. Loud enough the rail shakes.”"],
           effects: {
             bond: 1, reputation: { defiant: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
             attitude: { spite: 1 }, callback: "nix-accepted-hunger",
           },
         },
         {
-          text: "That honesty is going to haunt someone.",
+          text: "That kind of week is going to haunt someone.",
           tone: "kind",
-          reply: ["“Hopefully the right someone.” Soft. Then hungry again. Cheerful."],
+          reply: ["“Hopefully the right someone.” Soft. Then he chalks another win mark. Cheerful."],
           effects: {
             bond: 1, reputation: { kind: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
             callback: "nix-accepted-hunger",
           },
         },
         {
-          text: "Hunger sells tickets. Never apologize.",
+          text: "Hunger sells tickets. Never apologize for it.",
           tone: "greedy",
-          reply: ["“See? You get it. Myth is the best currency.”"],
+          reply: ["“See? You get it. Saturday’s already half sold.”"],
           effects: {
             bond: 1, reputation: { greedy: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
             attitude: { humor: 1 }, callback: "nix-accepted-hunger",
@@ -3913,16 +3913,16 @@
         requireClue: "left-glove",
       },
       lines: [
-        "Mara closes the back room like a vault. One clean glass. One dangerous smile.",
+        "Mara closes the back room. One clean glass. She doesn’t bother with a smile.",
         "“Drunk elites talk. I’ve been stitching their sentences together.”",
-        "“Felix’s palace deal. The gilded left glove that never comes off. The First Legend who tore the cuff twenty years ago and invented your Q salute.”",
-        "“Same scar. Same Chair. You’re not inventing a myth — you’re inheriting one. That’s the final piece before whatever Act V thinks it is.”",
+        "“Felix’s palace deal. The left glove that never comes off. The prisoner who tore a cuff twenty years ago and taught the stands that salute.”",
+        "She taps the glass once. “Same scar. Same Chair. You’re not inventing anything — you’re walking into a hand-me-down.”",
       ],
       choices: [
         {
-          text: "Log it soft. Don’t name the Chair.",
+          text: "Write it soft. Don’t name him out loud.",
           tone: "pragmatic",
-          reply: ["“Nicknames only. House rule. Ledger gets the truth without the death warrant.”"],
+          reply: ["“Nicknames only. House rule. Truth without the death warrant.”"],
           effects: {
             bond: 1, reputation: { pragmatic: 1 }, flag: "mara-act4", flag2: "mission-tavern-act4",
             clue: "first-legend-glove", callback: "mara-puzzle-done",
@@ -3931,7 +3931,7 @@
         {
           text: "Felix and the Chair are the same hustle.",
           tone: "defiant",
-          reply: ["“Different coats. Same ledger. Watch your back after the payout.”"],
+          reply: ["“Different coats. Same purse. Watch your back after the payout.”"],
           effects: {
             bond: 1, reputation: { defiant: 1 }, flag: "mara-act4", flag2: "mission-tavern-act4",
             clue: "first-legend-glove", flag3: "bookie-suspect", attitude: { spite: 1 },
@@ -3941,7 +3941,7 @@
         {
           text: "Keep the district breathing while I climb.",
           tone: "kind",
-          reply: ["“Soft. Approved. I’ll keep pouring for the useful drunks.”"],
+          reply: ["“I’ll keep pouring for the useful drunks.”"],
           effects: {
             bond: 1, reputation: { kind: 1 }, flag: "mara-act4", flag2: "mission-tavern-act4",
             clue: "first-legend-glove", attitude: { mercy: 1 }, callback: "mara-puzzle-done",
@@ -3969,25 +3969,25 @@
         forbidFlags: ["glove-slip"],
       },
       lines: [
-        "Mara leans in. “Act IV’s loud. Felix is louder.”",
-        "“I’m still missing one drunk’s sentence about the left glove — but the pattern’s already ugly: palace deal, First Legend salute, a Chair that likes mirrors.”",
+        "Mara leans in. “Street’s loud. Felix is louder.”",
+        "“I’m still missing one drunk’s sentence about the left glove — but the pattern’s already ugly: palace deal, that old salute, a Chair that likes mirrors.”",
         "“Bring me the rest. Or survive long enough for another official to get stupid.”",
       ],
       choices: [
         {
           text: "I’ll get you the glove rumor.",
           tone: "pragmatic",
-          reply: ["“Bottle + stunt. You know the rent.”"],
+          reply: ["“Bottle and a stunt. You know the rent.”"],
           effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "mission-tavern-act4" },
         },
         {
-          text: "Felix first. Puzzle second.",
+          text: "Felix first. Then the glove.",
           tone: "defiant",
           reply: ["“Both. Order’s your problem.”"],
           effects: { bond: 1, reputation: { defiant: 1 }, flag: "mission-tavern-act4", flag2: "bookie-suspect" },
         },
         {
-          text: "Keep the soft version ready.",
+          text: "Keep the quiet version ready for me.",
           tone: "kind",
           reply: ["“Always.”"],
           effects: { bond: 1, reputation: { kind: 1 }, flag: "mission-tavern-act4" },
@@ -4002,13 +4002,13 @@
       when: { requireFlags: ["act4"], forbidFlag: "felix-fix-accepted" },
       lines: [
         "Felix looks illegally rich. Silk that knows senators. Rings that know your odds before you do.",
-        "“Big job. The Fix. You lose a high-stakes bout on purpose — fall pretty, crowd screams for blood.”",
+        "“Big job. You lose a high-stakes bout on purpose — fall pretty, crowd screams for blood.”",
         "“My friend upstairs — call him {leaderNick} if you like nicknames — steps in for the first time and demands mercy. Per our deal.”",
-        "“You walk with a massive purse. House cap dies. Top-tier steel becomes affordable. I walk with a legend. Everybody eats.”",
+        "“You walk with a massive purse. House cap dies. Top-tier steel becomes affordable. I walk richer. Everybody eats.”",
       ],
       choices: [
         {
-          text: "Lock The Fix. I’ll fall when you say.",
+          text: "Lock it. I’ll fall when you say.",
           tone: "greedy",
           reply: [
             "Felix’s smile could fund a villa. “Lock it at my desk before the bell. Lose on purpose. Look wounded. Cash ugly.”",
@@ -4019,10 +4019,10 @@
           },
         },
         {
-          text: "Mercy from the Chair. What’s the catch?",
+          text: "Mercy from upstairs. What’s the catch?",
           tone: "pragmatic",
           reply: [
-            "“Catch is trust. Also denarii. Lock The Fix at my desk, fall pretty, collect. Catch comes later — like all good catches.”",
+            "“Catch is trust. Also denarii. Lock it at my desk, fall pretty, collect. Catch comes later — like all good catches.”",
           ],
           effects: {
             bond: 1, reputation: { pragmatic: 1 }, flag: "felix-fix-accepted", flag2: "mission-bookie-act4",
@@ -4033,7 +4033,7 @@
           text: "Don’t sell me with the wine.",
           tone: "defiant",
           reply: [
-            "“Wouldn’t dream — unless the dream pays triple. Lock The Fix. Fall. Live. Get paid.”",
+            "“Wouldn’t dream — unless the dream pays triple. Lock it. Fall. Live. Get paid.”",
           ],
           effects: {
             reputation: { defiant: 1 }, flag: "felix-fix-accepted", flag2: "mission-bookie-act4",
@@ -4044,7 +4044,7 @@
           text: "If the district eats, I’m in.",
           tone: "kind",
           reply: [
-            "“…Soft. Unexpected. Still take the purse.” He taps the slate. “Lock The Fix before the bell.”",
+            "“…Unexpected. Still take the purse.” He taps the slate. “Lock it before the bell.”",
           ],
           effects: {
             bond: 1, reputation: { kind: 1 }, flag: "felix-fix-accepted", flag2: "mission-bookie-act4",
@@ -4063,10 +4063,10 @@
         forbidFlag: "felix-betrayed",
       },
       lines: [
-        "Felix has a new coat that smells like palace perfume and your unpaid sequel.",
+        "Felix has a new coat that smells like palace perfume and wet ink.",
         "“Payday landed. Cap’s dead. You’re flush. I’m untouchable.” He doesn’t bother whispering.",
-        "“About Act V — the Crown bout. The Chair and I have a different script now. You’re the product. I’m the broker.”",
-        "“Don’t look shocked. Shock is for people who can’t count. See you in the endgame — from whichever box pays better.”",
+        "He buffs a ring on his sleeve. “Crown bout’s coming. The Chair and I have a different arrangement now.”",
+        "“Don’t look shocked. Shock is for people who can’t count. See you from whichever box pays better.”",
       ],
       choices: [
         {
@@ -4081,16 +4081,16 @@
         {
           text: "The leash goes both ways. Remember that.",
           tone: "pragmatic",
-          reply: ["“Cute threat. File it under Act V.” His rings flash. Zero shame."],
+          reply: ["“Cute threat. Save it for the Crown.” His rings flash."],
           effects: {
             reputation: { pragmatic: 1 }, flag: "felix-betrayed", flag2: "act5-trap-set",
             felixBetray: true, clue: "felix-fix", bond: 1,
           },
         },
         {
-          text: "Enjoy the silk. Pit remembers.",
+          text: "Enjoy the silk. The pit remembers.",
           tone: "kind",
-          reply: ["He almost flinches. Almost. “Soft. Expensive soft.”"],
+          reply: ["He almost flinches. Almost. “Expensive soft.”"],
           effects: {
             reputation: { kind: 1 }, flag: "felix-betrayed", flag2: "act5-trap-set",
             felixBetray: true, clue: "felix-fix", attitude: { mercy: 1 },
@@ -4099,7 +4099,7 @@
         {
           text: "I’ll buy your stall back with interest.",
           tone: "greedy",
-          reply: ["“That’s the spirit. Competition is healthy. Betrayal is healthier.”"],
+          reply: ["“That’s the spirit. Competition is healthy.”"],
           effects: {
             reputation: { greedy: 1 }, flag: "felix-betrayed", flag2: "act5-trap-set",
             felixBetray: true, clue: "felix-fix", attitude: { humor: 1 },
@@ -4116,7 +4116,7 @@
       once: false,
       when: { requireFlags: ["act4", "kaeso-finale-forged"], afterWin: true, cooldown: 1 },
       lines: [
-        "Kaeso’s hammer hits hopeful. “You’re still alive. Good. The finale steel isn’t for a corpse.”",
+        "Kaeso’s hammer lands clean. “You’re still alive. Good. That blade isn’t for a corpse.”",
       ],
       choices: [
         {
@@ -4126,9 +4126,9 @@
           effects: { reputation: { defiant: 1 }, clearBout: true },
         },
         {
-          text: "Believe a little longer.",
+          text: "Keep the hinge hook empty a little longer.",
           tone: "kind",
-          reply: ["He almost smiles. “Dangerous habit.”"],
+          reply: ["He almost smiles. Wipes his hands on the apron."],
           effects: { reputation: { kind: 1 }, bond: 1, clearBout: true },
         },
       ],
@@ -4150,7 +4150,7 @@
           effects: { reputation: { kind: 1 }, clearBet: true },
         },
         {
-          text: "System’s still hungry.",
+          text: "Rome’s still taking its cut.",
           tone: "pragmatic",
           reply: ["“Always. We feed it less tonight.”"],
           effects: { reputation: { pragmatic: 1 }, clearBet: true },
@@ -4164,7 +4164,7 @@
       once: false,
       when: { requireFlags: ["act4", "bran-act4"], afterWin: true, cooldown: 1, forbidFlag: "bran-away" },
       lines: [
-        "Bran squints at your stance. “Still standing. Still not asking me about politics. Perfect coworker energy.”",
+        "Bran squints at your stance. “Still standing. Still not asking me about politics. Perfect.”",
       ],
       choices: [
         {
@@ -4174,7 +4174,7 @@
           effects: { reputation: { kind: 1 }, clearBout: true },
         },
         {
-          text: "Shift’s not over.",
+          text: "Shift’s not over yet.",
           tone: "pragmatic",
           reply: ["“Neither is mine. Shoo.”"],
           effects: { reputation: { pragmatic: 1 }, clearBout: true },
@@ -4188,19 +4188,19 @@
       once: false,
       when: { requireFlags: ["act4", "nix-is-the-crowd"], afterWin: true, cooldown: 1 },
       lines: [
-        "Nix claps like the stands live in his wrists. “That roar? That’s me. That’s Rome. Beautiful.”",
+        "Nix claps until his palms sting. “Did you hear that third roar? I timed it. Perfect.”",
       ],
       choices: [
         {
           text: "Stay in the front row.",
           tone: "greedy",
-          reply: ["“Already booked.”"],
+          reply: ["“Already booked through next week.”"],
           effects: { reputation: { greedy: 1 }, clearBout: true },
         },
         {
-          text: "Honest hunger. Fine.",
+          text: "Keep cheering like that.",
           tone: "pragmatic",
-          reply: ["“Logged. Loudly.”"],
+          reply: ["“Wasn’t planning to stop.”"],
           effects: { reputation: { pragmatic: 1 }, clearBout: true },
         },
       ],
@@ -4216,7 +4216,7 @@
       ],
       choices: [
         {
-          text: "Keep it soft. Keep it true.",
+          text: "Write it down. Don’t dress it up.",
           tone: "pragmatic",
           reply: ["“House rule.”"],
           effects: { reputation: { pragmatic: 1 }, bond: 1 },
@@ -4240,13 +4240,13 @@
       ],
       choices: [
         {
-          text: "Raise the line.",
+          text: "Raise my line, then.",
           tone: "greedy",
           reply: ["“Now we’re speaking palace.”"],
           effects: { reputation: { greedy: 1 }, clearBet: true },
         },
         {
-          text: "Don’t get comfortable.",
+          text: "Don’t get comfortable in that coat.",
           tone: "defiant",
           reply: ["“Comfort is a fee. I charge it.”"],
           effects: { reputation: { defiant: 1 }, clearBet: true },
@@ -4281,9 +4281,9 @@
           },
           followUp: {
             lines: [
-              "The glove hits the marble. Underneath: an iron chain brand, split by a jagged tear — the cuff the First Legend ripped free before the Crown fight.",
-              "“I was that prisoner,” he says. No theater. “I invented the salute the stands still scream. Then I took the Chair. Then I learned.”",
-              "“My name is Severus. Rome scrubbed the rest. Names are for the sand. The Chair keeps the scar.”",
+              "The glove hits the marble. Underneath: an iron chain brand, split by a jagged tear — the cuff ripped free before a Crown fight twenty years ago.",
+              "“I was that prisoner,” he says. No theater. “I tore the cuff. The stands copied the salute. Then I took the Chair.”",
+              "“My name is Severus. Rome scrubbed the rest.”",
             ],
             choices: [
               {
@@ -4297,20 +4297,20 @@
                 followUp: {
                   id: "leader-act5-truth",
                   lines: [
-                    "Severus doesn’t flinch. “Every reformer who sits here says the same speech. End the pit. Spare the district. Feed the clinic.”",
-                    "“Then the stands starve for blood. Then the Empire asks where its sand-tax went. Then you learn: Rome wants blood. Not metaphor. Policy.”",
-                    "“Nix isn’t a villain. He’s the honest face of the cheap seats. The crowd is the cage. I am only the lock.”",
-                    "He steps aside from the Chair like a man giving up a coat that never fit. “Take it. Mean well. Watch the weight close.”",
+                    "Severus doesn’t flinch. “Every fighter who sits here says the same thing. End the pit. Spare the district. Feed the clinic.”",
+                    "“Then the stands go quiet. Then the Empire asks where its sand-tax went. Then someone burns a street to make the point.”",
+                    "He glances toward the cheap seats. “There’s a dealer down there who never misses a bout. He’s not wrong about what they want.”",
+                    "He steps aside from the Chair. “Take it. Mean well. See what morning brings.”",
                   ],
                   choices: [
                     {
                       text: "I’ll end it. Watch me.",
                       tone: "defiant",
                       reply: [
-                        "You sit. The marble is colder than spite.",
-                        "For one clean breath, the district feels solvable.",
-                        "Then the roar from below arrives on schedule — hungry, unpaid, eternal.",
-                        "Severus almost smiles. “There. You heard it. Enforce the cycle, or watch Rome burn the street that raised you.”",
+                        "You sit. The marble is cold under your palms.",
+                        "For one breath the district feels solvable.",
+                        "Then the roar from below arrives — hungry, unpaid, on time.",
+                        "Severus almost smiles. “There. You heard it. Keep the sand wet, or watch Rome burn the street that raised you.”",
                       ],
                       effects: {
                         reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4321,9 +4321,8 @@
                       text: "Tell me the numbers. Not the poetry.",
                       tone: "pragmatic",
                       reply: [
-                        "You sit. He lists the blood tax like a clerk: quotas, senators, riots if the sand goes quiet.",
-                        "Good intentions survive about as long as a first bout.",
-                        "The Chair fits. That is the problem.",
+                        "You sit. He lists quotas like a clerk: senators, riots if the sand goes quiet, blades by morning.",
+                        "The Chair fits.",
                         "“Enforce it,” Severus says. “Or someone crueler will.”",
                       ],
                       effects: {
@@ -4335,9 +4334,7 @@
                       text: "I’ll keep the worst off the people I love.",
                       tone: "kind",
                       reply: [
-                        "You sit. Mercy is still a budget line.",
-                        "You already know which doors you’ll protect first — and which you’ll feed.",
-                        "The weight closes anyway. Soft hands still sign hard warrants.",
+                        "You sit. You already know which doors you’ll protect first — and which you’ll feed.",
                         "Severus nods once. “That’s how I started. See how long it lasts.”",
                       ],
                       effects: {
@@ -4350,7 +4347,7 @@
                       tone: "greedy",
                       reply: [
                         "You sit. Gold looks different from up here — heavier, quieter, already spent.",
-                        "The stands cheer the shape of a King. They do not cheer kindness.",
+                        "The stands cheer the shape of a King.",
                         "Severus steps back into shadow. “Then you already understand. Collect.”",
                       ],
                       effects: {
@@ -4372,16 +4369,16 @@
                 followUp: {
                   id: "leader-act5-truth-b",
                   lines: [
-                    "“Correct,” Severus says. “Crowd hunger. Empire blood tax. Reformers who take the Chair learn the same lesson.”",
+                    "“Correct,” Severus says. “The stands starve without blood. The Empire taxes sand. Fighters who take the Chair learn the same lesson.”",
                     "“The pit doesn’t end. It changes the face in the High Box.”",
-                    "He yields the rail. “Sit. Mean it. Then enforce it.”",
+                    "He yields the rail. “Sit. Mean it. Then keep the sand wet.”",
                   ],
                   choices: [
                     {
                       text: "I’ll break the pattern.",
                       tone: "defiant",
                       reply: [
-                        "You take the Chair. The pattern recognizes you immediately.",
+                        "You take the Chair.",
                         "Severus: “They all say that. Then morning’s prisoner blades come due.”",
                       ],
                       effects: {
@@ -4390,10 +4387,10 @@
                       },
                     },
                     {
-                      text: "I understand the cage. I’ll sit anyway.",
+                      text: "I see the trap. I’ll sit anyway.",
                       tone: "pragmatic",
                       reply: [
-                        "You sit. Understanding is not escape.",
+                        "You sit.",
                         "The district below keeps breathing because the sand stays wet.",
                       ],
                       effects: {
@@ -4402,11 +4399,11 @@
                       },
                     },
                     {
-                      text: "I’ll try to be a softer lock.",
+                      text: "I’ll try to close fewer doors.",
                       tone: "kind",
                       reply: [
-                        "You sit. Soft locks still close.",
-                        "Severus leaves you with the roar and the math.",
+                        "You sit.",
+                        "Severus leaves you with the roar and a stack of warrants.",
                       ],
                       effects: {
                         reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4418,7 +4415,7 @@
                       tone: "greedy",
                       reply: [
                         "You sit. The ledgers are already open.",
-                        "Blood is the currency. Everything else is commentary.",
+                        "Blood is what’s counted. Everything else is a margin note.",
                       ],
                       effects: {
                         reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4439,7 +4436,7 @@
                 followUp: {
                   id: "leader-act5-truth-c",
                   lines: [
-                    "Something like gratitude flickers — then dies. “Don’t. The Chair eats names.”",
+                    "Something like gratitude flickers — then dies. “Don’t. Names don’t last up here.”",
                     "“Rome needs blood. The Empire razes districts that forget. Take the seat. Keep what you can of the people you love — and feed the rest to the sand.”",
                   ],
                   choices: [
@@ -4456,11 +4453,11 @@
                       },
                     },
                     {
-                      text: "I’ll take the weight. Clear-eyed.",
+                      text: "I’ll take the weight. Eyes open.",
                       tone: "pragmatic",
                       reply: [
-                        "You sit. Clear eyes still sign the morning blade order.",
-                        "The cycle doesn’t need your enthusiasm. Only your compliance.",
+                        "You sit. Eyes open still sign the morning blade order.",
+                        "The warrants don’t need your enthusiasm. Only your hand.",
                       ],
                       effects: {
                         reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4471,7 +4468,7 @@
                       text: "I’ll protect who I can.",
                       tone: "kind",
                       reply: [
-                        "You sit. Protection becomes triage.",
+                        "You sit. Protection becomes a short list.",
                         "Severus leaves without a blessing. The stands do not notice.",
                       ],
                       effects: {
@@ -4505,16 +4502,16 @@
                 followUp: {
                   id: "leader-act5-truth-d",
                   lines: [
-                    "“Sold in,” Severus corrects. “The product is blood. The customer is Rome. Sit down.”",
+                    "“Sold in,” Severus corrects. “Rome pays in blood. Sit down.”",
                     "“Every soft King learns the hard price. Faster if they’re clever.”",
                   ],
                   choices: [
                     {
-                      text: "I’ll rewrite the product.",
+                      text: "I’ll rewrite what Rome pays for.",
                       tone: "defiant",
                       reply: [
-                        "You sit. The product does not rewrite.",
-                        "It revises you.",
+                        "You sit.",
+                        "The ledgers do not rewrite. They revise you.",
                       ],
                       effects: {
                         reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4525,7 +4522,7 @@
                       text: "Margins and mercy. I’ll balance both.",
                       tone: "pragmatic",
                       reply: [
-                        "You sit. Balance is a euphemism for rationing corpses.",
+                        "You sit.",
                         "Severus steps away. Your problem now.",
                       ],
                       effects: {
@@ -4537,8 +4534,8 @@
                       text: "Still going to try to be decent.",
                       tone: "kind",
                       reply: [
-                        "You sit. Decent is a private religion up here.",
-                        "The stands worship volume.",
+                        "You sit.",
+                        "The stands cheer volume. They don’t cheer kindness.",
                       ],
                       effects: {
                         reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4550,7 +4547,7 @@
                       tone: "greedy",
                       reply: [
                         "You sit. The purse is the district’s pulse.",
-                        "Severus: “Don’t spend it all on hope.”",
+                        "Severus: “Don’t spend it all on hinges.”",
                       ],
                       effects: {
                         reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4574,7 +4571,7 @@
           },
           followUp: {
             lines: [
-              "The glove drops. Torn-shackle scar. Prisoner brand, ripped free. First Legend.",
+              "The glove drops. Torn-shackle scar through an iron chain brand. Prisoner cuff, ripped free.",
               "“Severus,” he says. “That was my name when I still thought winning meant leaving.”",
               "“It doesn’t. Sit.”",
             ],
@@ -4584,7 +4581,7 @@
                 tone: "defiant",
                 reply: [
                   "The Chair accepts you without argument.",
-                  "Ending this will look identical to continuing it — until morning’s blade order.",
+                  "Morning’s blade order is already on the table.",
                 ],
                 effects: {
                   reputation: { defiant: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
@@ -4593,10 +4590,10 @@
                 },
               },
               {
-                text: "I sit. Eyes open.",
+                text: "I sit with my eyes open.",
                 tone: "pragmatic",
                 reply: [
-                  "You sit. Eyes open changes nothing about the roar.",
+                  "You sit. The roar does not care about your eyes.",
                   "Severus: “Good. Blind Kings break faster.”",
                 ],
                 effects: {
@@ -4609,8 +4606,8 @@
                 text: "I sit. I’ll spare who I can.",
                 tone: "kind",
                 reply: [
-                  "You sit. Sparing becomes a schedule.",
-                  "The rest of the schedule is blood.",
+                  "You sit. Sparing becomes a short list.",
+                  "The rest of the list is blood.",
                 ],
                 effects: {
                   reputation: { kind: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
@@ -4645,15 +4642,15 @@
           },
           followUp: {
             lines: [
-              "He pulls the glove. Scar. Truth. Name: Severus.",
-              "“I’m not lecturing. I’m handing you the bill.”",
+              "He pulls the glove. The scar. The brand. He sets the gold aside.",
+              "“Severus,” he says. “I’m not lecturing. I’m handing you the bill.”",
               "“Take the Chair. Love them. Feed the sand anyway.”",
             ],
             choices: [
               {
                 text: "I’ll find another way.",
                 tone: "defiant",
-                reply: ["You sit. Another way is a rumor the Chair stops whispering."],
+                reply: ["You sit. The warrants on the rail do not negotiate."],
                 effects: {
                   reputation: { defiant: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
                   flag3: "crown-taken", crownScar: true, crownAscend: true,
@@ -4661,7 +4658,7 @@
                 },
               },
               {
-                text: "Bill received.",
+                text: "I heard the bill. I’m sitting.",
                 tone: "pragmatic",
                 reply: ["You sit. The bill does not negotiate."],
                 effects: {
@@ -4704,13 +4701,13 @@
           },
           followUp: {
             lines: [
-              "Glove off. Scar. Severus. Inventory of a curse.",
-              "“Crowd. Empire. Blood tax. Same numbers I inherited.”",
-              "“Your move, King.”",
+              "Glove off. Scar through the brand. He names himself Severus and sets the gold aside.",
+              "“Crowd. Empire. Sand-tax. Same numbers I inherited.”",
+              "“Your move.”",
             ],
             choices: [
               {
-                text: "I’ll audit the whole machine.",
+                text: "I’ll audit every warrant on that rail.",
                 tone: "defiant",
                 reply: ["You sit. Audits don’t stop the roar."],
                 effects: {
@@ -4732,7 +4729,7 @@
               {
                 text: "I’ll still try to be better than you.",
                 tone: "kind",
-                reply: ["You sit. Better is a private score."],
+                reply: ["You sit. The stands do not keep that score."],
                 effects: {
                   reputation: { kind: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
                   flag3: "crown-taken", crownScar: true, crownAscend: true,
@@ -4764,8 +4761,8 @@
       lines: [
         "Felix is dragged into the High Box light looking smaller without an audience that owes him money.",
         "Silk ruined. Rings confiscated. The smile tries to negotiate and finds no market.",
-        "“My King,” he tries. “The Fix made you rich enough to sit there. That’s partnership.”",
-        "You can throw him into the pit — strip the gold, make him fight, laugh when the sand closes — or spare him broke on a short leash.",
+        "“My King,” he tries. “That dive made you rich enough to sit there. That’s partnership.”",
+        "He waits. The stands lean in for a verdict.",
       ],
       choices: [
         {
@@ -4773,8 +4770,8 @@
           tone: "defiant",
           reply: [
             "Felix’s gold hits the marble in a cheap rain. The stands love a bookie who can’t buy a call.",
-            "He lasts less than a prayer. You do not look away. Severus would have approved the math.",
-            "The stall will need a new face next cycle. Someone hungrier. Someone who never met you.",
+            "He lasts less than a prayer. You do not look away.",
+            "The stall will need a new face. Someone hungrier. Someone who never met you.",
           ],
           effects: {
             reputation: { defiant: 1 }, flag: "felix-fate-done", flag2: "felix-fate-pit",
@@ -4787,7 +4784,7 @@
           reply: [
             "You strip him to chalk dust and a collar of debt.",
             "“Run my books,” you say. “Badly, and the pit still has a vacancy.”",
-            "Felix bows like a man learning a new religion. Bitter. Useful. Alive.",
+            "Felix bows. Bitter. Useful. Alive.",
           ],
           effects: {
             reputation: { pragmatic: 1 }, flag: "felix-fate-done", flag2: "felix-fate-leash",
@@ -4800,7 +4797,6 @@
           reply: [
             "You leave him breathing and penniless.",
             "He will hustle again — smaller, meaner, under your shadow.",
-            "Mercy, in this district, still looks like a leash.",
           ],
           effects: {
             reputation: { kind: 1 }, flag: "felix-fate-done", flag2: "felix-fate-zero",
@@ -4831,26 +4827,26 @@
       when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-kaeso" },
       lines: [
         "Kaeso is already at the forge when the decree arrives — twenty fresh prisoner blades by morning.",
-        "He reads it twice. The workbench he cleared for “normal tools” looks obscene in the firelight.",
-        "When he looks up, hope is gone so cleanly it leaves a draft.",
-        "“You were supposed to end it,” he says. Not loud. Not cruel. Just broken in front of you.",
+        "He reads it twice. Folds it once. Sets it on the workbench he cleared for hinges.",
+        "He looks at the empty peg on the wall, then at you.",
+        "“You were supposed to end it.”",
       ],
       choices: [
         {
           text: "Rome will burn us if the sand goes quiet.",
           tone: "pragmatic",
           reply: [
-            "He nods once, like a man agreeing the weather is fatal.",
-            "“Then don’t ask me to believe again.” His hammer starts. It sounds like a funeral that learned a trade.",
+            "He nods once.",
+            "“Then don’t ask me to believe again.” He picks up the hammer and starts on the first blade.",
           ],
           effects: { reputation: { pragmatic: 1 }, flag: "ending-kaeso", endingKaeso: true, bond: -1 },
         },
         {
-          text: "I meant to. The Chair doesn’t care what I meant.",
+          text: "I meant to. The warrant didn’t ask what I meant.",
           tone: "kind",
           reply: [
             "Kaeso’s mouth twists. Almost a laugh. Almost.",
-            "“I forged you a finale. You forged me a quota.” He turns back to the iron. “Go be King somewhere I can’t see.”",
+            "“I forged you a blade. You forged me a quota.” He turns back to the iron. “Go be King somewhere I can’t see.”",
           ],
           effects: { reputation: { kind: 1 }, flag: "ending-kaeso", endingKaeso: true, attitude: { mercy: 1 } },
         },
@@ -4859,7 +4855,7 @@
           tone: "defiant",
           reply: [
             "“Then stop pretending you came for my son.”",
-            "The bellows groan. Twenty blades by morning. He will make them. That is the heartbreak.",
+            "The bellows groan. Twenty blades by morning. He will make them.",
           ],
           effects: { reputation: { defiant: 1 }, flag: "ending-kaeso", endingKaeso: true, attitude: { spite: 1 } },
         },
@@ -4867,7 +4863,7 @@
           text: "You’ll be paid well. Best steel in Rome.",
           tone: "greedy",
           reply: [
-            "Kaeso stares through you. “Pay doesn’t put dust back on a dream.”",
+            "Kaeso stares through you. “Pay doesn’t put dust back on a bench.”",
             "He takes the order. He does not take your hand.",
           ],
           effects: { reputation: { greedy: 1 }, flag: "ending-kaeso", endingKaeso: true },
@@ -4882,9 +4878,9 @@
       once: true,
       when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-livia" },
       lines: [
-        "Livia does not look surprised. She looked like this in Act III — tired, clear, already done with speeches.",
-        "“King,” she says, testing the word like a bad suture. “I saw the system. I still see it.”",
-        "She meets your eyes. No flinch. “Keep the worst of it off my patients. That’s the ask. Not a revolution.”",
+        "Livia does not look surprised. Same tired eyes as the night she restocked linen for weather that never broke.",
+        "“King,” she says, testing the word like a bad suture.",
+        "She meets your eyes. No flinch. “Keep the worst of it off my patients. That’s the ask.”",
       ],
       choices: [
         {
@@ -4908,7 +4904,7 @@
         {
           text: "The clinic stays open if it stays useful.",
           tone: "greedy",
-          reply: ["“Useful is fine. Cruelty with a budget is still cruelty — but I’ll take open.”"],
+          reply: ["“Useful is fine. I’ll take open.”"],
           effects: { reputation: { greedy: 1 }, flag: "ending-livia", endingLivia: true },
         },
       ],
@@ -4926,9 +4922,9 @@
       },
       lines: [
         "Bran leans on the spear rack like the sundial still owes him money.",
-        "“So you’re the Chair now,” he says. Not impressed. Not scared. Clocked-in.",
+        "“So you’re the Chair now,” he says. Clocked-in.",
         "“I don’t do politics. I do shift length. Wife. Kids. Coast if the gods allow.”",
-        "You can promote him to personal guard — steady pay, safe post, a life that isn’t the Yard’s boredom.",
+        "He glances at the sundial. “You needing something, or just showing the new coat?”",
       ],
       choices: [
         {
@@ -4944,10 +4940,10 @@
           },
         },
         {
-          text: "Promote him. I need someone boring and loyal.",
+          text: "Promote him. I need someone steady who shows up.",
           tone: "pragmatic",
           reply: [
-            "“Boring is my brand.” He nods. “Personal guard. Fine. Kids eat. Wife sleeps. I can live with that.”",
+            "“I can do steady.” He nods. “Personal guard. Fine. Kids eat. Wife sleeps. I can live with that.”",
           ],
           effects: {
             reputation: { pragmatic: 1 }, flag: "ending-bran", flag2: "bran-promoted",
@@ -4986,22 +4982,22 @@
       once: true,
       when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-nix" },
       lines: [
-        "Nix is already staging the cheer like a conductor who owns the orchestra.",
-        "“Pit keeps going,” he says, delighted, zero apology. “I knew you’d get it. Or the Chair would teach you.”",
+        "Nix is already chalking tomorrow’s bracket on a shutter, stool parked by the rail.",
+        "“Pit keeps going,” he says, delighted. “I knew you’d keep the sand wet. Or the Chair would teach you.”",
         "He turns to the alley and raises both arms. The first roar answers like it was waiting on a cue.",
-        "“Front row forever. I am the crowd. Welcome to the job, Crown.”",
+        "“Front row’s mine. Welcome to the job.”",
       ],
       choices: [
         {
-          text: "Keep them loud. That’s the cage.",
+          text: "Keep them loud.",
           tone: "pragmatic",
-          reply: ["“Logged. Loudly.” His grin is the stands distilled."],
+          reply: ["“Wasn’t planning to stop.” He starts the next chant."],
           effects: { reputation: { pragmatic: 1 }, flag: "ending-nix", endingNix: true, bond: 1 },
         },
         {
           text: "Don’t pretend this is friendship.",
           tone: "defiant",
-          reply: ["“It isn’t. It’s honesty. Rarer.” He keeps cheering anyway."],
+          reply: ["“It isn’t. It’s Saturday.” He keeps cheering anyway."],
           effects: { reputation: { defiant: 1 }, flag: "ending-nix", endingNix: true },
         },
         {
@@ -5013,7 +5009,7 @@
         {
           text: "Cheer louder. Fill my box.",
           tone: "greedy",
-          reply: ["“Already booked.” He means it like a contract."],
+          reply: ["“Already booked through next week.”"],
           effects: { reputation: { greedy: 1 }, flag: "ending-nix", endingNix: true, bond: 1 },
         },
       ],
@@ -5026,13 +5022,13 @@
       once: true,
       when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-mara" },
       lines: [
-        "Mara pours without asking what you drink. The Crooked Crown knows the shape of a new face in the High Box.",
-        "“Same wheel,” she says. Sharp. Clear-eyed. “New silhouette upstairs.”",
+        "Mara pours without asking what you drink. The Crooked Crown already knows the new face upstairs.",
+        "“Same pour,” she says. Sharp. Clear-eyed. “New silhouette.”",
         "She slides the cup over. “I’ll keep listening when senators get stupid. You keep the district from burning. Deal?”",
       ],
       choices: [
         {
-          text: "Deal. Keep the soft intel coming.",
+          text: "Deal. Keep the quiet intel coming.",
           tone: "pragmatic",
           reply: ["“House rule.” She taps the cup. “Welcome to the worst promotion in Rome.”"],
           effects: { reputation: { pragmatic: 1 }, flag: "ending-mara", endingMara: true, bond: 1 },
@@ -5044,7 +5040,7 @@
           effects: { reputation: { kind: 1 }, flag: "ending-mara", endingMara: true, bond: 1 },
         },
         {
-          text: "If the wheel turns, I want the leverage.",
+          text: "If things turn, I want the leverage.",
           tone: "defiant",
           reply: ["“Then tip well and don’t get cute with my regulars.”"],
           effects: { reputation: { defiant: 1 }, flag: "ending-mara", endingMara: true },
@@ -5065,10 +5061,10 @@
       priority: 100,
       once: false,
       when: { requireFlags: ["act5", "ending-kaeso"], cooldown: 1 },
-      lines: ["Kaeso doesn’t look up. The morning blades are already singing. Hope does not."],
+      lines: ["Kaeso doesn’t look up. The morning blades are already singing."],
       choices: [
         {
-          text: "…",
+          text: "I’ll leave you to the quota.",
           tone: "pragmatic",
           reply: ["The hammer answers for him."],
           effects: { reputation: { pragmatic: 1 } },
@@ -5081,10 +5077,10 @@
       priority: 100,
       once: false,
       when: { requireFlags: ["act5", "ending-nix"], afterWin: true, cooldown: 1 },
-      lines: ["Nix is still cheering like the pit invented joy. “Told you. Blood’s the product.”"],
+      lines: ["Nix is still cheering like the pit invented joy. “Told you. Best week of the year.”"],
       choices: [
         {
-          text: "Keep the volume.",
+          text: "Louder.",
           tone: "greedy",
           reply: ["“Always.”"],
           effects: { reputation: { greedy: 1 }, clearBout: true },
@@ -5102,7 +5098,7 @@
       lines: [
         "New coat. Same chalk smell. He grins like a man who bought a stall at a fire sale.",
         "“Cassius,” he says. “Previous guy made a bad bet. I’m not him. I’m hungrier.”",
-        "“You look familiar in a mythic way. Don’t care. Read the board. Blind tickets feed me.”",
+        "“You look familiar. Don’t care. Read the board. Blind tickets feed me.”",
       ],
       choices: [
         {
@@ -5124,7 +5120,7 @@
           effects: { reputation: { kind: 1 }, flag: "cassius-intro-done" },
         },
         {
-          text: "Hungry’s fine. Loyal’s priced.",
+          text: "Hungry’s fine. Loyalty has a price.",
           tone: "greedy",
           reply: ["“Now we’re negotiating.”"],
           effects: { reputation: { greedy: 1 }, flag: "cassius-intro-done", bond: 1 },
@@ -5143,7 +5139,7 @@
       ],
       choices: [
         {
-          text: "Stay useful.",
+          text: "Stay useful and you’ll keep breathing.",
           tone: "pragmatic",
           reply: ["“Usefulness is my religion now.”"],
           effects: { reputation: { pragmatic: 1 }, flag: "felix-leash-intro" },
@@ -5155,13 +5151,13 @@
           effects: { reputation: { defiant: 1 }, flag: "felix-leash-intro" },
         },
         {
-          text: "Earn the leash softer.",
+          text: "Earn a softer leash.",
           tone: "kind",
-          reply: ["“…Soft. Unexpected. I’ll take it.”"],
+          reply: ["“…Unexpected. I’ll take it.”"],
           effects: { reputation: { kind: 1 }, flag: "felix-leash-intro", bond: 1 },
         },
         {
-          text: "Profit first. Ego never.",
+          text: "Profit first. Ego never again.",
           tone: "greedy",
           reply: ["“House rules.”"],
           effects: { reputation: { greedy: 1 }, flag: "felix-leash-intro" },
@@ -5192,7 +5188,7 @@
           effects: { reputation: { pragmatic: 1 }, flag: "felix-zero-intro" },
         },
         {
-          text: "Try being less fatal this cycle.",
+          text: "Try being less fatal this time.",
           tone: "kind",
           reply: ["“No promises. Only odds.”"],
           effects: { reputation: { kind: 1 }, flag: "felix-zero-intro" },
@@ -5224,7 +5220,7 @@
           effects: { reputation: { kind: 1 }, flag: "rufus-intro-done", bond: 1 },
         },
         {
-          text: "Same shift. Same rules.",
+          text: "Same post. Same rules as your dad.",
           tone: "pragmatic",
           reply: ["“Clocked in. Don’t die cute.”"],
           effects: { reputation: { pragmatic: 1 }, flag: "rufus-intro-done" },
@@ -5371,7 +5367,7 @@
     "Gold rings and a silk coat. Hired slate-boy in tow.",
     "Openly bragging about drinking with higher-ups.",
     "Palace perfume on the coat. Rings that know senators. Teasing a payday that eats the 60d house cap.",
-    "High-roller silk. Untouchable grin. House cap dead. Selling your sequel upstairs.",
+    "High-roller silk. Untouchable grin. House cap dead. Selling you upstairs.",
   ];
 
   const LEADER_NICKNAMES = [
@@ -5403,7 +5399,7 @@
       "Dive money spends. {prevName} didn’t. {prevCause} kept the receipt.",
     ],
     "pit meat": [
-      "{prevName} · {prevWins} wins · gone to {prevCause}. Another name the sand filed under maybe.",
+      "{prevName} · {prevWins} wins · gone to {prevCause}. Another name the sand keeps short.",
       "The district shrugs: {prevName} fought, fell, and left an echo anyway.",
     ],
     default: [
@@ -5470,17 +5466,17 @@
     ],
     dive: [
       "Whispers about a pretty fall. Refs suddenly afford better sandals.",
-      "“Dive money,” someone spit-whispers. “Act IV’s going to be worse.”",
+      "“Dive money,” someone spit-whispers. “Next one’s going to be worse.”",
     ],
     fallen: [
       "They still say {prevName}’s name wrong — but they say it.",
-      "{prevName} went to {prevCause}. The street files it under echo.",
+      "{prevName} went to {prevCause}. The street keeps the short version.",
       "A kid asks if {prevName} is coming back. Nobody answers clean.",
     ],
     act3: [
       "Whispers about a mirrored salute in the High Box. Nobody agrees on the nickname — {leaderNick}, maybe.",
       "Felix was seen dining with senators. The alley calls it networking. Mara calls it a tell.",
-      "Kaeso’s hammer is late again — hopeful late, not angry late.",
+      "Kaeso’s hammer is late again — clearing the bench late, not angry late.",
       "Someone swears a palace official got drunk at The Crooked Crown and talked about a glove.",
     ],
     "act3-highbox": [
@@ -5489,7 +5485,7 @@
     ],
     "act3-glove": [
       "Loose tongue at Mara’s: the left glove never comes off. Feasts. Council. Warrants.",
-      "“Never,” the rumor says. “Not even to eat.” The street files it under careful.",
+      "“Never,” the rumor says. “Not even to eat.” The street keeps that one quiet.",
     ],
     "act3-felix": [
       "Felix’s new coat smells like palace perfume. He’s teasing a payday that laughs at the 60d cap.",
@@ -5497,13 +5493,13 @@
     ],
     "act3-kaeso": [
       "Forge light after midnight. Kaeso’s clearing the workbench like the pit might end.",
-      "Someone heard Kaeso say hope out loud. The alley doesn’t know whether to cheer or flinch.",
+      "Someone heard Kaeso talk plow blades out loud. The alley doesn’t know whether to cheer or flinch.",
     ],
     act4: [
-      "Street rumor: Felix locked a once-in-a-lifetime dive with someone upstairs. The alley calls it The Fix.",
+      "Street rumor: Felix locked a once-in-a-lifetime dive with someone upstairs.",
       "Cheap seats practice screaming for blood — then choking when a gilded glove says mercy.",
-      "Kaeso’s forge burns late. Someone swears he’s making finale steel for a fighter who ends pits.",
-      "Nix told a porter he is the crowd. The porter laughed. Nix didn’t.",
+      "Kaeso’s forge burns late. Someone swears he’s making a blade for a fighter who clears the sand.",
+      "Nix told a porter he kept a stool by the rail. The porter laughed. Nix didn’t.",
     ],
     "act4-fix": [
       "“Fall pretty,” a chalk boy whispers. “High Box stands up. Mercy. Then the purse that breaks the 60d joke.”",
@@ -5514,22 +5510,22 @@
       "Cheap seats reenact the mercy salute with wine cups. Rome pretends it planned that.",
     ],
     "act4-betrayal": [
-      "Felix’s new coat smells like palace perfume and unpaid sequels. The alley says he sold the fighter upstairs.",
-      "“Untouchable,” Felix told a senator. The senator told Mara. Mara told the Ledger.",
+      "Felix’s new coat smells like palace perfume and wet ink. The alley says he sold the fighter upstairs.",
+      "“Untouchable,” Felix told a senator. The senator told Mara. Mara told the street.",
     ],
     "act4-nix": [
-      "Nix is cheerful in a way that scares soft people. “Rome wants blood. So do I.” Zero apology.",
-      "Market stall chalk: FRONT ROW FOREVER. The ink is still wet. So is the honesty.",
+      "Nix chalked FRONT ROW on a crate lid and slept great. Best week he’s had all year, he says.",
+      "Market stall stool parked by the rail. Ink still wet on the bracket.",
     ],
     "act4-kaeso": [
       "Forge light after midnight. Kaeso talks like the pit can end. The alley doesn’t know whether to cheer or flinch.",
-      "Someone heard Kaeso say “finale steel” out loud. Hope is a bad habit he’s catching on purpose.",
+      "Someone heard Kaeso say “plow blades” out loud. He’s clearing the hinge hook on purpose.",
     ],
     act5: [
       "Whispers from the High Box: the gilded glove came off. Nobody agrees on the scar. Everybody agrees on the roar.",
       "Someone says the Chair has a new face. Someone else says the Chair always did.",
-      "Kaeso’s forge is loud again — quota loud, not hope loud.",
-      "Nix is already teaching kids the cheer for the next Crown. He looks happy. That should scare someone.",
+      "Kaeso’s forge is loud again — twenty blades by morning loud.",
+      "Nix is already teaching kids the cheer for the next Crown. Stool still by the rail.",
     ],
     "act5-scar": [
       "“Torn shackle,” a porter insists. “First Legend. Same salute. Same damn Chair.”",
@@ -5541,14 +5537,14 @@
     ],
     "act5-felix": [
       "Bookie gossip splits: pit death or leash. Either way the slate stays hungry.",
-      "Someone saw Felix without silk. The street filed it under overdue.",
+      "Someone saw Felix without silk. The street called it overdue.",
     ],
     "act5-kaeso": [
-      "Twenty prisoner blades by morning. Kaeso’s hammer sounds like a man who stopped dreaming on purpose.",
-      "Forge light after midnight — order light, not hope light.",
+      "Twenty prisoner blades by morning. Kaeso’s hammer doesn’t pause for conversation.",
+      "Forge light after midnight — order light. The hinge hook is empty again.",
     ],
     ng: [
-      "New cycle chalk on an old wall. The street swears the High Box looks familiar.",
+      "Fresh chalk on an old wall. The street swears the High Box looks familiar.",
       "Someone says the last Crown meant well. Someone else buys a ticket anyway.",
     ],
     "ng-cassius": [
@@ -5557,7 +5553,7 @@
     ],
     "ng-rufus": [
       "Yard’s got Bran’s kid on the post. Rufus. Same lean. Better knees. Sundial still evil.",
-      "“Dad got the soft guard job,” Rufus told a porter. “I’m the boring sequel.”",
+      "“Dad got the soft guard job,” Rufus told a porter. “I’m the new post. Same sundial.”",
     ],
   };
 
