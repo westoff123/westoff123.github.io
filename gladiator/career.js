@@ -1017,6 +1017,7 @@
   }
 
   function onMercy(run, fightMax) {
+    if (!run.endless) run.grudge = run.currentId;
     run.currentId = null;
     run.endless = false;
     run.endlessWave = 0;
@@ -1029,6 +1030,11 @@
 
   function onWin(run, fight, hp, fightMax) {
     let purse = fight.purse + Math.min(16, Math.floor(run.fans / 3));
+    const grudge = run.grudge === fight.id;
+    if (grudge) {
+      purse += 25;
+      run.grudge = null;
+    }
     if (run.patron === "gallus") purse += 12;
     purse += run.partyTip || 0;
     if (fight.kind === "varro") purse += (run.rivalHeat | 0) * 15;
@@ -1046,6 +1052,7 @@
     run.hp = Math.max(1, Math.min(hpMax(run), Math.round(hp)));
     freshness(run);
     const bits = [fight.title + " is down. Purse +" + purse + "."];
+    if (grudge) bits.push("Grudge settled. The purse includes 25 extra denarii.");
     if (rent) bits.push("The house added " + rent + ".");
     else if (run.fans >= 4) bits.push("The cheap seats shouted the name.");
     const maxNow = hpMax(run);
@@ -1312,6 +1319,10 @@
       offers.forEach((f) => {
         const cardEl = el("div", "fight-card" + (f.booked ? " booked" : ""));
         cardEl.appendChild(el("b", null, f.kicker + " — " + f.title));
+        if (run.grudge === f.id) {
+          cardEl.classList.add("grudge");
+          cardEl.appendChild(el("strong", null, "Grudge match · Faster opponent · +25 denarii"));
+        }
         cardEl.appendChild(el("span", null, f.tagline));
         let money = "Purse " + f.purse;
         if (run.patron === "gallus") money += " + Gallus";

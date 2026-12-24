@@ -7,7 +7,8 @@
 <meta name="description" content="Rome Wants Blood. Win your freedom in the pit. Build Crowd Hype and face the verdict in this punk gladiator roguelite.">
 <title>Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ff2d4a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3Cpath fill='%23ffe14a' d='M3 3h1v1H3zm9 2h1v1h-1zM2 12h2v1H2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=verdict">
+<link rel="stylesheet" href="style.css?v=eclipse">
+<link rel="stylesheet" href="eclipse.css?v=1">
 </head>
 <body>
 <div id="app" data-mode="title" data-fight="0" data-hp="100" data-stam="100" data-ehp="0" data-frenzy="0">
@@ -17,10 +18,10 @@
       <div id="hud">
         <div class="bars">
           <div class="bar hp" id="hp-bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-            <span class="fill" id="hp-fill"></span><b>HP</b>
+            <span class="fill" id="hp-fill"></span><b id="hp-num">HP</b>
           </div>
           <div class="bar st" id="st-bar" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-            <span class="fill" id="st-fill"></span><b>ST</b>
+            <span class="fill" id="st-fill"></span><b id="st-num">ST</b>
           </div>
           <div class="hype-info">
             <span>Crowd Hype <b id="hype-value">0</b></span>
@@ -44,6 +45,8 @@
         </div>
         <div id="frenzy-tag" hidden>ARENA FRENZY</div>
         <div id="special-hint"></div>
+        <div id="dare" hidden><span id="dare-text"></span><i></i></div>
+        <div id="score-tag" hidden></div>
       </div>
       <p id="prompt" hidden></p>
       <div id="banner" hidden>
@@ -72,26 +75,59 @@
         <a class="site-back" href="../games.html">← Easton's Games</a>
         <a class="site-feedback" href="feedback.html" target="_blank" rel="noopener">Give feedback</a>
       </div>
-      <p class="eyebrow">They paid to see you die.</p>
-      <h1>Rome Wants <img src="../eastons-zine/assets/blood.svg" alt="Blood" width="431" height="150"></h1>
-      <p class="lede">Four fights to freedom. Fall as a prisoner and Rome always demands Blood. As a gladiator, build Crowd Hype for a shot at Mercy.</p>
-      <p class="controls-line" id="title-legend"></p>
-      <p class="controls-line" id="title-save" hidden></p>
+      <div class="mast">
+        <p class="edition">Underground games &nbsp; / &nbsp; Rome</p>
+        <h1>Rome Wants <img src="../eastons-zine/assets/blood.svg" alt="Blood" width="431" height="150"></h1>
+        <p class="lede">They paid to see you die. Make them chant your name.</p>
+        <div class="mode-list">
+          <button type="button" id="btn-resume-career" hidden>Resume career</button>
+          <button type="button" id="btn-start"><span>Enter the pit</span><small>Career · Fight for your freedom</small></button>
+          <button type="button" id="btn-riot"><span>Riot Run <em>Daily</em></span><small id="riot-best">5 bouts · Pick your weapon</small></button>
+        </div>
+        <p class="controls-line" id="title-save" hidden></p>
+        <div class="extras">
+          <button type="button" id="btn-guide">How to play</button>
+          <button type="button" id="btn-hall">Hall of Legends</button>
+          <button type="button" id="btn-legend">Spend Legend</button>
+          <button type="button" id="btn-mute-title">SFX on</button>
+        </div>
+        <p class="controls-line" id="title-legend"></p>
+      </div>
+    </section>
+    <section class="panel" id="panel-guide" hidden>
+      <p class="eyebrow">Fight manual</p><h2>Play to the crowd</h2>
       <p class="controls-line" id="title-controls"></p>
-      <button type="button" class="primary" id="btn-resume-career" hidden>Resume career</button>
-      <button type="button" class="primary" id="btn-start">Enter the pit</button>
-      <button type="button" class="secondary" id="btn-hall">Hall of Legends</button>
-      <button type="button" class="secondary" id="btn-legend">Spend Legend</button>
-      <button type="button" class="secondary" id="btn-mute-title">SFX on</button>
+      <p>Land hits in quick succession, dodge attacks or perfect-block to build Hype. Finish a crowd dare before time runs out for 8 HP and 15 Hype. Reach 100 for Frenzy.</p>
+      <p><b>Career</b> · Win four pit fights for freedom. Prisoners always get Blood. In town, shop and train between fights. Mercy saves a fallen gladiator with 25 HP.</p>
+      <p><b>Riot Run</b> · Fight five bouts. Pick a new power after each win. Mercy lets you retry the round. Your career stays safe.</p>
+      <button type="button" class="primary" id="btn-guide-back">Back</button>
+    </section>
+
+    <section class="panel" id="panel-riot" hidden>
+      <p class="eyebrow" id="riot-tag"></p>
+      <h2 id="riot-title"></h2>
+      <p id="riot-copy"></p>
+      <div id="riot-track"></div>
+      <div id="riot-choices"></div>
+      <p id="riot-build"></p>
+      <button type="button" class="secondary" id="btn-riot-back">Title</button>
+    </section>
+    <section class="panel" id="panel-replace" hidden>
+      <p class="eyebrow">New prisoner</p><h2>Retire this fighter?</h2>
+      <p>Starting a new career replaces your current fighter. Your Legend and Hall records stay.</p>
+      <button type="button" id="btn-keep" class="primary">Keep career</button>
+      <button type="button" id="btn-replace" class="secondary">Start over</button>
     </section>
 
     <section class="panel" id="panel-pause" hidden>
       <p class="eyebrow">Paused</p>
       <h2>The pit waits</h2>
-      <p>At the end of each bout, the crowd decides the loser’s fate. Prisoners get Blood every time. As a gladiator, raise Hype to cut the odds of Blood from 95% to 60%. Mercy sends you back to town with 25 HP.</p>
+      <p id="career-rule">At the end of each bout, the crowd decides the loser’s fate. Prisoners get Blood every time. As a gladiator, raise Hype to cut the odds of Blood from 95% to 60%. Mercy sends you back to town with 25 HP.</p>
+      <p id="riot-rule" hidden></p>
       <p class="controls-line" id="pause-controls"></p>
       <button type="button" class="primary" id="btn-resume">Resume</button>
       <button type="button" class="secondary" id="btn-restart">Restart run</button>
+      <button type="button" class="secondary" id="btn-exit">Title</button>
     </section>
 
     <section class="panel verdict" id="panel-mercy" hidden>
@@ -137,9 +173,10 @@
 </div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
 <script src="sprites.js"></script>
-<script src="assets.js"></script>
+<script src="assets.js?v=eclipse"></script>
 <script src="audio.js"></script>
-<script src="career.js?v=verdict"></script>
-<script src="game.js?v=verdict"></script>
+<script src="career.js?v=eclipse"></script>
+<script src="riot.js?v=1"></script>
+<script src="game.js?v=eclipse"></script>
 </body>
 </html>

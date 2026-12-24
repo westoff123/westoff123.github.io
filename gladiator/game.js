@@ -5,6 +5,7 @@
 (function () {
   "use strict";
 
+  const Riot = window.GS_RIOT;
   const W = 320;
   const H = 180;
   /* Internal render resolution — 3× logical world for crisp art (physics stay in W×H). */
@@ -156,6 +157,9 @@
   Object.assign(PATTERNS, window.GS_CAREER.PATTERNS);
   Object.assign(KINDS, window.GS_CAREER.KINDS);
 
+  Object.assign(PATTERNS, Riot.patterns);
+  KINDS.vesper = Riot.champion;
+
   const GLYPH = {
     "0": ["111", "101", "101", "101", "111"],
     "1": ["010", "110", "010", "010", "111"],
@@ -212,6 +216,10 @@
   let introT = 0;
   let bannerT = 0;
   let victoryT = 0;
+  let riot = null;
+  let dare = null;
+  let arenaEvent = null;
+  let hazardClock = 0;
   let verdict = null;
   let verdictT = 0;
   let shake = 0;
@@ -628,7 +636,7 @@
       floater(fallen.x, fallen.y - 40, "THE PIT ROARS", "#ffe14a");
       sfx("crowd", 1);
       if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
-      if (run) {
+      if (run && !riot) {
         const tip = bossy ? 18 + Math.floor(hype / 10) : 8 + Math.floor(hype / 20);
         run.gold += tip;
         floater(player.x, player.y - 28, "+" + tip, "#ffe14a");
@@ -652,6 +660,7 @@
     sfx("frenzy");
     if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
     bump(0.1, 0.7);
+    if (hasPower("rush")) player.hp = Math.min(player.hpMax,player.hp + 24);
     if (run) run.frenzyStacks = Math.min(4, (run.frenzyStacks | 0) + 1);
     worldFlash = 1;
     maybeDropGift();
@@ -661,7 +670,7 @@
     giftT = time;
     const mods = run ? window.GS_CAREER.combatMods(run, meta) : { giftHealBias: 1 };
     const roll = Math.random();
-    let kind = "gold";
+    let kind = riot ? "stam" : "gold";
     if (roll < 0.42 * (mods.giftHealBias || 1)) kind = "heal";
     else if (roll < 0.7) kind = "stam";
     else if (roll < 0.85) kind = "buff";
@@ -752,6 +761,10 @@
   }
 
   function resetArenaFx() {
+    dare = null;
+    arenaEvent = null;
+    hazardClock = 2.1;
+    attackBuffer = 0;
     particles.length = 0;
     numbers.length = 0;
     decals.length = 0;
@@ -824,7 +837,7 @@
   }
 
   function applyCareerCombat(p) {
-    const mods = window.GS_CAREER.combatMods(run, meta);
+    const mods = window.GS_CAREER.combatMods(run, riot ? null : meta);
     p.dmg = mods.dmg;
     p.def = mods.def;
     p.speed = mods.speed;
@@ -834,6 +847,7 @@
     p.hp = Math.max(1, Math.min(mods.hpMax, Math.round(run.hp)));
     p.weaponLook = mods.weaponLook;
     p.look = mods.look;
+    if (riot) prepareRiotFighter(p);
     if (run.oil) run.oil = 0;
   }
 
@@ -849,7 +863,7 @@
   function spawnEnemy(kind) {
     const k = KINDS[kind];
     return {
-      kind, sprite: k.sprite, weapon: k.weapon,
+      kind, sprite: k.sprite, weapon: k.weapon, stage:1, turn:0,
       x: 160, y: ARENA.cy - 18, r: k.r,
       hp: k.hp, hpMax: k.hp, speed: k.speed, prefer: k.prefer, thinkGap: k.think,
       facing: Math.PI / 2, alive: true, enraged: false,
@@ -982,7 +996,7 @@
     announce(subject + ". Rome decides. " + verdict.odds);
 
     // Commit the loss now, before the reveal, so a reload cannot reroll it.
-    if (!won) {
+    if (!won && !riot) {
       if (blood) bankDeath();
       else {
         window.GS_CAREER.onMercy(run, player.hpMax);
@@ -994,6 +1008,16 @@
   function revealVerdict() {
     const { won, blood, wave, odds } = verdict;
     hideBanner();
+    if (!won && riot) {
+      if (blood) riotMenu("blood");
+      else {
+        riot.hp = 45;
+        riot.saves++;
+        riot.streak = 0;
+        riotMenu("mercy");
+      }
+      return;
+    }
     if (!won) {
       mode = blood ? "dead" : "mercy";
       $(mode + "-odds").textContent = odds;
@@ -1007,7 +1031,11 @@
     victoryT = wave ? 1.45 : 2.35;
     const call = blood ? "Blood!" : "Mercy!";
     let result;
-    if (act === 1) {
+    if (riot) {
+      const points = Riot.award(riot,blood,player.hp,hype,fightTime,dare.won);
+      result = "+" + points + " points" + (blood ? " · Blood streak ×" + riot.streak : " · Mercy") +
+        (riot.round < 4 ? " · +" + (blood ? 16 : 34) + " HP" : "");
+    } else if (act === 1) {
       result = gateOpen ? "The Pit Boss falls. You are free." : "No mercy in the pit. You advance.";
     } else if (blood) {
       run.gold += 10;
@@ -1143,6 +1171,11 @@
     const mods = run ? window.GS_CAREER.combatMods(run, meta) : null;
     if (mods && mods.perfectStam) player.stam = Math.min(player.stamMax, player.stam + mods.perfectStam);
     addHype(12, "parry");
+    meetDare("parry");
+    if (hasPower("counter")) {
+      player.hp = Math.min(player.hpMax,player.hp+12);
+      player.stam = player.stamMax;
+    }
     if (staggerTime > 0) {
       floater((player.x + e.x) / 2, (player.y + e.y) / 2 - 14, "STAGGER", "#ffe29a");
       staggerEnemy(e, staggerTime);
@@ -1160,6 +1193,7 @@
         burst(player.x, player.y - 6, "#f6f1e6", 5, 28);
         floater(player.x, player.y - 20, "WHIFF", "#f6f1e6");
         addHype(7, "dodge");
+        meetDare("evade");
       }
       return;
     }
@@ -1248,6 +1282,12 @@
       floater(e.x, e.y - 30, "RIPOSTE", "#ffe29a");
     }
     if (opts.mul) dmg = Math.round(dmg * opts.mul);
+    if (hasPower("rage") && player.hp < player.hpMax / 2) dmg = Math.round(dmg * 1.6);
+    if (hasPower("spark") && comboHits % 3 === 2) {
+      dmg *= 2;
+      sparkBurst(e.x,e.y-12,-Math.PI/2,16);
+      floater(e.x, e.y-40, "DOUBLE", "#9afcff");
+    }
     const armor = ph && ph.armor != null ? ph.armor : 1;
     const skid = armor < 0.95 && !opts.special;
     if (skid) dmg = Math.max(1, Math.round(dmg * armor));
@@ -1260,6 +1300,11 @@
     player.hitsLanded += 1;
     comboHits += 1;
     comboT = 1.6;
+    if (riot) riot.peak = Math.max(riot.peak, comboHits);
+    if (hasPower("red") && !skid) player.hp = Math.min(player.hpMax,player.hp+3);
+    if (opts.special) meetDare("special");
+    meetDare("hit");
+    meetDare("combo");
     const label = crit ? (dmg + "!") : String(dmg);
     floater(e.x, e.y - 22, crit ? "CRIT" : label, skid ? "#9a9088" : crit ? "#ffe14a" : "#f4efe6");
     if (crit) floater(e.x + 8, e.y - 32, String(dmg), "#ff3db8");
@@ -1298,7 +1343,8 @@
       killEnemy(e);
       return;
     }
-    if (e.kind === "boss" && !e.enraged && e.hp <= e.hpMax * 0.45) triggerEnrage(e);
+    if (e.kind === "vesper") kingPhase(e);
+    else if (e.kind === "boss" && !e.enraged && e.hp <= e.hpMax * 0.45) triggerEnrage(e);
     else if (!e.enraged && e.hp <= e.hpMax * 0.4 && (e.kind === "varro" || e.kind === "aelia")) triggerRivalRage(e);
   }
 
@@ -1360,14 +1406,15 @@
   }
 
   function beginDodge(inp) {
-    if (player.stam < DODGE.stam) { emptyNotice(); return; }
+    const cost = hasPower("flash") ? DODGE.stam / 2 : DODGE.stam;
+    if (player.stam < cost) { emptyNotice(); return; }
     const mag = Math.hypot(inp.mx, inp.my);
     let dir;
     if (mag > 0.2) dir = Math.atan2(inp.my, inp.mx);
     else if (player.lastDir != null) dir = player.lastDir;
     else if (enemy && enemy.alive) dir = Math.atan2(player.y - enemy.y, player.x - enemy.x);
     else dir = player.facing;
-    player.stam -= DODGE.stam;
+    player.stam -= cost;
     player.stamDelay = STAM.delay;
     player.dodgeDir = dir;
     player.facing = dir;
@@ -1427,12 +1474,12 @@
     const mods = run ? window.GS_CAREER.combatMods(run, meta) : { specialMul: 1 };
     player.stam -= ap.specialStam || 28;
     player.stamDelay = STAM.delay;
-    specialCd = ap.specialCd || 2.4;
+    specialCd = (ap.specialCd || 2.4) * (hasPower("fury") ? 0.6 : 1);
     player.action = "special";
     player.actionT = 0;
     player.attackHit = false;
     player.specialKind = ap.special || "bash";
-    player.specialMul = mods.specialMul || 1;
+    player.specialMul = (mods.specialMul || 1) * (hasPower("fury") ? 1.25 : 1);
     sfx(player.specialKind === "bash" ? "bash" : player.specialKind === "lunge" ? "lunge" : player.specialKind === "flurry" ? "flurry" : "cleave");
     addHype(6, "special");
     floater(player.x, player.y - 28, ap.specialName || "SPECIAL", "#e8c070");
@@ -1527,6 +1574,7 @@
     if (mag < 0.12 || !player.alive) return;
     const sp = (player.speed || PLAYER.speed) * (player.slowT > 0 ? 0.45 : 1) * mul;
     tryMove(player, (inp.mx / mag) * sp * dt, (inp.my / mag) * sp * dt);
+    player.moving = true;
     player.walked += sp * dt;
     player.lastDir = Math.atan2(inp.my, inp.mx);
     if (Math.random() < dt * 8) {
@@ -1538,6 +1586,7 @@
   }
 
   function stepPlayer(inp, dt) {
+    player.moving = false;
     player.iFrames = Math.max(0, player.iFrames - dt);
     player.flash = Math.max(0, player.flash - dt * 7);
     player.slowT = Math.max(0, (player.slowT || 0) - dt);
@@ -1702,6 +1751,7 @@
   }
 
   function choosePattern(e) {
+    if (e.kind === "vesper") return Riot.attack(e,dist(e,player));
     if (e.kind === "prisoner") return "prisonerSwing";
     if (e.kind === "brute") return "bruteSlam";
     if (e.kind === "hound") return "houndLunge";
@@ -1845,7 +1895,194 @@
   }
 
   /* ---------- lessons / flow ---------- */
+  function hasPower(name) {
+    return !!riot && riot.perks.includes(name);
+  }
+
+  function riotMenu(view) {
+    mode = "codex";
+    hideBanner();
+    hidePrompt();
+    showOverlay("riot");
+    Riot.panel(riot, view, view === "blood" || view === "mercy" ? verdict.odds : "");
+    announce($("riot-title").textContent + ". " + $("riot-copy").textContent);
+  }
+
+  function openRiot() {
+    leaveHubChrome();
+    riot = Riot.daily();
+    riotMenu("weapon");
+  }
+
+  function riotChoice(id) {
+    if (!riot || mode !== "codex" || $("panel-riot").hidden) return;
+    const view = $("panel-riot").dataset.view;
+    if (id === "replay") return openRiot();
+    if (view === "weapon") {
+      if (!Riot.weapons.some(w => w[0] === id)) return;
+      stats = { dealt:0, taken:0, perfects:0, cleared:0 };
+      act = 2;
+      run = window.GS_CAREER.createRun({name:"Riot",hp:100,gold:0});
+      run.weapon = id;
+      player = makePlayer();
+      riot.hp = 100;
+    } else if (view === "draft") {
+      const picks = riot.deck.slice(3 * (riot.round - 1), 3 * riot.round);
+      if (!picks.some(perk => perk[0] === id)) return;
+      riot.perks.push(id);
+      if (id === "surge") riot.hp = Math.min(130, riot.hp + 40);
+    } else if (view !== "mercy" || id !== "retry") return;
+    run.hp = riot.hp;
+    run.currentId = riot.cards[riot.round].id;
+    beginCareerFight();
+  }
+
+  function prepareRiotFighter(p) {
+    if (hasPower("lung")) { p.stamMax += 35; p.stam = p.stamMax; }
+    if (hasPower("surge")) p.hpMax += 30;
+    if (hasPower("plate")) p.def += 3;
+    if (hasPower("thorn")) p.dmg += 4;
+    if (hasPower("flash")) p.speed *= 1.2;
+    p.hp = Math.min(riot.hp, p.hpMax);
+  }
+
+  function finishRiotBout() {
+    riot.round += 1;
+    riot.hp = Math.min(player.hpMax, Math.ceil(player.hp) + 16 + (verdict.blood ? 0 : 18));
+    if (riot.round < riot.cards.length) Riot.records(riot.day, riot.score);
+    riotMenu(riot.round === riot.cards.length ? "champion" : "draft");
+  }
+
+  // One request per bout. Failed dares have no penalty beyond the missed reward.
+  const DARES = [
+    ["special","Land a special",1],
+    ["combo","Chain 3 hits",3],
+    ["evade","Dodge a hit",1],
+    ["parry","Perfect block",1],
+    ["hit","Land 4 hits",4],
+  ];
+  function newDare() {
+    const index = riot ? [0,1,2,4,3][riot.round] : act === 1 ? [0,3,2,1][fightIndex] :
+      (run.wins + (run.endless ? run.endlessWave : 0) + 1) % DARES.length;
+    const [event, label, goal] = DARES[index];
+    dare = { event, label, goal, count:0, left:12, won:false };
+  }
+
+  function meetDare(event) {
+    if (!dare || dare.won || dare.left <= 0 || dare.event !== event || !player.alive) return;
+    dare.count = event === "combo" ? comboHits : dare.count + 1;
+    if (dare.count < dare.goal) return;
+    dare.won = true;
+    player.hp = Math.min(player.hpMax, player.hp + 8);
+    addHype(15, "dare");
+    floater(player.x, player.y - 36, "DARE WON", "#8cffc9");
+    burst(player.x,player.y-10,"#83ffcf",10,45);
+    announce("Dare won. Health and Hype restored.");
+  }
+
+  function updateDareHud() {
+    const el = $("dare");
+    el.hidden = !dare || (mode !== "intro" && mode !== "fight");
+    if (!el.hidden) {
+      const count = dare.event === "combo" ? comboHits : dare.count;
+      const label = dare.won ? "Dare won · +8 HP +15 Hype" : dare.left <= 0 ? "Dare expired" :
+        "Dare · " + dare.label + (dare.goal > 1 ? " " + count + "/" + dare.goal : "") + " · " + Math.ceil(dare.left) + "s";
+      if ($("dare-text").textContent !== label) $("dare-text").textContent = label;
+      el.dataset.status = dare.won ? "won" : dare.left <= 0 ? "expired" : "open";
+      el.lastElementChild.style.transform = "scaleX(" + (dare.won ? 1 : Math.max(0,dare.left / 12)) + ")";
+    }
+    const tag = $("score-tag");
+    tag.hidden = !(mode === "fight" && (riot || comboHits >= 2));
+    if (!tag.hidden) tag.textContent = (riot ? riot.score + " PTS    " : "") +
+      (comboHits >= 2 ? "×" + comboHits + " Combo" : "");
+  }
+
+  function kingPhase(e) {
+    const stage = e.hp <= e.hpMax * 0.33 ? 3 : e.hp <= e.hpMax * 0.67 ? 2 : 1;
+    if (stage <= e.stage) return;
+    e.stage = stage;
+    e.speed += 6;
+    e.turn = 0;
+    startPattern(e,"bossRoar");
+    e.hitstun = 0;
+    arenaEvent = null;
+    hazardClock = 1.15;
+    const warning = stage === 2 ? "Firebombs" : "Shockwaves";
+    showBanner("Vesper · Phase " + stage, warning, stage === 2 ? "Leave the red circles." : "Dodge through the golden ring.", 1.4);
+    announce(warning + ". Phase " + stage);
+    burst(e.x,e.y-12,"#ff397a",28,66);
+    bump(0.1,0.8);
+  }
+
+  // A telegraphed projectile hangs in the air for one second. A wave can hit only once.
+  function updateArenaEvent(dt) {
+    const card = currentCareerFight();
+    let kind = card.hazard;
+    if (kind === "eclipse") kind = ["","duel","volley","shock"][enemy.stage];
+    if (kind === "duel") return;
+    if (!arenaEvent) {
+      hazardClock -= dt;
+      if (hazardClock > 0) return;
+      arenaEvent = { kind, age:0, hit:false, x:player.x, y:player.y, from:player.x > 160 ? 48 : 272 };
+      if (kind === "shock") { arenaEvent.x = ARENA.cx; arenaEvent.y = ARENA.cy; }
+    }
+    const a = arenaEvent;
+    a.age += dt;
+    const range = Math.hypot(player.x-a.x, player.y-a.y);
+    const wave = a.kind === "shock";
+    const radius = Math.max(0,(a.age - 0.7) * 56);
+    if (!a.hit && (wave ? a.age >= 0.7 && Math.abs(range-radius) < 5 : a.age >= 1.1)) {
+      a.hit = true;
+      if (!wave) {
+        burst(a.x,a.y,"#ff6a28",26,80);
+        sandBurst(a.x,a.y,15);
+        bump(0.035,0.24);
+      }
+      if (wave || range <= 18) {
+        if (player.iFrames <= 0) hurtPlayer(wave ? 10 : 13,a.x,a.y,0.1,40);
+        else if (player.action === "dodge") { addHype(7,"dodge"); meetDare("evade"); }
+      }
+    }
+    if (a.age >= (wave ? 2.55 : 1.2)) {
+      arenaEvent = null;
+      hazardClock = wave ? 3.4 : 2.8;
+    }
+  }
+
+  function drawArenaEvent(g) {
+    const a = arenaEvent;
+    if (!a || mode !== "fight" && mode !== "paused") return;
+    g.save();
+    g.translate(a.x,a.y);
+    function circle(r, color, width) {
+      g.beginPath();
+      g.arc(0,0,r,0,Math.PI*2);
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.stroke();
+    }
+    if (a.kind === "shock") {
+      const r = a.age < 0.7 ? 14 * (1-a.age/0.7) : (a.age-0.7)*56;
+      circle(r,"rgba(255,100,0,.35)",7);
+      circle(r,"#ffca37",2);
+      circle(Math.max(0,r-1),"#fffadc",0.7);
+      if (a.age < 0.7) drawText(g,"WAVE",0,-16,"#ffdc45",1);
+    } else {
+      const t = Math.min(1,a.age/1.1);
+      circle(18,"#ff435c",1);
+      g.fillStyle = "rgba(255,18,48,.32)";
+      g.fill();
+      circle(18*(1-t),"#ffefcc",1.1);
+      g.translate((a.from-a.x)*(1-t),(18-a.y)*(1-t)-Math.sin(t*Math.PI)*30);
+      circle(2.2,"#ff6f00",2);
+      g.fillStyle = "#fff4b3";
+      g.fill();
+    }
+    g.restore();
+  }
+
   function currentCareerFight() {
+    if (riot) return riot.cards[riot.round] || null;
     if (!run || !window.GS_CAREER) return null;
     if (run.endless) return window.GS_CAREER.endlessCard(run.endlessWave | 0);
     if (!run.currentId) return null;
@@ -1937,7 +2174,8 @@
 
   function showOverlay(which) {
     $("overlay").hidden = false;
-    ["title", "pause", "dead", "mercy", "champion", "hall", "legend"].forEach((name) => {
+    $("overlay").dataset.panel = which;
+    ["title", "pause", "dead", "mercy", "champion", "hall", "legend", "riot", "guide", "replace"].forEach((name) => {
       $("panel-" + name).hidden = name !== which;
     });
     if (which === "dead") fillStats($("dead-stats"));
@@ -2001,6 +2239,7 @@
     lessonI = 0;
     hitsAtLesson = 0;
     fightTime = 0;
+    newDare();
     mode = "intro";
     introT = 1.5;
     showBanner(f.kicker, f.title, f.sub, 1.5);
@@ -2009,7 +2248,13 @@
     sfx("horn");
   }
 
+  function newPrisoner() {
+    if (window.GS_CAREER.loadRun()) openCodex("replace");
+    else startRun();
+  }
+
   function startRun() {
+    riot = null;
     stats = { dealt: 0, taken: 0, perfects: 0, cleared: 0 };
     act = 1;
     run = null;
@@ -2096,6 +2341,7 @@
       e.hp = Math.round(e.hp * scale);
       e.hpMax = e.hp;
     });
+    newDare();
     mode = "intro";
     introT = 0.9;
     showBanner(card.kicker, card.title, "Best wave " + (meta.endlessBest | 0) + ".", 0.9);
@@ -2124,7 +2370,7 @@
       return;
     }
 
-    window.GS_CAREER.saveRun(run);
+    if (!riot) window.GS_CAREER.saveRun(run);
     const paid = !!(run.heatPending && f.id !== "varro" && f.id !== "aelia");
     const oiled = run.oil > 0;
     venue = f.venue;
@@ -2156,7 +2402,9 @@
     player.slowT = 0;
     applyCareerCombat(player);
     resetArenaFx();
-    buildHazards(venue);
+    if (hasPower("fever")) hype = 50;
+    if (riot) hazards = [];
+    else buildHazards(venue);
     waveQueue = null;
     waveIndex = 0;
     if (f.match === "gauntlet" && f.waves && f.waves.length) {
@@ -2187,15 +2435,20 @@
     lessonI = 0;
     hitsAtLesson = 0;
     fightTime = 0;
+    newDare();
     mode = "intro";
     introT = 1.6;
     leaveHubChrome();
     hideOverlay();
-    const taunt = window.GS_CAREER.taunt(run, f);
+    const taunt = riot ? "" : window.GS_CAREER.taunt(run, f);
     let sub = taunt || f.sub;
     if (oiled) sub = "Oil on the blade. " + sub;
     if (paid) sub = window.GS_CAREER.RIVAL + " paid them. " + sub;
     if (f.match === "gauntlet") sub = "Three waves. " + sub;
+    if (run.grudge === f.id) {
+      for (const foe of livingFoes()) foe.speed = Math.round(foe.speed * 1.12);
+      sub = "Grudge match. They move faster. Win for 25 extra denarii.";
+    }
     showBanner(f.kicker, f.title, sub, 1.8);
     announce(f.kicker + ". " + f.title + ".");
     sfx("horn");
@@ -2255,6 +2508,7 @@
 
   function advance() {
     hideBanner();
+    if (riot) return finishRiotBout();
     if (run && run.endless) {
       finishWave();
       return;
@@ -2303,6 +2557,14 @@
     taps.clear();
     pausedFrom = mode;
     mode = "paused";
+    $("career-rule").hidden = !!riot;
+    $("riot-rule").hidden = !riot;
+    $("btn-exit").hidden = !riot && act === 2 && pausedFrom !== "hub";
+    $("btn-exit").textContent = riot ? "End Riot Run" : "Title";
+    $("btn-restart").textContent = riot ? "New Riot Run" : "Restart run";
+    if (riot) $("riot-rule").textContent = "Riot Run · " + riot.score + " points. " +
+      Riot.hazards[currentCard().hazard] + " Mercy gives you a rematch with 45 HP. " +
+      riot.deck.filter(x => hasPower(x[0])).map(x=>x[1] + " — " + x[2]).join(" ");
     showOverlay("pause");
   }
 
@@ -2315,7 +2577,12 @@
   }
 
   function bootTitle() {
+    riot = null;
     resetArenaFx();
+    hideBanner();
+    hidePrompt();
+    const record = Riot.records(new Date().toISOString().slice(0,10));
+    $("riot-best").textContent = record.today ? "Today’s best · " + record.today + " pts" : "5 bouts · Pick your weapon";
     mode = "title";
     act = 1;
     run = null;
@@ -2349,7 +2616,7 @@
     if (saveLine) {
       saveLine.hidden = !saved;
       saveLine.textContent = saved
-        ? "A career is still on the street. Enter the pit starts a new prisoner and leaves that one behind."
+        ? "Riot Run keeps your career safe."
         : "";
     }
     announce("Rome Wants Blood. A prisoner, then a career, if the gate opens.");
@@ -2535,7 +2802,7 @@
       }
     }
     crowdMood *= Math.exp(-0.35 * dt);
-    if (comboT > 0) {
+    if (comboT > 0 && (mode === "fight" || mode === "intro")) {
       comboT -= dt;
       if (comboT <= 0) comboHits = 0;
     }
@@ -2598,6 +2865,14 @@
 
     const inp = gather();
     if (mode === "intro") {
+      // Starting early also releases the opposing fighter.
+      if (riot && (inp.attack || inp.special)) {
+        mode = "fight";
+        fightTime = 0;
+        hideBanner();
+        stepPlayer(inp,step);
+        return;
+      }
       introT -= step;
       if (bannerT > 0) bannerT -= step;
       stepPlayer(inp, step);
@@ -2616,6 +2891,8 @@
     }
 
     fightTime += step;
+    if (riot) riot.time += step;
+    if (dare && !dare.won) dare.left -= step;
     if (bannerT > 0) {
       bannerT -= step;
       if (bannerT <= 0) hideBanner();
@@ -2626,6 +2903,7 @@
     if (mode !== "fight") return;
     separate();
     updateHazards(step);
+    if (riot && mode === "fight") updateArenaEvent(step);
     if (mode !== "fight") return;
     collectGifts(step);
     checkLesson();
@@ -2727,6 +3005,19 @@
 
   function artSpriteKey(ent, isPlayer) {
     if (!window.GS_ASSETS) return null;
+    if (isPlayer) {
+      const ap = attackProfile();
+      let pose = ent.moving && Math.floor(ent.walked / 9) % 2 ? 1 : 0;
+      if (ent.action === "dodge") pose = 1;
+      if (ent.action === "attack") pose = ent.actionT < ap.hitStart ? 2 : ent.actionT < ap.hitEnd + 0.055 ? 3 : 0;
+      if (ent.action === "special") {
+        const t = ent.actionT;
+        if (ap.special === "flurry") pose = (t * 25 | 0) % 2 ? 3 : 2;
+        else pose = t < (ap.special === "cleave" ? 0.16 : 0.065) ? 2 : 3;
+      }
+      if (!ent.alive) pose = 0;
+      if (window.GS_ASSETS.get(ap.id + pose)) return ap.id + pose;
+    }
     const kind = isPlayer ? "player" : (ent && ent.kind);
     const key = window.GS_ASSETS.spriteKeyFor(kind, isPlayer);
     return window.GS_ASSETS.get(key) ? key : null;
@@ -3783,13 +4074,14 @@
       drawHubScene(g);
       return;
     }
-    const arenaBg = window.GS_ASSETS && window.GS_ASSETS.get("arenaBg");
+    const eclipse = (riot || venue === "finals") && window.GS_ASSETS?.get("eclipse");
+    const arenaBg = eclipse || window.GS_ASSETS?.get("arenaBg");
     if (arenaBg) {
       g.imageSmoothingEnabled = true;
       g.drawImage(arenaBg, 0, 0, W, H);
       g.imageSmoothingEnabled = false;
       drawArenaCrowdOverlay(g);
-      drawArenaBrazierFX(g);
+      if (!eclipse) drawArenaBrazierFX(g);
     } else {
       g.drawImage(floorCanvas, 0, 0);
       drawStands(g);
@@ -3829,12 +4121,21 @@
         g.fillRect(Math.round(d.x) + 1, Math.round(d.y) + 1, 1, 1);
       }
     });
+    drawArenaEvent(g);
     livingFoes().forEach((e) => drawTelegraph(g, e));
     if (enemy && !enemy.alive) drawTelegraph(g, enemy);
 
     hazards.forEach((h) => {
-      /* When painted arena art is loaded, skip procedural pillars/braziers — art already has them */
-      if (arenaBg && (h.kind === "pillar" || h.kind === "brazier")) return;
+      // Collision geometry must stay visible even over a painted background.
+      g.save();
+      g.beginPath();
+      g.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+      g.fillStyle = h.kind === "pillar" ? "#10090acc" : "#ff4c1229";
+      g.fill();
+      g.lineWidth = 0.65;
+      g.strokeStyle = h.solid ? "#bfafa575" : h.on ? "#ff3555" : "#ffa23399";
+      g.stroke();
+      g.restore();
       if (h.kind === "pillar") {
         g.fillStyle = "#1a1820";
         g.fillRect(Math.round(h.x - 7), Math.round(h.y - 22), 14, 26);
@@ -3949,7 +4250,7 @@
     afterimages.forEach((a) => {
       const facingRight = Math.cos(a.facing) >= 0;
       if (window.GS_ASSETS && window.GS_ASSETS.get("hero")) {
-        window.GS_ASSETS.drawSprite(g, "hero", a.x, a.y, {
+        window.GS_ASSETS.drawSprite(g, artSpriteKey(player,true), a.x, a.y, {
           facingRight,
           alpha: Math.max(0, a.life / 0.22) * 0.45,
           tint: "#ff3db8",
@@ -4010,9 +4311,10 @@
 
     livingFoes().forEach((foe) => {
       const ph = currentPhase(foe);
-      const barW = (foe.kind === "boss" || foe.kind === "aelia" || foe.kind === "varro") ? 34 : 22;
-      const headH = (foe.kind === "boss" || foe.kind === "aelia" || foe.kind === "varro") ? 40
-        : (foe.kind === "brute" || foe.kind === "murmillo" || foe.kind === "veteran") ? 36 : 32;
+      const boss = ["boss","varro","aelia","vesper"].includes(foe.kind);
+      const spec = window.GS_ASSETS?.DRAW[artSpriteKey(foe,false)];
+      const barW = boss ? 34 : 22;
+      const headH = Math.ceil((spec?.h || 32) * (boss && foe.kind !== "vesper" ? 1.18 : 1)) + 6;
       const bx = Math.round(foe.x - barW / 2);
       const by = Math.round(foe.y - headH);
       g.fillStyle = "rgba(5,3,8,0.75)";
@@ -4093,6 +4395,9 @@
 
   function syncHud() {
     app.dataset.mode = mode;
+    updateDareHud();
+    $("hp-num").textContent = "HP " + Math.ceil(player.hp);
+    $("st-num").textContent = "ST " + Math.ceil(player.stam);
     app.dataset.fight = String(fightIndex + 1);
     app.dataset.hp = String(Math.ceil(player.hp));
     app.dataset.stam = String(Math.ceil(player.stam));
@@ -4118,6 +4423,7 @@
     $("hy-fill").style.transform = "scaleX(" + hyP + ")";
     $("hp-bar").setAttribute("aria-valuenow", String(Math.ceil(player.hp)));
     $("hp-bar").setAttribute("aria-valuemax", String(player.hpMax));
+    $("st-bar").setAttribute("aria-valuemax", String(player.stamMax));
     $("st-bar").setAttribute("aria-valuenow", String(Math.ceil(player.stam)));
     $("st-bar").classList.toggle("low", stP < 0.22 && mode === "fight");
     $("hy-bar").classList.toggle("hot", hype >= 70);
@@ -4130,11 +4436,11 @@
       pips[i].classList.toggle("done", act === 1 && (i < fightIndex || (mode === "free" && i <= fightIndex)));
     }
     const bossEl = $("boss-bar");
-    const bossy = enemy && enemy.alive && (enemy.kind === "boss" || enemy.kind === "aelia" || enemy.kind === "varro" || enemy.kind === "lion" || (run && run.endless && (run.endlessWave | 0) >= 5));
+    const bossy = enemy && enemy.alive && (enemy.kind === "boss" || enemy.kind === "aelia" || enemy.kind === "varro" || enemy.kind === "lion" || enemy.kind === "vesper" || (run && run.endless && (run.endlessWave | 0) >= 5));
     if (bossEl) {
       bossEl.hidden = !(bossy && (mode === "fight" || mode === "intro"));
       if (!bossEl.hidden) {
-        $("boss-name").textContent = (f && f.title) || enemy.kind;
+        $("boss-name").textContent = (enemy.kind === "vesper" ? "Phase " + enemy.stage + " · " : "") + Math.ceil(enemy.hp) + " HP";
         $("boss-fill").style.transform = "scaleX(" + Math.max(0, enemy.hp / enemy.hpMax) + ")";
       }
     }
@@ -4221,6 +4527,9 @@
     }, true);
 
     window.addEventListener("keydown", (e) => {
+      if (mode === "title" && e.code === "KeyR" && !e.repeat) { openRiot(); return; }
+      if (mode === "codex" && e.code === "Escape") { bootTitle(); return; }
+      if (e.target.closest?.("#overlay button") && (e.code === "Space" || e.code === "Enter")) return;
       if (mode === "mercy" && (e.code === "Space" || e.code === "Enter")) {
         e.preventDefault();
         if (!e.repeat) returnToTown();
@@ -4236,7 +4545,8 @@
       key[e.code] = true;
       if (e.code === "Space" && (mode === "title" || mode === "dead" || mode === "free" || mode === "champion")) {
         prevDodge = true;
-        startRun();
+        if (mode === "title" && !$("btn-resume-career").hidden) resumeCareer();
+        else startRun();
         return;
       }
       if (e.code === "KeyE" && mode === "hub") {
@@ -4251,7 +4561,8 @@
         else pause();
       } else if (e.code === "Enter") {
         if (e.target && e.target.tagName === "BUTTON") return;
-        if (mode === "title" || mode === "dead" || mode === "free" || mode === "champion") startRun();
+        if (mode === "title" && !$("btn-resume-career").hidden) resumeCareer();
+        else if (mode === "title" || mode === "dead" || mode === "free" || mode === "champion") startRun();
         else if (mode === "paused") resume();
       } else if (e.code === "KeyP") {
         if (mode === "paused") resume();
@@ -4334,10 +4645,18 @@
     bindHold($("btn-dodge"), "dodge");
     if ($("btn-special")) bindHold($("btn-special"), "special");
 
-    $("btn-start").addEventListener("click", () => { sfx("ui"); startRun(); });
+    $("btn-start").addEventListener("click", newPrisoner);
+    $("btn-guide").addEventListener("click", () => openCodex("guide"));
+    $("btn-riot").addEventListener("click", openRiot);
+    $("btn-replace").addEventListener("click", startRun);
+    ["btn-keep","btn-guide-back","btn-riot-back","btn-exit"].forEach(id => $(id).addEventListener("click",bootTitle));
+    $("riot-choices").addEventListener("click", e => {
+      const button = e.target.closest("[data-choice]");
+      if (button) riotChoice(button.dataset.choice);
+    });
     $("btn-resume-career").addEventListener("click", () => { sfx("ui"); resumeCareer(); });
     $("btn-resume").addEventListener("click", () => { sfx("ui"); resume(); });
-    $("btn-restart").addEventListener("click", () => { sfx("ui"); startRun(); });
+    $("btn-restart").addEventListener("click", () => riot ? openRiot() : newPrisoner());
     $("btn-town").addEventListener("click", returnToTown);
     $("btn-again").addEventListener("click", () => { sfx("ui"); startRun(); });
     $("btn-dead-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
@@ -4371,6 +4690,11 @@
     requestAnimationFrame(frame);
     const dt = Math.min(0.034, (now - last) / 1000 || 0);
     last = now;
+    // The opaque poster and draft panels do not need continuous canvas paints.
+    if (mode === "title" || (mode === "codex" && !$("panel-riot").hidden)) {
+      if (app.dataset.mode !== mode) syncHud();
+      return;
+    }
     if (hitstop > 0) {
       hitstop -= dt;
       draw();
