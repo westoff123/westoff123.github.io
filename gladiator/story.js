@@ -1915,13 +1915,14 @@
     const actions = el("div", "story-actions");
     const atEnd = session.lineIndex >= beat.lines.length - 1;
     const hasChoices = beat.choices && beat.choices.length && !session.showingReply;
+    let hintText = "Space / Esc · close";
 
     if (!atEnd) {
       const next = el("button", "story-btn primary", "Continue");
       next.type = "button";
       next.dataset.story = "next";
       actions.appendChild(next);
-      actions.appendChild(el("p", "story-hint", "Space · continue · Esc skip"));
+      hintText = "Space · continue · Esc skip";
     } else if (hasChoices && !session.choiceMade) {
       beat.choices.forEach((choice, i) => {
         const label = fillRaw(choice.text);
@@ -1941,20 +1942,24 @@
       });
       const n = beat.choices.length;
       const keys = n >= 4 ? "1 / 2 / 3 / 4" : (n >= 3 ? "1 / 2 / 3" : "1 / 2");
-      actions.appendChild(el("p", "story-hint", keys + " · choose · Esc close"));
+      hintText = keys + " · choose · Esc close";
     } else {
       const done = el("button", "story-btn primary", "Back to the street");
       done.type = "button";
       done.dataset.story = "close";
       actions.appendChild(done);
-      actions.appendChild(el("p", "story-hint", "Space / Esc · close"));
+      hintText = "Space / Esc · close";
     }
 
     card.appendChild(actions);
+    /* Footer row keeps hint + Skip pinned inside the card border with breathing room. */
+    const foot = el("div", "story-foot");
+    foot.appendChild(el("p", "story-hint", hintText));
     const skip = el("button", "story-skip", "Skip");
     skip.type = "button";
     skip.dataset.story = "close";
-    card.appendChild(skip);
+    foot.appendChild(skip);
+    card.appendChild(foot);
     stage.appendChild(card);
     root.appendChild(stage);
   }

@@ -980,13 +980,14 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   align-items: flex-end;
   gap: 0;
   width: min(880px, 100%);
-  max-height: min(82vh, 720px);
+  max-height: min(86vh, 740px);
   pointer-events: none;
 }
 .story-stage > * { pointer-events: auto; }
 .ledger-stage {
   width: min(740px, 100%);
   justify-content: center;
+  max-height: min(86vh, 740px);
 }
 
 .story-portrait {
@@ -1008,7 +1009,57 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   gap: 18px;
 }
 .story-stage:has(.dialogue-bust) .story-card {
-  padding-left: 20px;
+  /* Flex column: scrollable lines, pinned choices + Skip inside the border (1280×800 safe). */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(84vh, 660px);
+  padding: 12px 16px 22px 20px;
+  box-sizing: border-box;
+}
+.story-stage:has(.dialogue-bust) .story-kicker {
+  flex: 0 0 auto;
+}
+.story-stage:has(.dialogue-bust) .story-nameplate {
+  flex: 0 0 auto;
+  margin: 2px 0 8px;
+}
+.story-stage:has(.dialogue-bust) .story-lines {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 0 8px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #4a3040 transparent;
+}
+.story-stage:has(.dialogue-bust) .story-line {
+  margin: 0 0 6px;
+  line-height: 1.4;
+}
+.story-stage:has(.dialogue-bust) .story-actions {
+  flex: 0 0 auto;
+  gap: 7px;
+  margin-bottom: 0;
+}
+.story-stage:has(.dialogue-bust) .story-btn.choice {
+  padding: 8px 11px;
+}
+.story-stage:has(.dialogue-bust) .story-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 4px 0 2px;
+}
+.story-stage:has(.dialogue-bust) .story-foot .story-hint {
+  margin: 0;
+  flex: 1 1 auto;
+}
+.story-stage:has(.dialogue-bust) .story-hint {
+  margin: 6px 0 0;
 }
 .story-portrait.dialogue-bust {
   transform: translate(0, -18px);
@@ -1199,6 +1250,39 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   float: right;
   top: 0;
   margin: -4px 0 8px 8px;
+}
+/* Dialogue cards: Skip lives in .story-foot — always inside the border. */
+#story-overlay .story-stage:has(.dialogue-bust) .story-skip {
+  position: static;
+  float: none;
+  top: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+@media (max-height: 850px) {
+  #story-overlay {
+    padding: 44px 16px 10px;
+  }
+  .story-stage:has(.dialogue-bust) .story-card {
+    max-height: min(92vh, 650px);
+    padding: 10px 14px 20px 18px;
+  }
+  .story-portrait.dialogue-bust {
+    width: clamp(160px, 15vw, 200px);
+  }
+  .story-stage:has(.dialogue-bust) .story-name {
+    font-size: clamp(22px, 3.2vw, 32px);
+  }
+  .story-stage:has(.dialogue-bust) .story-btn.choice {
+    padding: 7px 10px;
+  }
+  .story-stage:has(.dialogue-bust) .story-actions {
+    gap: 6px;
+  }
+  .story-stage:has(.dialogue-bust) .story-foot {
+    margin-top: 8px;
+  }
 }
 
 .ledger-card .ledger-block {
