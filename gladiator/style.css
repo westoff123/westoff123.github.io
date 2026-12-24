@@ -1078,3 +1078,184 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   font-size: 13px;
   line-height: 1.35;
 }
+
+/* ---------- Felix betting desk ---------- */
+.bet-ledger {
+  color: var(--lime) !important;
+  font-family: "Share Tech Mono", monospace;
+  letter-spacing: 0.04em;
+}
+.bet-mock {
+  color: var(--gold) !important;
+  font-style: italic;
+}
+.bet-section {
+  margin-top: 14px !important;
+}
+.bet-sub, .bet-label, .bet-pick-hint, .bet-safety, .bet-active {
+  margin: 4px 0 6px !important;
+  font-size: 12px !important;
+  color: var(--dim) !important;
+}
+.bet-active { color: var(--gold) !important; }
+.bet-safety { color: var(--cyan) !important; font-style: italic; }
+.pit-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.pit-card {
+  padding: 8px 10px;
+  border: 2px solid #3a2030;
+  background: linear-gradient(160deg, #180c14 0%, #0a0608 100%);
+  box-shadow: 3px 3px 0 #000;
+  text-align: left;
+}
+.pit-card b {
+  color: var(--gold);
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.pit-line {
+  margin: 4px 0 6px !important;
+  color: var(--magenta) !important;
+  font-size: 12px !important;
+  font-style: italic;
+}
+.pit-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pit-side.fav { border-color: var(--gold); }
+.pit-side.is-on, .bet-wager.is-on, .bet-trick.is-on {
+  background: var(--blood);
+  color: #050308;
+  border-color: #050308;
+}
+.pit-meta {
+  margin: 6px 0 0 !important;
+  font-size: 11px !important;
+  color: var(--dim) !important;
+}
+.bet-controls {
+  margin: 8px 0 12px;
+  padding-top: 8px;
+  border-top: 2px dashed #3a2030;
+}
+.bet-go { margin-top: 8px; }
+.bout-play {
+  margin: 8px 0;
+  padding: 8px;
+  border-left: 3px solid var(--cyan);
+  background: #10080e;
+  text-align: left;
+}
+.bout-play b {
+  color: var(--cyan);
+  font-family: "Bangers", Impact, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+/* Spectator HUD */
+#spectator-hud {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  font-family: "Share Tech Mono", monospace;
+}
+#spectator-hud[hidden] { display: none !important; }
+body.spectator-on #hud .bars,
+body.spectator-on #special-hint,
+body.spectator-on #dare,
+body.spectator-on #stand-rule,
+body.spectator-on #salute,
+body.spectator-on #pips {
+  opacity: 0.15;
+  pointer-events: none;
+}
+.spec-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.spec-fighters {
+  background: linear-gradient(180deg, rgba(8,4,6,0.92), rgba(8,4,6,0.72));
+  border: 2px solid #3a2030;
+  box-shadow: 3px 3px 0 #000;
+  padding: 6px 8px;
+}
+.spec-fighter {
+  flex: 1;
+  min-width: 0;
+}
+.spec-fighter.right { text-align: right; }
+.spec-fighter strong {
+  display: block;
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spec-track {
+  height: 8px;
+  background: #1a1018;
+  border: 1px solid #050308;
+  overflow: hidden;
+}
+.spec-track .fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(1);
+  background: linear-gradient(90deg, #ff2d4a, #ffe14a);
+}
+.spec-fighter.right .spec-track .fill { transform-origin: right center; }
+.spec-vs {
+  color: var(--blood);
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+.spec-meta {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+#spec-bet-badge {
+  margin-right: auto;
+  padding: 4px 8px;
+  background: #140810;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  box-shadow: 2px 2px 0 #000;
+}
+.spec-btn {
+  pointer-events: auto;
+  background: #1a1018;
+  color: var(--ink);
+  border: 2px solid var(--cyan);
+  padding: 5px 8px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #000;
+  font-family: inherit;
+}
+.spec-btn:hover { background: var(--cyan); color: #050308; }
