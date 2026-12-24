@@ -1974,31 +1974,47 @@
     });
   }
 
+  /** One Bookie tab (Felix portrait + Talk badge) + one Ledger — never duplicates. */
+  function ensureBookieAndLedgerTabs(row) {
+    if (!row) return;
+    const bookieSel = 'button[data-act="open"][data-arg="bookie"], button[data-story-tab="bookie"]';
+    const bookies = Array.prototype.slice.call(row.querySelectorAll(bookieSel));
+    let bookie = bookies[0] || null;
+    bookies.slice(1).forEach((dup) => dup.remove());
+    if (!bookie) {
+      bookie = el("button", "hub-btn story-tab", "Bookie");
+      bookie.type = "button";
+      row.appendChild(bookie);
+    }
+    bookie.classList.add("hub-btn", "story-tab");
+    bookie.dataset.act = "open";
+    bookie.dataset.arg = "bookie";
+    bookie.dataset.storyTab = "bookie";
+    // Keep a readable label if the button was emptied somehow
+    if (!Array.prototype.some.call(bookie.childNodes, (n) => n.nodeType === 3 && n.textContent.trim())) {
+      bookie.appendChild(document.createTextNode("Bookie"));
+    }
+
+    const ledgers = Array.prototype.slice.call(row.querySelectorAll('[data-story-tab="ledger"]'));
+    let ledger = ledgers[0] || null;
+    ledgers.slice(1).forEach((dup) => dup.remove());
+    if (!ledger) {
+      ledger = el("button", "hub-btn story-tab", "Ledger");
+      ledger.type = "button";
+      ledger.dataset.storyTab = "ledger";
+      ledger.dataset.story = "ledger";
+      row.appendChild(ledger);
+    }
+  }
+
   function decorateHub(dock, run, sheet) {
     if (!dock || !run) return;
     dismissHighBoxFlash(true);
     dismissToast();
     ensureOverheard(dock);
     const row = dock.querySelector(".hub-row");
+    ensureBookieAndLedgerTabs(row);
     decorateHubTabs(row);
-    if (row && !row.querySelector('[data-story-tab="bookie"]')) {
-      const bookie = el("button", "hub-btn story-tab", "Bookie");
-      bookie.type = "button";
-      bookie.dataset.act = "open";
-      bookie.dataset.arg = "bookie";
-      bookie.dataset.storyTab = "bookie";
-      if (hasFresh("bookie", run)) bookie.classList.add("has-talk");
-      row.appendChild(bookie);
-
-      const ledger = el("button", "hub-btn story-tab", "Ledger");
-      ledger.type = "button";
-      ledger.dataset.storyTab = "ledger";
-      ledger.dataset.story = "ledger";
-      row.appendChild(ledger);
-    } else if (row) {
-      const b = row.querySelector('[data-story-tab="bookie"]');
-      if (b) b.classList.toggle("has-talk", hasFresh("bookie", run));
-    }
 
     row && row.querySelectorAll("button[data-act='open']").forEach((btn) => {
       const hubId = btn.dataset.arg;
