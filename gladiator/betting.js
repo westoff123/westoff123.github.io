@@ -624,8 +624,23 @@
     const fan = window.GS_STORY_DATA && window.GS_STORY_DATA.FAN
       ? window.GS_STORY_DATA.FAN[(story && story.fanTier) | 0]
       : "Alley Whispers";
+    const act3 = !!(story && story.flags && story.flags["act3"]);
+    const payday = !!(story && story.flags && story.flags["felix-payday-tease"]);
+    const wealth = window.GS_STORY_DATA && window.GS_STORY_DATA.FELIX_WEALTH;
+    if (act3) {
+      const looks = wealth
+        ? wealth[Math.min(wealth.length - 1, Math.max(3, (story.fanTier | 0)))]
+        : "Palace perfume. Senator rings. Zero shame.";
+      sheetEl.appendChild(el("p", "bet-act3-header",
+        "Act III · Flashier Felix — " + looks));
+      sheetEl.appendChild(el("p", "bet-act3-tease", payday
+        ? "“Once-in-a-lifetime payday’s almost here — the kind that blows the " + HOUSE_WAGER_CAP + "d house cap to smithereens.”"
+        : "“Dining with palace officials. Don’t look shocked. Shock is for people who can’t count.”"));
+    }
     sheetEl.appendChild(el("p", null, "Fan Club: " + fan + ". Purse: " + ((run && run.gold) | 0) + "d."));
-    sheetEl.appendChild(el("p", null, who.hook + " “Read the board. Blind tickets feed me.”"));
+    sheetEl.appendChild(el("p", null, who.hook + (act3
+      ? " “Read the board. The real job’s upstairs — later.”"
+      : " “Read the board. Blind tickets feed me.”")));
 
     const talkRow = el("div", "hub-line");
     const talk = el("button", "hub-btn story-talk", "Talk");
@@ -650,8 +665,11 @@
     sheetEl.appendChild(el("h3", "bet-section", "Felix's Pit Board"));
     sheetEl.appendChild(el("p", "bet-house",
       left + "/" + PIT_BETS_PER_BOUT + " BETS LEFT THIS BOUT · house max " + HOUSE_WAGER_CAP + "d"));
-    sheetEl.appendChild(el("p", "bet-sub",
-      "“House limit's " + HOUSE_WAGER_CAP + "d and two tickets a bout, champ—I'm not funding your retirement till we pull a real job.”"));
+    sheetEl.appendChild(el("p", "bet-sub", act3
+      ? (payday
+        ? "“" + HOUSE_WAGER_CAP + "d cap’s a joke we’re about to retire. Keep surviving till the big dive.”"
+        : "“House limit's still " + HOUSE_WAGER_CAP + "d — for now. Palace wine tastes like future odds.”")
+      : "“House limit's " + HOUSE_WAGER_CAP + "d and two tickets a bout, champ—I'm not funding your retirement till we pull a real job.”"));
     sheetEl.appendChild(el("p", "bet-sub", "Scout the tells. Soft odds. Dirty tricks that actually swing."));
 
     const locked = left <= 0;

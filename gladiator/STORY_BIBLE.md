@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Act I dialogue + Act II character missions exist in code; Acts III–V and finale systems are planned.  
+**Status:** Act I dialogue, Act II character missions, and Act III foreshadowing (mirrored salute + left-glove rumor) + mid-career character arcs exist in code; Acts IV–V and finale systems are planned.  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---

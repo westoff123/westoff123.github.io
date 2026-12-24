@@ -1137,6 +1137,50 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   line-height: 1.35;
 }
 
+/* Act III — High Box mirrored salute (UI overlay only; no sprite edits) */
+.story-toast.highbox {
+  bottom: 120px;
+  width: min(520px, calc(100% - 24px));
+  padding: 16px 18px;
+  border-color: #d4b45a;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 180, 90, 0.22), transparent 55%),
+    linear-gradient(165deg, #241810, #0a0608 70%);
+  box-shadow: 0 0 0 1px rgba(212, 180, 90, 0.35), 6px 6px 0 #000;
+  animation: highbox-in 420ms ease-out;
+}
+.story-toast.highbox .story-toast-kicker {
+  color: #f0d78a;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+}
+.story-toast.highbox .story-toast-body {
+  font-size: 14px;
+  color: #f2e8d8;
+  line-height: 1.45;
+}
+@keyframes highbox-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.ledger-chapter {
+  color: var(--gold) !important;
+  font-style: italic;
+  margin: 0 0 8px !important;
+}
+.bet-act3-header {
+  color: var(--gold) !important;
+  font-family: "Share Tech Mono", monospace;
+  letter-spacing: 0.04em;
+  margin: 4px 0 !important;
+}
+.bet-act3-tease {
+  color: #e8c86a !important;
+  font-style: italic;
+  margin: 2px 0 8px !important;
+}
+
 /* ---------- Felix betting desk ---------- */
 .bet-ledger {
   color: var(--lime) !important;
