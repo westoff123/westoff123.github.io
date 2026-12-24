@@ -1,5 +1,6 @@
 /* Rome Wants Blood — narrative engine + dialogue / ledger / missions UI.
-   Persists across careers in localStorage. Combat stays untouched. */
+   Persists across careers in localStorage. Combat stays untouched.
+   Act V · The Crown = narrative climax + NG+ continuity (Leader boss fight deferred). */
 (function () {
   "use strict";
 
@@ -25,30 +26,32 @@
     return {
       smith: {
         unlocked: false, held: [], returned: [], edge: 0,
-        act3: false, act4: false, centerpiece: false, finaleForged: false,
+        act3: false, act4: false, act5: false, centerpiece: false, finaleForged: false,
       },
       healer: {
         unlocked: false, donated: 0, spared: 0, healBoost: 0, stories: 0,
-        act3: false, act4: false,
+        act3: false, act4: false, act5: false,
       },
       yard: {
         unlocked: false, funded: false, leaveSigned: false,
         awayLeft: 0, returned: false, keepsake: false, cleanWins: 0,
-        act3: false, act4: false, favorDone: false,
+        act3: false, act4: false, act5: false, favorDone: false, promoted: false,
       },
-      market: { unlocked: false, held: [], returned: [], act3: false, act4: false },
+      market: { unlocked: false, held: [], returned: [], act3: false, act4: false, act5: false },
       tavern: {
         unlocked: false, vipHeld: 0, vipDelivered: 0,
         contractIdx: 0, contractsDone: [], intel: 0,
-        act3: false, act4: false, palaceReady: false,
+        act3: false, act4: false, act5: false, palaceReady: false,
       },
       bookie: {
-        unlocked: false, wealthSeen: 0, act3: false, act4: false,
+        unlocked: false, wealthSeen: 0, act3: false, act4: false, act5: false,
         paydayTease: false, fixAccepted: false, fixDone: false, betrayed: false,
+        fateDone: false, fate: "",
       },
       leader: {
         acknowledged: false, decreePosted: false,
         mirrorDone: false, gloveRumor: false, mercyDone: false,
+        scarRevealed: false, named: false, yielded: false,
       },
     };
   }
@@ -76,6 +79,8 @@
     Object.keys(Data().CHARACTERS).forEach((id) => {
       chars[id] = { bond: 0, seen: [], lastBeatRun: 0 };
     });
+    /* Synthetic slot so Leader Act V beats can track seen/bond like townsfolk. */
+    chars.leader = { bond: 0, seen: [], lastBeatRun: 0 };
     return {
       version: Data().VERSION,
       runNumber: 0,
@@ -108,6 +113,15 @@
       activeBeatId: null,
       lineIndex: 0,
       choiceMade: false,
+      /* Act V / NG+ continuity (VERSION 6+) */
+      cycleCount: 0,
+      bookieIdentity: "felix",
+      yardIdentity: "bran",
+      felixFate: "",
+      leaderName: "",
+      previousCrownName: "",
+      endings: {},
+      crownComplete: false,
     };
   }
 
@@ -204,7 +218,35 @@
       base.characters[id].seen = Array.isArray(src.seen) ? src.seen.slice(0, 40) : [];
       base.characters[id].lastBeatRun = src.lastBeatRun | 0;
     });
+    if (raw.characters && raw.characters.leader) {
+      const src = raw.characters.leader;
+      base.characters.leader = {
+        bond: Math.max(0, Math.min(Data().BOND.length - 1, src.bond | 0)),
+        seen: Array.isArray(src.seen) ? src.seen.slice(0, 40) : [],
+        lastBeatRun: src.lastBeatRun | 0,
+      };
+    }
     base.missions = migrateMissions(raw.missions);
+    /* VERSION 5 → 6: preserve Act I–IV progress; add cycle fields with safe defaults. */
+    base.cycleCount = Math.max(0, raw.cycleCount | 0);
+    base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
+      ? raw.bookieIdentity
+      : "felix";
+    base.yardIdentity = raw.yardIdentity === "rufus" ? "rufus" : "bran";
+    base.felixFate = ["pit", "leash", "zero"].indexOf(raw.felixFate) >= 0 ? raw.felixFate : "";
+    base.leaderName = String(raw.leaderName || "").slice(0, 40);
+    base.previousCrownName = String(raw.previousCrownName || "").slice(0, 40);
+    base.endings = raw.endings && typeof raw.endings === "object" ? Object.assign({}, raw.endings) : {};
+    base.crownComplete = !!raw.crownComplete;
+    if (base.felixFate === "pit") base.bookieIdentity = "cassius";
+    else if (base.felixFate === "leash") base.bookieIdentity = "felix-leashed";
+    else if (base.felixFate === "zero") base.bookieIdentity = "felix-zeroed";
+    /* Rufus only after a New Cycle that carries Bran's promotion — not mid-Act-V. */
+    if (raw.flags && raw.flags["yard-rufus"]) base.yardIdentity = "rufus";
+    else if ((base.cycleCount | 0) > 0 && (base.endings && base.endings.bran || raw.flags && raw.flags["bran-promoted"])) {
+      base.yardIdentity = "rufus";
+      base.flags["yard-rufus"] = true;
+    }
     if (raw.betting && typeof raw.betting === "object") {
       base.betting = {
         betsWon: Math.max(0, raw.betting.betsWon | 0),
@@ -294,7 +336,22 @@
     return false;
   }
 
+  function actVReady(bout) {
+    if (state.flags["act5"]) return true;
+    if (!state.flags["act4"]) return false;
+    /* Preferred: Felix betrayal + Act V trap after The Fix. */
+    if (state.flags["felix-betrayed"] && state.flags["act5-trap-set"]) return true;
+    if (state.flags["felix-betrayed"] && state.flags["act4-fix-done"]) return true;
+    /* Soft progression / testing for long careers that skip the talk beat. */
+    if (state.flags["act4-fix-done"] && state.flags["house-cap-lifted"] &&
+        (state.lifetimeWins | 0) >= 14) return true;
+    if (state.flags["act4-fix-done"] && (state.runNumber | 0) >= 8) return true;
+    if (bout && bout.won && bout.final && state.flags["act4-fix-done"]) return true;
+    return false;
+  }
+
   function actNumber() {
+    if (state.flags["act5"] || state.flags["act5-crowned"] || state.crownComplete) return "V";
     if (state.flags["act4"]) return "IV";
     if (state.flags["act3"]) return "III";
     return Math.max(1, state.runNumber || 1) >= 3 ? "II" : "I";
@@ -302,10 +359,81 @@
 
   function actTitle() {
     const n = actNumber();
+    if (n === "V") return Data().ACT5_TITLE || "The Crown";
     if (n === "IV") return Data().ACT4_TITLE || "The Fix";
     if (n === "III") return Data().ACT3_TITLE || "Gilded";
     if (n === "II") return Data().ACT2_TITLE || "Echoes";
     return Data().ACT_TITLE;
+  }
+
+  function leaderDisplayName() {
+    if (state.flags["leader-named"] || state.leaderName) {
+      return state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Severus";
+    }
+    return leaderNickname();
+  }
+
+  function characterWho(characterId) {
+    if (characterId === "leader") {
+      const L = Data().LEADER || {};
+      return {
+        id: "leader",
+        name: leaderDisplayName(),
+        role: state.flags["leader-named"] ? "First Legend · Former Crown" : (L.role || "Leader of Rome"),
+        hook: L.hook || "Atmosphere first. Mirror last.",
+        portrait: L.portrait || "leader",
+        accent: L.accent || "gilded",
+        scene: L.scene || "grandstand",
+      };
+    }
+    const base = Data().CHARACTERS[characterId];
+    if (!base) return null;
+    if (characterId === "bookie") {
+      if (state.bookieIdentity === "cassius" || state.flags["bookie-cassius"]) {
+        const C = Data().CASSIUS || {};
+        return Object.assign({}, base, {
+          name: C.name || "Cassius",
+          role: C.role || base.role,
+          hook: C.hook || base.hook,
+          portrait: C.portrait || base.portrait,
+        });
+      }
+      if (state.bookieIdentity === "felix-leashed" || state.flags["felix-fate-leash"]) {
+        return Object.assign({}, base, {
+          name: "Felix",
+          role: "Leashed Bookie",
+          hook: "Broke silk. Short leash. Still counting.",
+        });
+      }
+      if (state.bookieIdentity === "felix-zeroed" || state.flags["felix-fate-zero"]) {
+        return Object.assign({}, base, {
+          name: "Felix",
+          role: "Town Bookie",
+          hook: "Zeroed out. Climbing the coat rack again.",
+        });
+      }
+    }
+    if (characterId === "yard" && (state.yardIdentity === "rufus" || state.flags["yard-rufus"])) {
+      const R = Data().RUFUS || {};
+      return Object.assign({}, base, {
+        name: R.name || "Rufus",
+        role: R.role || "Yard Guard",
+        hook: R.hook || base.hook,
+        portrait: R.portrait || base.portrait,
+      });
+    }
+    return base;
+  }
+
+  function bookieWealthPool() {
+    if (state.bookieIdentity === "cassius" || state.flags["bookie-cassius"]) {
+      return Data().FELIX_WEALTH_CASSIUS || Data().FELIX_WEALTH || [];
+    }
+    if (state.bookieIdentity === "felix-leashed" || state.bookieIdentity === "felix-zeroed" ||
+        state.flags["felix-fate-leash"] || state.flags["felix-fate-zero"]) {
+      return Data().FELIX_WEALTH_LEASHED || Data().FELIX_WEALTH || [];
+    }
+    return Data().FELIX_WEALTH || [];
   }
 
   function lastFallen() {
@@ -383,6 +511,9 @@
   function matches(beat, characterId, c) {
     if (beat.character !== characterId) return false;
     const w = beat.when || {};
+    if (!state.characters[characterId]) {
+      state.characters[characterId] = { bond: 0, seen: [], lastBeatRun: 0 };
+    }
     const ch = state.characters[characterId];
     if (!ch) return false;
     if (beat.once && state.seenIds[beat.id]) return false;
@@ -491,9 +622,10 @@
   }
 
   function portraitKey(characterId) {
+    const who = characterWho(characterId);
+    if (who && who.portrait) return who.portrait;
     if (characterId === "leader") return (Data().LEADER && Data().LEADER.portrait) || "leader";
-    const who = Data().CHARACTERS[characterId];
-    return (who && who.portrait) || characterId;
+    return characterId;
   }
 
   function portraitSrc(characterId) {
@@ -502,18 +634,22 @@
   }
 
   function accentFor(characterId) {
+    const who = characterWho(characterId);
+    if (who && who.accent) return who.accent;
     if (characterId === "leader") return (Data().LEADER && Data().LEADER.accent) || "gilded";
-    const who = Data().CHARACTERS[characterId];
-    return (who && who.accent) || "forge";
+    return "forge";
   }
 
   function sceneKeyFor(characterId, beat) {
+    if (beat && beat.scene) return beat.scene;
     if (beat && (beat.echo || (beat.when && beat.when.afterEcho))) return "pit";
     if (characterId === "leader") return "grandstand";
-    if (beat && beat.id && /highbox|decree|leader|rail|gilded|mirror/i.test(beat.id)) {
-      if (characterId === "tavern" || characterId === "market" || characterId === "smith") return "grandstand";
+    if (beat && beat.id && /highbox|decree|leader|rail|gilded|mirror|crown|scar/i.test(beat.id)) {
+      if (characterId === "leader" || characterId === "tavern" || characterId === "market" || characterId === "smith") {
+        return "grandstand";
+      }
     }
-    const who = Data().CHARACTERS[characterId];
+    const who = characterWho(characterId);
     return (who && who.scene) || "district";
   }
 
@@ -527,9 +663,7 @@
     figure.dataset.char = characterId || "";
     const img = document.createElement("img");
     img.src = portraitSrc(characterId);
-    img.alt = characterId === "leader"
-      ? ((Data().LEADER && Data().LEADER.name) || "The High Box")
-      : ((Data().CHARACTERS[characterId] || {}).name || "Portrait");
+    img.alt = (characterWho(characterId) || {}).name || "Portrait";
     img.width = 512;
     img.height = 512;
     img.decoding = "async";
@@ -744,6 +878,82 @@
     return true;
   }
 
+  function unlockActV(bout) {
+    if (state.flags["act5"]) return false;
+    if (!(bout && bout.force) && !actVReady(bout)) return false;
+    state.flags["act5"] = true;
+    const m = state.missions;
+    ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
+      if (m[id]) m[id].act5 = true;
+    });
+    save(state);
+    showToast(
+      "Act V · " + (Data().ACT5_TITLE || "The Crown"),
+      "The High Box wants a face-to-face. Open the Ledger — or face the Crown.",
+      { kind: "highbox", duration: 4800, portrait: "leader" }
+    );
+    return true;
+  }
+
+  /** Testing / progression: jump straight into the Crown confrontation. */
+  function triggerCrownFinale(opts) {
+    opts = opts || {};
+    if (!state.flags["act4"]) state.flags["act4"] = true;
+    if (!state.flags["act4-fix-done"]) state.flags["act4-fix-done"] = true;
+    if (!state.flags["house-cap-lifted"]) state.flags["house-cap-lifted"] = true;
+    if (!state.flags["felix-betrayed"]) state.flags["felix-betrayed"] = true;
+    if (!state.flags["act5-trap-set"]) state.flags["act5-trap-set"] = true;
+    unlockActV({ force: true });
+    state.flags["act5"] = true;
+    save(state);
+    showHighBoxCrown();
+    const opened = forceBeat("leader-act5-crown");
+    if (!opened && opts.silent) return false;
+    return !!opened;
+  }
+
+  function showHighBoxCrown() {
+    const title = "The Crown · High Box";
+    showHighBoxFlash();
+    const flash = document.getElementById("story-highbox-flash");
+    if (flash) {
+      flash.classList.add("is-crown");
+      flash.setAttribute("data-kind", "crown");
+    }
+    showToast(
+      title,
+      "The rail clears. A figure steps down from rumor into reach — gilded left glove still on. For now.",
+      { kind: "highbox crown", duration: 4800, portrait: "leader" }
+    );
+    try {
+      if (window.GS_AUDIO) {
+        if (window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.65);
+        else if (window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.5);
+      }
+    } catch (err) { /* audio optional */ }
+  }
+
+  function showHighBoxScar() {
+    showHighBoxFlash();
+    const flash = document.getElementById("story-highbox-flash");
+    if (flash) {
+      flash.classList.add("is-scar");
+      flash.setAttribute("data-kind", "scar");
+    }
+    const name = (Data().LEADER && Data().LEADER.realName) || "Severus";
+    showToast(
+      "Torn Shackle · " + name,
+      "The gilded left glove hits marble. Underneath: the First Legend’s cuff scar — jagged through the prisoner brand.",
+      { kind: "highbox scar", duration: 5200, portrait: "leader" }
+    );
+    try {
+      if (window.GS_AUDIO) {
+        if (window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.75);
+        else if (window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.55);
+      }
+    } catch (err) { /* audio optional */ }
+  }
+
   function beginCareer(run) {
     if (run && run.name) state.fighterName = String(run.name).slice(0, 40);
     if (!state.careerTagged) {
@@ -761,6 +971,7 @@
       unlockActII();
       unlockActIII();
       unlockActIV();
+      unlockActV();
     } else if (run && run.name && state.fighterName !== run.name) {
       state.fighterName = String(run.name).slice(0, 40);
       save(state);
@@ -803,7 +1014,11 @@
       .replace(/\{prevOpponent\}/g, prev.opponent || prev.cause || "the sand")
       .replace(/\{playerName\}/g, name)
       .replace(/\{fame\}/g, Data().FAN[state.fanTier] || "Heckled")
-      .replace(/\{leaderNick\}/g, leaderNickname());
+      .replace(/\{leaderNick\}/g, leaderNickname())
+      .replace(/\{leaderName\}/g, leaderDisplayName())
+      .replace(/\{bookieName\}/g, (characterWho("bookie") || {}).name || "Felix")
+      .replace(/\{yardName\}/g, (characterWho("yard") || {}).name || "Bran")
+      .replace(/\{cycle\}/g, String(Math.max(1, (state.cycleCount | 0) + 1)));
   }
 
   function fillLines(lines) {
@@ -1015,6 +1230,7 @@
 
       unlockActIII(bout);
       unlockActIV(bout);
+      unlockActV(bout);
 
       /* Mercy / spare: blood false means rival lives */
       if (bout.blood === false && runN >= 3) {
@@ -1122,6 +1338,7 @@
       state.hypePeak = Math.max(state.hypePeak, bout.hype | 0);
       unlockActIII(bout);
       unlockActIV(bout);
+      unlockActV(bout);
     }
     save(state);
   }
@@ -1385,7 +1602,99 @@
         "Felix · Betrayal",
         "He sold your sequel upstairs. Act V will want a choice — pit or leash."
       );
+      unlockActV();
     }
+    if (effects.crownScar) {
+      state.missions.leader.scarRevealed = true;
+      state.missions.leader.named = true;
+      state.flags["crown-scar-revealed"] = true;
+      state.flags["leader-named"] = true;
+      state.leaderName = (Data().LEADER && Data().LEADER.realName) || "Severus";
+      if (Data().CLUES["torn-shackle"]) state.clues["torn-shackle"] = true;
+      showHighBoxScar();
+    }
+    if (effects.crownAscend) {
+      state.missions.leader.yielded = true;
+      state.flags["crown-taken"] = true;
+      state.flags["act5-crowned"] = true;
+      state.flags["act5"] = true;
+      if (Data().CLUES["the-crown"]) state.clues["the-crown"] = true;
+      state.previousCrownName = state.fighterName || state.previousCrownName || "the prisoner";
+      showToast(
+        "The Crown · Taken",
+        "You sit. Good intentions last one clean breath. Then the roar arrives on schedule.",
+        { kind: "highbox crown", duration: 4800, portrait: "leader" }
+      );
+      setTimeout(() => {
+        if (!state.flags["felix-fate-done"]) {
+          forceBeat("bookie-act5-judgment");
+        }
+      }, 900);
+    }
+    if (effects.felixFatePit) {
+      state.felixFate = "pit";
+      state.bookieIdentity = "cassius";
+      state.missions.bookie.fateDone = true;
+      state.missions.bookie.fate = "pit";
+      state.flags["felix-fate-done"] = true;
+      state.flags["felix-fate-pit"] = true;
+      state.flags["bookie-cassius"] = true;
+      if (Data().CLUES["felix-fate"]) state.clues["felix-fate"] = true;
+      showToast("Judgment · Pit", "Felix hits the sand. Next cycle, a hungrier bookie takes the stall.");
+    }
+    if (effects.felixFateLeash) {
+      state.felixFate = "leash";
+      state.bookieIdentity = "felix-leashed";
+      state.missions.bookie.fateDone = true;
+      state.missions.bookie.fate = "leash";
+      state.flags["felix-fate-done"] = true;
+      state.flags["felix-fate-leash"] = true;
+      if (Data().CLUES["felix-fate"]) state.clues["felix-fate"] = true;
+      showToast("Judgment · Leash", "Felix lives — broke, collared, running your books.");
+    }
+    if (effects.felixFateZero) {
+      state.felixFate = "zero";
+      state.bookieIdentity = "felix-zeroed";
+      state.missions.bookie.fateDone = true;
+      state.missions.bookie.fate = "zero";
+      state.flags["felix-fate-done"] = true;
+      state.flags["felix-fate-zero"] = true;
+      if (Data().CLUES["felix-fate"]) state.clues["felix-fate"] = true;
+      showToast("Judgment · Zeroed", "Felix lives penniless. He will climb again — under your shadow.");
+    }
+    if (effects.endingKaeso) {
+      state.endings = state.endings || {};
+      state.endings.kaeso = true;
+      state.flags["ending-kaeso"] = true;
+      state.missions.smith.act5 = true;
+    }
+    if (effects.endingLivia) {
+      state.endings = state.endings || {};
+      state.endings.livia = true;
+      state.flags["ending-livia"] = true;
+      state.missions.healer.act5 = true;
+    }
+    if (effects.endingBran) {
+      state.endings = state.endings || {};
+      state.endings.bran = true;
+      state.flags["ending-bran"] = true;
+      state.flags["bran-promoted"] = true;
+      state.missions.yard.promoted = true;
+      state.missions.yard.act5 = true;
+    }
+    if (effects.endingNix) {
+      state.endings = state.endings || {};
+      state.endings.nix = true;
+      state.flags["ending-nix"] = true;
+      state.missions.market.act5 = true;
+    }
+    if (effects.endingMara) {
+      state.endings = state.endings || {};
+      state.endings.mara = true;
+      state.flags["ending-mara"] = true;
+      state.missions.tavern.act5 = true;
+    }
+    maybeCompleteCrown();
     if (effects.clearGear) {
       if (state.lastEvent) state.lastEvent.gearUpgraded = false;
     }
@@ -1418,13 +1727,96 @@
     return document.getElementById("story-overlay");
   }
 
+  function endingsComplete() {
+    const e = state.endings || {};
+    return !!(e.kaeso && e.livia && e.bran && e.nix && e.mara && state.flags["felix-fate-done"]);
+  }
+
+  function maybeCompleteCrown() {
+    if (!state.flags["act5-crowned"] || !state.flags["felix-fate-done"]) return false;
+    if (!endingsComplete()) return false;
+    if (state.crownComplete) return false;
+    state.crownComplete = true;
+    state.flags["crown-epilogue"] = true;
+    save(state);
+    showToast(
+      "Act V · Cycle Summary",
+      "The Chair fits. Open the Crown Epilogue when you’re ready — then start a New Cycle.",
+      { kind: "highbox crown", duration: 5000, portrait: "leader" }
+    );
+    return true;
+  }
+
+  function startNewCycle(opts) {
+    opts = opts || {};
+    if (!state.crownComplete && !opts.force) {
+      showToast("New Cycle", "Finish the Crown Epilogue endings first.");
+      return false;
+    }
+    const preservedFallen = (state.fallenRunners || []).slice(-24);
+    const fate = state.felixFate || "";
+    const branPromoted = !!(state.endings && state.endings.bran) || !!state.flags["bran-promoted"];
+    const crownName = state.fighterName || state.previousCrownName || "the last Crown";
+    const endings = Object.assign({}, state.endings || {});
+    const leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Severus";
+    const attitude = Object.assign({}, state.attitude || {});
+    const reputation = Object.assign({}, state.reputation || {});
+    const cluesKeep = {};
+    ["torn-shackle", "the-crown", "felix-fate", "first-legend", "high-box", "gilded-salute", "left-glove"].forEach((id) => {
+      if (state.clues[id]) cluesKeep[id] = true;
+    });
+    const cycleCount = (state.cycleCount | 0) + 1;
+
+    state = emptyState();
+    state.cycleCount = cycleCount;
+    state.fallenRunners = preservedFallen;
+    state.runHistory = preservedFallen.slice();
+    state.felixFate = fate;
+    state.leaderName = leaderName;
+    state.previousCrownName = crownName;
+    state.endings = endings;
+    state.attitude = attitude;
+    state.reputation = reputation;
+    state.clues = cluesKeep;
+    state.flags["ng-plus"] = true;
+    state.flags["leader-named"] = true;
+    state.flags["cycle-" + cycleCount] = true;
+    if (fate === "pit") {
+      state.bookieIdentity = "cassius";
+      state.flags["bookie-cassius"] = true;
+      state.flags["felix-fate-pit"] = true;
+    } else if (fate === "leash") {
+      state.bookieIdentity = "felix-leashed";
+      state.flags["felix-fate-leash"] = true;
+    } else if (fate === "zero") {
+      state.bookieIdentity = "felix-zeroed";
+      state.flags["felix-fate-zero"] = true;
+    }
+    if (branPromoted) {
+      state.yardIdentity = "rufus";
+      state.flags["yard-rufus"] = true;
+      state.flags["bran-promoted"] = true;
+    }
+    state.version = Data().VERSION;
+    save(state);
+    closeStory();
+    showToast(
+      "New Cycle · " + cycleCount,
+      "The sand resets. The street remembers. " +
+        (state.bookieIdentity === "cassius" ? "Cassius holds the slate. " : "Felix is still in town. ") +
+        (state.yardIdentity === "rufus" ? "Rufus has the Yard." : "Bran’s post waits."),
+      { kind: "", duration: 5200, portrait: state.yardIdentity === "rufus" ? "bran" : "felix" }
+    );
+    return state;
+  }
+
   function paintDialogue() {
     dismissHighBoxFlash(true);
     dismissToast();
     const root = overlay();
     if (!root || !session.beat) return;
     const beat = session.beat;
-    const who = Data().CHARACTERS[beat.character];
+    const who = characterWho(beat.character);
     if (!who) return;
     root.hidden = false;
     root.setAttribute("data-open", "1");
@@ -1435,26 +1827,36 @@
     scene.setAttribute("aria-hidden", "true");
     root.appendChild(scene);
 
-    const stage = el("div", "story-stage");
-    const portraitId = (beat.id && /highbox|leader-decree/i.test(beat.id) && beat.character === "leader")
-      ? "leader"
-      : beat.character;
-    stage.appendChild(makePortraitImg(portraitId, "dialogue-bust"));
+    const stage = el("div", "story-stage" + (beat.stageClass ? (" " + beat.stageClass) : "") +
+      (beat.character === "leader" ? " crown-stage" : "") +
+      (state.flags["crown-scar-revealed"] && beat.character === "leader" ? " is-scar" : ""));
+    const portraitId = beat.character === "leader" ? "leader" : beat.character;
+    const bustCls = "dialogue-bust" + (beat.character === "leader" ? " flash-bust" : "") +
+      (beat.id && /scar|crown|leader-act5/i.test(beat.id) ? " crown-bust" : "");
+    stage.appendChild(makePortraitImg(portraitId, bustCls));
 
-    const card = el("div", "story-card accent-" + accentFor(beat.character));
-    const kicker = beat.reactive
-      ? "Street reaction · Act " + actNumber()
-      : beat.echo
-        ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
-        : "District talk · Act " + actNumber();
+    const card = el("div", "story-card accent-" + accentFor(beat.character) +
+      (beat.character === "leader" ? " crown-card" : ""));
+    const kicker = beat.character === "leader"
+      ? ("High Box · Act " + actNumber() + " · " + actTitle())
+      : beat.reactive
+        ? "Street reaction · Act " + actNumber()
+        : beat.echo
+          ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
+          : "District talk · Act " + actNumber();
     card.appendChild(el("p", "story-kicker", kicker));
 
     const nameplate = el("div", "story-nameplate");
     nameplate.appendChild(el("h2", "story-name", who.name));
-    const bond = Data().BOND[state.characters[beat.character].bond] || Data().BOND[0];
+    const ch = state.characters[beat.character] || { bond: 0 };
+    const bond = Data().BOND[ch.bond | 0] || Data().BOND[0];
     const rolePill = el("p", "story-role");
     rolePill.appendChild(el("span", "role-pill", who.role));
-    rolePill.appendChild(el("span", "bond-pill", "Bond · " + bond));
+    if (beat.character !== "leader") {
+      rolePill.appendChild(el("span", "bond-pill", "Bond · " + bond));
+    } else if (state.flags["crown-scar-revealed"]) {
+      rolePill.appendChild(el("span", "bond-pill", "Torn-shackle scar"));
+    }
     nameplate.appendChild(rolePill);
     card.appendChild(nameplate);
 
@@ -1627,12 +2029,14 @@
     if (!meta || !m) return "";
     const act3 = !!state.flags["act3"];
     const act4 = !!state.flags["act4"];
+    const act5 = !!state.flags["act5"] || !!state.flags["act5-crowned"];
     if ((state.runNumber | 0) < 3 && !m.unlocked) return "Locked until Act II.";
     if (id === "smith") {
       const need = act3 || m.centerpiece || state.flags["mission-smith-act3"] ? 4 : 3;
       let line = "Kit " + m.returned.length + "/" + need + " returned · held " + m.held.length +
         (m.edge ? " · edge +" + m.edge : "");
-      if (state.flags["kaeso-finale-forged"] || m.finaleForged) line += " · finale steel forging";
+      if (state.flags["ending-kaeso"]) line += " · heart crushed · twenty blades by morning";
+      else if (state.flags["kaeso-finale-forged"] || m.finaleForged) line += " · finale steel forging";
       else if (m.centerpiece || state.flags["kaeso-hope-peak"]) line += " · hope peaking";
       else if (act3 && (m.returned.length | 0) >= 3) line += " · centerpiece hunt";
       return line;
@@ -1640,12 +2044,17 @@
     if (id === "healer") {
       let line = "Donated " + m.donated + "d · spared " + m.spared +
         (m.healBoost ? " · heal +" + m.healBoost : "");
-      if (act4) line += state.flags["livia-act4"] ? " · keeps fallout off patients" : " · not shocked";
+      if (state.flags["ending-livia"]) line += " · asked you to spare her patients";
+      else if (act4) line += state.flags["livia-act4"] ? " · keeps fallout off patients" : " · not shocked";
       else if (act3) line += state.flags["livia-too-real"] ? " · sees the system" : " · Act III clinic";
       return line;
     }
     if (id === "yard") {
+      if (state.yardIdentity === "rufus" || state.flags["yard-rufus"]) {
+        return "Rufus on post · Bran promoted to personal guard (NG+).";
+      }
       if (m.awayLeft > 0) return "Away at the coast (" + m.awayLeft + " bout" + (m.awayLeft === 1 ? "" : "s") + " left).";
+      if (state.flags["ending-bran"] || m.promoted) return "Promoted to personal guard. Steady pay. Kids eat.";
       if (act4 && state.flags["bran-act4"]) return "Back on shift. Warm check-in. Still happily non-political.";
       if (m.favorDone) return "Back from the coast. Kids got their chalk. Still happily bored.";
       if (m.returned && act3) {
@@ -1661,7 +2070,8 @@
     if (id === "market") {
       const need = act3 || state.flags["mission-market-act3"] ? 4 : 3;
       let line = "Relics " + m.returned.length + "/" + need + " returned · held " + m.held.length;
-      if (state.flags["nix-is-the-crowd"]) line += " · is the crowd";
+      if (state.flags["ending-nix"]) line += " · front row forever · cheering the Crown";
+      else if (state.flags["nix-is-the-crowd"]) line += " · is the crowd";
       else if (state.flags["nix-blood-peace"]) line += " · loves the roar";
       else if (act3) line += " · deeper hunt";
       return line;
@@ -1670,7 +2080,9 @@
       const c = currentMaraContract();
       let line = "Intel " + m.intel + " · VIP bottles " + m.vipHeld +
         " · " + (c ? ("Contract: " + c.label) : "Contracts complete");
-      if (state.flags["mara-act4"] || state.flags["first-legend-glove"] || state.clues["first-legend-glove"]) {
+      if (state.flags["ending-mara"]) {
+        line += " · poured for the new Crown · same wheel";
+      } else if (state.flags["mara-act4"] || state.flags["first-legend-glove"] || state.clues["first-legend-glove"]) {
         line += " · Legend + glove puzzle logged";
       } else if (state.flags["glove-slip"] || m.palaceReady === false && state.missions.leader.gloveRumor) {
         line += " · glove rumor logged";
@@ -1684,12 +2096,19 @@
       return line;
     }
     if (id === "bookie") {
-      const wealth = Data().FELIX_WEALTH || [];
-      let tier = Math.min(wealth.length - 1, state.fanTier | 0);
-      if (act4) tier = Math.min(wealth.length - 1, Math.max(tier, wealth.length - 1));
+      const wealth = bookieWealthPool();
+      let tier = Math.min(Math.max(0, wealth.length - 1), state.fanTier | 0);
+      if (act5 || act4) tier = Math.min(wealth.length - 1, Math.max(tier, wealth.length - 1));
       else if (act3) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
-      let line = Data().FAN[state.fanTier] + " · " + wealth[tier];
-      if (state.flags["felix-betrayed"] || m.betrayed) {
+      const bName = (characterWho("bookie") || {}).name || "Felix";
+      let line = bName + " · " + Data().FAN[state.fanTier] + " · " + (wealth[tier] || "");
+      if (state.flags["felix-fate-pit"] || state.felixFate === "pit") {
+        line += " · thrown to the pit · Cassius next cycle";
+      } else if (state.flags["felix-fate-leash"] || state.felixFate === "leash") {
+        line += " · spared on a short leash";
+      } else if (state.flags["felix-fate-zero"] || state.felixFate === "zero") {
+        line += " · zeroed out · still hustling";
+      } else if (state.flags["felix-betrayed"] || m.betrayed) {
         line += " · betrayed you · Act V trap set";
       } else if (state.flags["act4-fix-done"] || m.fixDone) {
         line += " · Fix paid · high-roller caps open";
@@ -1705,6 +2124,12 @@
       return line;
     }
     if (id === "leader") {
+      if (state.flags["crown-taken"] || state.crownComplete) {
+        return "Yielded the Chair. Scar revealed. Real name: " + leaderDisplayName() + ". You enforce the cycle now.";
+      }
+      if (state.flags["crown-scar-revealed"] || m.scarRevealed) {
+        return "Gilded glove off. Torn-shackle scar. " + leaderDisplayName() + " was the First Legend.";
+      }
       if (m.mercyDone || state.flags["highbox-mercy"]) {
         return "Demanded mercy from the High Box during The Fix. " + leaderNickname() + " stays nameless — for now.";
       }
@@ -1749,7 +2174,7 @@
 
     const cast = el("div", "ledger-cast");
     Object.keys(Data().CHARACTERS).forEach((id) => {
-      const who = Data().CHARACTERS[id];
+      const who = characterWho(id);
       const chip = el("div", "ledger-cast-chip accent-" + accentFor(id));
       chip.appendChild(makePortraitImg(id, "ledger-avatar"));
       chip.appendChild(el("span", null, who.name));
@@ -1757,7 +2182,7 @@
     });
     const leadChip = el("div", "ledger-cast-chip accent-gilded");
     leadChip.appendChild(makePortraitImg("leader", "ledger-avatar"));
-    leadChip.appendChild(el("span", null, leaderNickname()));
+    leadChip.appendChild(el("span", null, leaderDisplayName()));
     cast.appendChild(leadChip);
     card.appendChild(cast);
 
@@ -1768,7 +2193,7 @@
 
     const bet = state.betting || { betsWon: 0, betsLost: 0, netProfit: 0, divesTaken: 0 };
     const books = el("div", "ledger-block");
-    books.appendChild(el("h3", null, "Felix's books"));
+    books.appendChild(el("h3", null, ((characterWho("bookie") || {}).name || "Felix") + "'s books"));
     books.appendChild(el("p", null,
       "Pit bets W " + (bet.betsWon | 0) + " / L " + (bet.betsLost | 0) +
       " · Net " + ((bet.netProfit | 0) >= 0 ? "+" : "") + (bet.netProfit | 0) + "d" +
@@ -1780,7 +2205,16 @@
     if ((state.runNumber | 0) < 3) {
       missions.appendChild(el("p", "dim", "Act II missions open once the district starts remembering you."));
     } else {
-      if (state.flags["act4"]) {
+      if (state.flags["act5"] || state.flags["act5-crowned"] || state.crownComplete) {
+        missions.appendChild(el("p", "ledger-chapter",
+          "Chapter · Act V · " + (Data().ACT5_TITLE || "The Crown") +
+          " — " + (state.crownComplete
+            ? "Cycle complete. The Chair has a new face — yours."
+            : state.flags["act5-crowned"]
+              ? "You sit the Chair. Judge Felix. Face the endings."
+              : "Face-to-face with the High Box. The glove comes off.") +
+          (state.cycleCount ? (" · Cycle " + state.cycleCount) : "")));
+      } else if (state.flags["act4"]) {
         const cap = (Data().HOUSE_CAP_ACT4 | 0) || 250;
         missions.appendChild(el("p", "ledger-chapter",
           "Chapter · Act IV · " + (Data().ACT4_TITLE || "The Fix") +
@@ -1800,10 +2234,14 @@
         const portraitId = id === "leader" ? "leader" : meta.character;
         li.appendChild(makePortraitImg(portraitId, "mission-avatar"));
         const body = el("div", "mission-body");
-        const who = id === "leader" ? "Leader of Rome" : (Data().CHARACTERS[meta.character] || {}).name || meta.character;
-        const title = state.flags["act4"] && meta.titleAct4
-          ? meta.titleAct4
-          : (state.flags["act3"] && meta.titleAct3) ? meta.titleAct3 : meta.title;
+        const who = id === "leader"
+          ? (state.flags["leader-named"] ? leaderDisplayName() : "Leader of Rome")
+          : (characterWho(meta.character) || {}).name || meta.character;
+        const title = (state.flags["act5"] || state.flags["act5-crowned"]) && meta.titleAct5
+          ? meta.titleAct5
+          : state.flags["act4"] && meta.titleAct4
+            ? meta.titleAct4
+            : (state.flags["act3"] && meta.titleAct3) ? meta.titleAct3 : meta.title;
         body.appendChild(el("b", null, title));
         body.appendChild(document.createTextNode(" · " + who));
         body.appendChild(el("p", "mission-progress", missionProgressLine(id)));
@@ -1818,7 +2256,7 @@
     bonds.appendChild(el("h3", null, "Bonds"));
     const list = el("ul", "ledger-list bond-list");
     Object.keys(Data().CHARACTERS).forEach((id) => {
-      const who = Data().CHARACTERS[id];
+      const who = characterWho(id);
       const ch = state.characters[id];
       const li = el("li", "bond-row");
       li.appendChild(makePortraitImg(id, "bond-avatar"));
@@ -1873,6 +2311,25 @@
     }
     card.appendChild(clues);
 
+    if (state.flags["act5"] && !state.flags["crown-taken"] && !state.flags["act5-crowned"]) {
+      const crownBtn = el("button", "story-btn primary crown-cta", "Face the Crown");
+      crownBtn.type = "button";
+      crownBtn.dataset.story = "crown-finale";
+      card.appendChild(crownBtn);
+    }
+    if (state.crownComplete || endingsComplete()) {
+      const epi = el("button", "story-btn primary crown-cta", "Crown Epilogue");
+      epi.type = "button";
+      epi.dataset.story = "crown-epilogue";
+      card.appendChild(epi);
+    }
+    if ((state.cycleCount | 0) > 0) {
+      card.appendChild(el("p", "dim",
+        "New Cycle " + state.cycleCount +
+        " · Bookie: " + ((characterWho("bookie") || {}).name || "Felix") +
+        " · Yard: " + ((characterWho("yard") || {}).name || "Bran")));
+    }
+
     const done = el("button", "story-btn primary", "Close ledger");
     done.type = "button";
     done.dataset.story = "close";
@@ -1882,12 +2339,127 @@
     root.appendChild(stage);
   }
 
+  function paintCrownEpilogue() {
+    dismissHighBoxFlash(true);
+    dismissToast();
+    const root = overlay();
+    if (!root) return;
+    root.hidden = false;
+    root.setAttribute("data-open", "epilogue");
+    root.replaceChildren();
+    session.beat = { id: "__epilogue__", character: "leader", lines: [""], choices: [] };
+    session.choiceMade = true;
+    applyScene(root, "leader", { scene: "grandstand" });
+    root.dataset.scene = "grandstand";
+    root.style.setProperty("--story-scene", 'url("' + sceneUrl("grandstand") + '")');
+
+    const scene = el("div", "story-scene");
+    scene.setAttribute("aria-hidden", "true");
+    root.appendChild(scene);
+
+    const stage = el("div", "story-stage ledger-stage crown-stage");
+    stage.appendChild(makePortraitImg("leader", "dialogue-bust crown-bust flash-bust"));
+    const card = el("div", "story-card ledger-card crown-card accent-gilded");
+    card.appendChild(el("p", "story-kicker",
+      "Act V · " + (Data().ACT5_TITLE || "The Crown") + " · Cycle Summary" +
+      ((state.cycleCount | 0) ? (" · Cycle " + state.cycleCount) : "")));
+    card.appendChild(el("h2", "story-name", "The weight closes"));
+    card.appendChild(el("p", "story-role",
+      leaderDisplayName() + " yielded. You meant well. Rome still wants blood."));
+
+    const endings = el("div", "ledger-block");
+    endings.appendChild(el("h3", null, "Endings"));
+    const rows = [
+      ["Kaeso", state.endings && state.endings.kaeso, "Heart crushed. Twenty prisoner blades by morning."],
+      ["Livia", state.endings && state.endings.livia, "Not shocked. Asked you to keep the worst off her patients."],
+      ["Bran", state.endings && state.endings.bran, "Personal guard. Steady pay. Soft ending."],
+      ["Nix", state.endings && state.endings.nix, "Front row. Leading the cheer. Honest hunger."],
+      ["Mara", state.endings && state.endings.mara, "Poured for the new Crown. Same wheel."],
+      ["Felix", state.flags["felix-fate-done"],
+        state.felixFate === "pit" ? "Thrown to the pit. Cassius takes the stall next cycle."
+          : state.felixFate === "leash" ? "Spared on a short leash. Runs your books."
+            : state.felixFate === "zero" ? "Zeroed out. Hustling under your shadow."
+              : "Judgment pending."],
+    ];
+    const ul = el("ul", "ledger-list");
+    rows.forEach((r) => {
+      const li = el("li");
+      li.appendChild(el("b", null, r[0] + (r[1] ? " · sealed" : " · open")));
+      li.appendChild(document.createTextNode(" — " + r[2]));
+      ul.appendChild(li);
+    });
+    endings.appendChild(ul);
+    card.appendChild(endings);
+
+    card.appendChild(el("p", null,
+      "Boss fight deferred — the Chair changed hands without a duel in the sand. The cycle does not need one."));
+
+    if (!endingsComplete()) {
+      card.appendChild(el("p", "dim",
+        "Talk through remaining endings in town (Forge, Clinic, Yard, Market, Tavern) after judging Felix."));
+    }
+
+    if (state.crownComplete || endingsComplete()) {
+      state.crownComplete = true;
+      state.flags["crown-epilogue"] = true;
+      save(state);
+      const ng = el("button", "story-btn primary crown-cta", "Start New Cycle (NG+)");
+      ng.type = "button";
+      ng.dataset.story = "new-cycle";
+      card.appendChild(ng);
+    }
+
+    const back = el("button", "story-btn", "Back to ledger");
+    back.type = "button";
+    back.dataset.story = "ledger";
+    card.appendChild(back);
+    const done = el("button", "story-btn", "Close");
+    done.type = "button";
+    done.dataset.story = "close";
+    card.appendChild(done);
+    stage.appendChild(card);
+    root.appendChild(stage);
+  }
+
   function overheardLine() {
     const pool = Data().OVERHEARD || {};
     const ev = state.lastEvent || emptyLastEvent();
     const prev = lastFallen();
     let key = "idle";
-    if (state.flags["act4"] && pool.act4 && pool.act4.length) {
+    if (state.flags["ng-plus"] && (state.cycleCount | 0) > 0 && pool.ng && pool.ng.length) {
+      if (state.flags["bookie-cassius"] && pool["ng-cassius"] && ((state.lifetimeWins + state.deaths) % 3 === 0)) {
+        const pick = pool["ng-cassius"][(state.lifetimeWins + state.deaths) % pool["ng-cassius"].length];
+        return fillRaw(pick);
+      }
+      if (state.flags["yard-rufus"] && pool["ng-rufus"] && ((state.lifetimeWins + state.deaths) % 3 === 1)) {
+        const pick = pool["ng-rufus"][(state.lifetimeWins + state.deaths) % pool["ng-rufus"].length];
+        return fillRaw(pick);
+      }
+      if ((state.lifetimeWins + state.deaths) % 4 === 0) {
+        const pick = pool.ng[(state.lifetimeWins + state.deaths) % pool.ng.length];
+        return fillRaw(pick);
+      }
+    }
+    if ((state.flags["act5"] || state.flags["act5-crowned"]) && pool.act5 && pool.act5.length) {
+      const act5Keys = [];
+      if (state.flags["crown-scar-revealed"]) act5Keys.push("scar");
+      if (state.flags["crown-taken"] || state.flags["act5-crowned"]) act5Keys.push("crown");
+      if (state.flags["felix-fate-done"]) act5Keys.push("felix");
+      if (state.flags["ending-kaeso"]) act5Keys.push("kaeso");
+      if (act5Keys.length && ((state.lifetimeWins + state.deaths) % 3 === 0)) {
+        const ak = act5Keys[(state.lifetimeWins + state.deaths) % act5Keys.length];
+        const special = pool["act5-" + ak] || pool.act5;
+        if (special && special.length) {
+          const pick = special[(state.lifetimeWins + state.deaths) % special.length];
+          return fillRaw(pick);
+        }
+      }
+      if ((state.lifetimeWins + state.deaths) % 4 === 1) {
+        const pick = pool.act5[(state.lifetimeWins + state.deaths) % pool.act5.length];
+        return fillRaw(pick);
+      }
+    }
+    if (state.flags["act4"] && !state.flags["act5"] && pool.act4 && pool.act4.length) {
       const act4Keys = [];
       if (state.flags["felix-betrayed"]) act4Keys.push("betrayal");
       if (state.flags["highbox-mercy"] || state.flags["act4-fix-done"]) act4Keys.push("mercy");
@@ -2110,14 +2682,29 @@
       }
     }
 
+    if (charId === "yard" && (state.yardIdentity === "rufus" || state.flags["yard-rufus"])) {
+      if (!sheetEl.querySelector(".ng-rufus-note")) {
+        const note = el("div", "hub-line mission-actions ng-rufus-note");
+        note.appendChild(el("span", null,
+          "Rufus on post. Bran took the personal-guard soft job. Sundial still evil."));
+        sheetEl.appendChild(note);
+      }
+    }
+
     if (charId === "bookie") {
-      const wealth = Data().FELIX_WEALTH || [];
-      let tier = Math.min(wealth.length - 1, state.fanTier | 0);
-      if (state.flags["act4"]) tier = Math.min(wealth.length - 1, Math.max(tier, wealth.length - 1));
+      const wealth = bookieWealthPool();
+      let tier = Math.min(Math.max(0, wealth.length - 1), state.fanTier | 0);
+      if (state.flags["act5"] || state.flags["act4"]) tier = Math.min(wealth.length - 1, Math.max(tier, wealth.length - 1));
       else if (state.flags["act3"]) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
       const line = el("div", "hub-line mission-actions");
-      let looks = "Looks: " + wealth[tier];
-      if (state.flags["felix-betrayed"]) looks += " · sold your sequel upstairs. Act V trap set.";
+      let looks = "Looks: " + (wealth[tier] || "");
+      if (state.flags["felix-fate-pit"] || state.bookieIdentity === "cassius") {
+        looks += " · Cassius · previous guy made a bad bet.";
+      } else if (state.flags["felix-fate-leash"]) {
+        looks += " · leashed · running your books.";
+      } else if (state.flags["felix-fate-zero"]) {
+        looks += " · zeroed · climbing again.";
+      } else if (state.flags["felix-betrayed"]) looks += " · sold your sequel upstairs. Act V trap set.";
       else if (state.flags["act4-fix-done"] || houseCapLifted()) {
         looks += " · Fix paid. House cap lifted. High-roller tickets open.";
       } else if (state.flags["felix-fix-accepted"]) {
@@ -2162,14 +2749,14 @@
   }
 
   function ensureSheetPortrait(sheetEl, charId) {
-    if (!sheetEl || !charId || !Data().CHARACTERS[charId]) return;
+    if (!sheetEl || !charId || !characterWho(charId)) return;
     if (sheetEl.querySelector(".hub-portrait-head")) return;
     const h3 = sheetEl.querySelector("h3");
     if (!h3) return;
     const head = el("div", "hub-portrait-head accent-" + accentFor(charId));
     head.appendChild(makePortraitImg(charId, "hub-bust"));
     const titles = el("div", "hub-portrait-titles");
-    const who = Data().CHARACTERS[charId];
+    const who = characterWho(charId);
     const name = el("h3", null, who.name + " · " + who.role);
     titles.appendChild(name);
     const bond = Data().BOND[(state.characters[charId] || {}).bond | 0] || "";
@@ -2299,9 +2886,10 @@
     if (!sheetEl.querySelector(".story-talk-row")) {
       const rowTalk = el("div", "hub-line story-talk-row");
       const fresh = hasFresh(charId, run);
+      const cname = (characterWho(charId) || {}).name || charId;
       const label = el("span", null, fresh
-        ? Data().CHARACTERS[charId].name + " wants a word."
-        : Data().CHARACTERS[charId].name + " has nothing new.");
+        ? cname + " wants a word."
+        : cname + " has nothing new.");
       const btn = el("button", "hub-btn" + (fresh ? " primary" : ""), fresh ? "Talk !" : "Talk");
       btn.type = "button";
       btn.dataset.story = "talk";
@@ -2326,6 +2914,18 @@
     }
     if (op === "ledger") {
       paintLedger();
+      return true;
+    }
+    if (op === "crown-finale") {
+      triggerCrownFinale();
+      return true;
+    }
+    if (op === "crown-epilogue") {
+      paintCrownEpilogue();
+      return true;
+    }
+    if (op === "new-cycle") {
+      startNewCycle({ force: !!state.crownComplete || endingsComplete() });
       return true;
     }
     if (op === "next") {
@@ -2364,7 +2964,7 @@
       closeStory();
       return true;
     }
-    if (session.beat && session.beat.id === "__ledger__") {
+    if (session.beat && (session.beat.id === "__ledger__" || session.beat.id === "__epilogue__")) {
       if (e.code === "Space" || e.code === "Enter") {
         closeStory();
         return true;
@@ -2447,6 +3047,7 @@
     openTalk: openTalk,
     forceBeat: forceBeat,
     paintLedger: paintLedger,
+    paintCrownEpilogue: paintCrownEpilogue,
     decorateHub: decorateHub,
     handleClick: handleClick,
     handleKey: handleKey,
@@ -2462,17 +3063,24 @@
     showHighBoxFlash: showHighBoxFlash,
     showHighBoxMirror: showHighBoxMirror,
     showHighBoxMercy: showHighBoxMercy,
+    showHighBoxCrown: showHighBoxCrown,
+    showHighBoxScar: showHighBoxScar,
     dismissHighBoxFlash: dismissHighBoxFlash,
     portraitSrc: portraitSrc,
     makePortraitImg: makePortraitImg,
+    characterWho: characterWho,
     unlockActIII: unlockActIII,
     unlockActIV: unlockActIV,
+    unlockActV: unlockActV,
+    triggerCrownFinale: triggerCrownFinale,
+    startNewCycle: startNewCycle,
     completeFixDive: completeFixDive,
     houseCapLifted: houseCapLifted,
     fixReady: fixReady,
     actNumber: actNumber,
     actTitle: actTitle,
     leaderNickname: leaderNickname,
+    leaderDisplayName: leaderDisplayName,
     overheardLine: overheardLine,
     lastFallen: lastFallen,
     dominantTone: dominantTone,

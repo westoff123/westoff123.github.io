@@ -1503,6 +1503,67 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 .story-toast.highbox.mercy .story-toast-kicker {
   color: #9fe4ec;
 }
+.story-highbox-flash.is-crown,
+.story-highbox-flash[data-kind="crown"],
+.story-highbox-flash.is-scar,
+.story-highbox-flash[data-kind="scar"] {
+  background:
+    radial-gradient(ellipse at 50% 16%, rgba(240, 215, 138, 0.38), transparent 42%),
+    radial-gradient(ellipse at 50% 8%, rgba(180, 40, 48, 0.22), transparent 50%),
+    radial-gradient(ellipse at 50% 110%, rgba(5, 3, 8, 0.25), rgba(5, 3, 8, 0.92) 58%, #050308 100%),
+    linear-gradient(180deg, rgba(36, 22, 10, 0.45), rgba(5, 3, 8, 0.85)),
+    var(--story-scene, none) center / cover no-repeat;
+}
+.story-highbox-flash.is-scar .story-portrait.flash-bust,
+.story-highbox-flash[data-kind="scar"] .story-portrait.flash-bust {
+  border-color: #c45a4a;
+  box-shadow: 8px 8px 0 #000, 0 0 34px rgba(196, 90, 74, 0.5), 0 0 18px rgba(240, 215, 138, 0.35);
+}
+.story-toast.highbox.crown,
+.story-toast.highbox.scar {
+  border-color: #e0b45a;
+  background:
+    radial-gradient(ellipse at 0% 50%, rgba(196, 90, 74, 0.2), transparent 55%),
+    radial-gradient(ellipse at 100% 0%, rgba(240, 215, 138, 0.18), transparent 50%),
+    linear-gradient(165deg, #241810, #0a0608 70%);
+}
+.story-toast.highbox.crown .story-toast-kicker,
+.story-toast.highbox.scar .story-toast-kicker {
+  color: #f0d78a;
+}
+.story-stage.crown-stage {
+  gap: 18px;
+}
+.story-stage.crown-stage .story-portrait.crown-bust,
+.story-portrait.crown-bust {
+  width: clamp(240px, 28vw, 320px);
+  border-color: #f0d78a;
+  box-shadow: 8px 8px 0 #000, 0 0 28px rgba(240, 215, 138, 0.42);
+}
+.story-stage.crown-stage.is-scar .story-portrait.crown-bust {
+  border-color: #c45a4a;
+  box-shadow: 8px 8px 0 #000, 0 0 30px rgba(196, 90, 74, 0.45), 0 0 16px rgba(240, 215, 138, 0.3);
+}
+.story-card.crown-card {
+  border-color: #e0b45a;
+  box-shadow: 8px 8px 0 #000, 0 0 22px rgba(240, 215, 138, 0.18);
+}
+.story-btn.crown-cta {
+  background: linear-gradient(180deg, #e0b45a, #a87828);
+  color: #140c06;
+  border-color: #f0d78a;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.story-btn.crown-cta:hover {
+  filter: brightness(1.06);
+}
+.bet-act5-header {
+  color: #f0d78a !important;
+}
+.bet-act5-tease {
+  color: #e8c86a !important;
+}
 .story-portrait.flash-bust {
   width: clamp(220px, 26vw, 280px);
   transform: translateY(18px);

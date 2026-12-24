@@ -1,5 +1,6 @@
-/* Rome Wants Blood — Act I–IV narrative beats.
-   Pure data. Engine lives in story.js. Scale by appending beats. */
+/* Rome Wants Blood — Act I–V narrative beats.
+   Pure data. Engine lives in story.js. Scale by appending beats.
+   Act V = Crown narrative climax + NG+ continuity; Leader boss fight deferred. */
 (function () {
   "use strict";
 
@@ -76,6 +77,30 @@
     portrait: "leader",
     accent: "gilded",
     scene: "grandstand",
+    /** Revealed only in Act V. Nicknames only until then. */
+    realName: "Severus",
+  };
+
+  /** NG+ bookie swap after Felix is thrown into the pit. Reuses felix portrait. */
+  const CASSIUS = {
+    id: "cassius",
+    name: "Cassius",
+    role: "Town Bookie",
+    hook: "New chalk. Same hunger. Heard the previous guy made a bad bet.",
+    portrait: "felix",
+    accent: "gilt",
+    scene: "district",
+  };
+
+  /** NG+ Yard swap after Bran is promoted to personal guard. Reuses bran portrait. */
+  const RUFUS = {
+    id: "rufus",
+    name: "Rufus",
+    role: "Yard Guard",
+    hook: "Bran’s son. Fresh shift. Same sundial. Steady pay talk at home.",
+    portrait: "bran",
+    accent: "torch",
+    scene: "district",
   };
 
   const SCENES = {
@@ -143,6 +168,21 @@
       id: "first-legend-glove",
       title: "Legend + glove",
       text: "Mara’s drunk-elite intel ties the threads: Felix’s palace deal, the gilded left glove that never comes off, and the First Legend who tore the cuff twenty years ago. Same scar. Same Chair.",
+    },
+    "torn-shackle": {
+      id: "torn-shackle",
+      title: "Torn-shackle scar",
+      text: "Severus pulled off the gilded left glove. Underneath: the jagged scar through a prisoner brand — the First Legend’s cuff, torn twenty years ago. Same salute. Same Chair. Same cycle.",
+    },
+    "the-crown": {
+      id: "the-crown",
+      title: "The Crown",
+      text: "You took the Chair with good intentions. Rome still needs blood. The Empire still taxes sand. The High Box has a new face — yours.",
+    },
+    "felix-fate": {
+      id: "felix-fate",
+      title: "Felix’s judgment",
+      text: "As King you judged Felix for The Fix. Pit or leash — the stall keeps taking bets either way.",
     },
   };
 
@@ -4214,6 +4254,996 @@
       ],
     },
 
+    /* ========== ACT V · THE CROWN — narrative climax (boss fight deferred) ========== */
+    {
+      id: "leader-act5-crown",
+      character: "leader",
+      priority: 200,
+      once: true,
+      scene: "grandstand",
+      stageClass: "crown-stage",
+      when: { requireFlags: ["act5"], forbidFlag: "crown-scar-revealed" },
+      lines: [
+        "The High Box is empty. The rail still holds the shape of a gilded left glove.",
+        "Then he is simply there — closer than rumor ever allowed. No clap. No decree. A man who has been watching you die and climb for seasons.",
+        "“You’ve worn every nickname they gave me,” he says. Voice dry as chalk. “High Box. Crown. Chair. Pale Man. None of them were mine.”",
+        "He raises the gilded left glove. For the first time in twenty years, he starts to pull it off.",
+      ],
+      choices: [
+        {
+          text: "Show me what’s under the gold.",
+          tone: "defiant",
+          reply: [],
+          effects: {
+            reputation: { defiant: 1 }, attitude: { spite: 1 },
+            flag: "crown-scar-revealed", flag2: "leader-named",
+            clue: "torn-shackle", crownScar: true,
+          },
+          followUp: {
+            lines: [
+              "The glove hits the marble. Underneath: an iron chain brand, split by a jagged tear — the cuff the First Legend ripped free before the Crown fight.",
+              "“I was that prisoner,” he says. No theater. “I invented the salute the stands still scream. Then I took the Chair. Then I learned.”",
+              "“My name is Severus. Rome scrubbed the rest. Names are for the sand. The Chair keeps the scar.”",
+            ],
+            choices: [
+              {
+                text: "You became the thing that owned you.",
+                tone: "defiant",
+                reply: [],
+                effects: {
+                  reputation: { defiant: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  clue: "torn-shackle", crownScar: true, attitude: { spite: 1 },
+                },
+                followUp: {
+                  id: "leader-act5-truth",
+                  lines: [
+                    "Severus doesn’t flinch. “Every reformer who sits here says the same speech. End the pit. Spare the district. Feed the clinic.”",
+                    "“Then the stands starve for blood. Then the Empire asks where its sand-tax went. Then you learn: Rome wants blood. Not metaphor. Policy.”",
+                    "“Nix isn’t a villain. He’s the honest face of the cheap seats. The crowd is the cage. I am only the lock.”",
+                    "He steps aside from the Chair like a man giving up a coat that never fit. “Take it. Mean well. Watch the weight close.”",
+                  ],
+                  choices: [
+                    {
+                      text: "I’ll end it. Watch me.",
+                      tone: "defiant",
+                      reply: [
+                        "You sit. The marble is colder than spite.",
+                        "For one clean breath, the district feels solvable.",
+                        "Then the roar from below arrives on schedule — hungry, unpaid, eternal.",
+                        "Severus almost smiles. “There. You heard it. Enforce the cycle, or watch Rome burn the street that raised you.”",
+                      ],
+                      effects: {
+                        reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown", attitude: { spite: 1 },
+                      },
+                    },
+                    {
+                      text: "Tell me the numbers. Not the poetry.",
+                      tone: "pragmatic",
+                      reply: [
+                        "You sit. He lists the blood tax like a clerk: quotas, senators, riots if the sand goes quiet.",
+                        "Good intentions survive about as long as a first bout.",
+                        "The Chair fits. That is the problem.",
+                        "“Enforce it,” Severus says. “Or someone crueler will.”",
+                      ],
+                      effects: {
+                        reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "I’ll keep the worst off the people I love.",
+                      tone: "kind",
+                      reply: [
+                        "You sit. Mercy is still a budget line.",
+                        "You already know which doors you’ll protect first — and which you’ll feed.",
+                        "The weight closes anyway. Soft hands still sign hard warrants.",
+                        "Severus nods once. “That’s how I started. See how long it lasts.”",
+                      ],
+                      effects: {
+                        reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown", attitude: { mercy: 1 },
+                      },
+                    },
+                    {
+                      text: "If the Chair pays, I’ll wear it.",
+                      tone: "greedy",
+                      reply: [
+                        "You sit. Gold looks different from up here — heavier, quieter, already spent.",
+                        "The stands cheer the shape of a King. They do not cheer kindness.",
+                        "Severus steps back into shadow. “Then you already understand. Collect.”",
+                      ],
+                      effects: {
+                        reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown", attitude: { humor: 1 },
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                text: "Same scar. Twenty years. Same trap.",
+                tone: "pragmatic",
+                reply: [],
+                effects: {
+                  reputation: { pragmatic: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  clue: "torn-shackle", crownScar: true,
+                },
+                followUp: {
+                  id: "leader-act5-truth-b",
+                  lines: [
+                    "“Correct,” Severus says. “Crowd hunger. Empire blood tax. Reformers who take the Chair learn the same lesson.”",
+                    "“The pit doesn’t end. It changes the face in the High Box.”",
+                    "He yields the rail. “Sit. Mean it. Then enforce it.”",
+                  ],
+                  choices: [
+                    {
+                      text: "I’ll break the pattern.",
+                      tone: "defiant",
+                      reply: [
+                        "You take the Chair. The pattern recognizes you immediately.",
+                        "Severus: “They all say that. Then morning’s prisoner blades come due.”",
+                      ],
+                      effects: {
+                        reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "I understand the cage. I’ll sit anyway.",
+                      tone: "pragmatic",
+                      reply: [
+                        "You sit. Understanding is not escape.",
+                        "The district below keeps breathing because the sand stays wet.",
+                      ],
+                      effects: {
+                        reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "I’ll try to be a softer lock.",
+                      tone: "kind",
+                      reply: [
+                        "You sit. Soft locks still close.",
+                        "Severus leaves you with the roar and the math.",
+                      ],
+                      effects: {
+                        reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown", attitude: { mercy: 1 },
+                      },
+                    },
+                    {
+                      text: "Fine. Show me the ledgers.",
+                      tone: "greedy",
+                      reply: [
+                        "You sit. The ledgers are already open.",
+                        "Blood is the currency. Everything else is commentary.",
+                      ],
+                      effects: {
+                        reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                text: "Severus. I’ll remember the name.",
+                tone: "kind",
+                reply: [],
+                effects: {
+                  reputation: { kind: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  clue: "torn-shackle", crownScar: true, attitude: { mercy: 1 },
+                },
+                followUp: {
+                  id: "leader-act5-truth-c",
+                  lines: [
+                    "Something like gratitude flickers — then dies. “Don’t. The Chair eats names.”",
+                    "“Rome needs blood. The Empire razes districts that forget. Take the seat. Keep what you can of the people you love — and feed the rest to the sand.”",
+                  ],
+                  choices: [
+                    {
+                      text: "I won’t become you.",
+                      tone: "defiant",
+                      reply: [
+                        "You sit. The promise sounds loud in an empty box.",
+                        "Severus: “Neither did I.”",
+                      ],
+                      effects: {
+                        reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "I’ll take the weight. Clear-eyed.",
+                      tone: "pragmatic",
+                      reply: [
+                        "You sit. Clear eyes still sign the morning blade order.",
+                        "The cycle doesn’t need your enthusiasm. Only your compliance.",
+                      ],
+                      effects: {
+                        reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "I’ll protect who I can.",
+                      tone: "kind",
+                      reply: [
+                        "You sit. Protection becomes triage.",
+                        "Severus leaves without a blessing. The stands do not notice.",
+                      ],
+                      effects: {
+                        reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown", attitude: { mercy: 1 },
+                      },
+                    },
+                    {
+                      text: "If I’m King, I collect.",
+                      tone: "greedy",
+                      reply: [
+                        "You sit. Collection starts with the roar.",
+                        "Severus: “Then you’re already useful.”",
+                      ],
+                      effects: {
+                        reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                text: "So the First Legend sold out. Figures.",
+                tone: "greedy",
+                reply: [],
+                effects: {
+                  reputation: { greedy: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  clue: "torn-shackle", crownScar: true, attitude: { humor: 1 },
+                },
+                followUp: {
+                  id: "leader-act5-truth-d",
+                  lines: [
+                    "“Sold in,” Severus corrects. “The product is blood. The customer is Rome. Sit down.”",
+                    "“Every soft King learns the hard price. Faster if they’re clever.”",
+                  ],
+                  choices: [
+                    {
+                      text: "I’ll rewrite the product.",
+                      tone: "defiant",
+                      reply: [
+                        "You sit. The product does not rewrite.",
+                        "It revises you.",
+                      ],
+                      effects: {
+                        reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "Margins and mercy. I’ll balance both.",
+                      tone: "pragmatic",
+                      reply: [
+                        "You sit. Balance is a euphemism for rationing corpses.",
+                        "Severus steps away. Your problem now.",
+                      ],
+                      effects: {
+                        reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "Still going to try to be decent.",
+                      tone: "kind",
+                      reply: [
+                        "You sit. Decent is a private religion up here.",
+                        "The stands worship volume.",
+                      ],
+                      effects: {
+                        reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                    {
+                      text: "Fine. Where’s the purse from here?",
+                      tone: "greedy",
+                      reply: [
+                        "You sit. The purse is the district’s pulse.",
+                        "Severus: “Don’t spend it all on hope.”",
+                      ],
+                      effects: {
+                        reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+                        crownAscend: true, clue: "the-crown",
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+        {
+          text: "No speeches. Just the scar.",
+          tone: "pragmatic",
+          reply: [],
+          effects: {
+            reputation: { pragmatic: 1 },
+            flag: "crown-scar-revealed", flag2: "leader-named",
+            clue: "torn-shackle", crownScar: true,
+          },
+          followUp: {
+            lines: [
+              "The glove drops. Torn-shackle scar. Prisoner brand, ripped free. First Legend.",
+              "“Severus,” he says. “That was my name when I still thought winning meant leaving.”",
+              "“It doesn’t. Sit.”",
+            ],
+            choices: [
+              {
+                text: "I sit. I mean to end this.",
+                tone: "defiant",
+                reply: [
+                  "The Chair accepts you without argument.",
+                  "Ending this will look identical to continuing it — until morning’s blade order.",
+                ],
+                effects: {
+                  reputation: { defiant: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "I sit. Eyes open.",
+                tone: "pragmatic",
+                reply: [
+                  "You sit. Eyes open changes nothing about the roar.",
+                  "Severus: “Good. Blind Kings break faster.”",
+                ],
+                effects: {
+                  reputation: { pragmatic: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "I sit. I’ll spare who I can.",
+                tone: "kind",
+                reply: [
+                  "You sit. Sparing becomes a schedule.",
+                  "The rest of the schedule is blood.",
+                ],
+                effects: {
+                  reputation: { kind: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown", attitude: { mercy: 1 },
+                },
+              },
+              {
+                text: "I sit. Pay me in power.",
+                tone: "greedy",
+                reply: [
+                  "You sit. Power arrives as paperwork and screaming.",
+                  "Severus fades. The High Box has a new silhouette.",
+                ],
+                effects: {
+                  reputation: { greedy: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+            ],
+          },
+        },
+        {
+          text: "I’ve bled for this street. Don’t lecture me.",
+          tone: "kind",
+          reply: [],
+          effects: {
+            reputation: { kind: 1 }, attitude: { mercy: 1 },
+            flag: "crown-scar-revealed", flag2: "leader-named",
+            clue: "torn-shackle", crownScar: true,
+          },
+          followUp: {
+            lines: [
+              "He pulls the glove. Scar. Truth. Name: Severus.",
+              "“I’m not lecturing. I’m handing you the bill.”",
+              "“Take the Chair. Love them. Feed the sand anyway.”",
+            ],
+            choices: [
+              {
+                text: "I’ll find another way.",
+                tone: "defiant",
+                reply: ["You sit. Another way is a rumor the Chair stops whispering."],
+                effects: {
+                  reputation: { defiant: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "Bill received.",
+                tone: "pragmatic",
+                reply: ["You sit. The bill does not negotiate."],
+                effects: {
+                  reputation: { pragmatic: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "I’ll pay it as gently as I can.",
+                tone: "kind",
+                reply: ["You sit. Gentle is still payment."],
+                effects: {
+                  reputation: { kind: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "At least the Chair has a view.",
+                tone: "greedy",
+                reply: ["You sit. The view is other people’s funerals."],
+                effects: {
+                  reputation: { greedy: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+            ],
+          },
+        },
+        {
+          text: "If you’re yielding, I’ll take the inventory.",
+          tone: "greedy",
+          reply: [],
+          effects: {
+            reputation: { greedy: 1 },
+            flag: "crown-scar-revealed", flag2: "leader-named",
+            clue: "torn-shackle", crownScar: true,
+          },
+          followUp: {
+            lines: [
+              "Glove off. Scar. Severus. Inventory of a curse.",
+              "“Crowd. Empire. Blood tax. Same numbers I inherited.”",
+              "“Your move, King.”",
+            ],
+            choices: [
+              {
+                text: "I’ll audit the whole machine.",
+                tone: "defiant",
+                reply: ["You sit. Audits don’t stop the roar."],
+                effects: {
+                  reputation: { defiant: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "Numbers first. Mercy later.",
+                tone: "pragmatic",
+                reply: ["You sit. Later gets shorter every morning."],
+                effects: {
+                  reputation: { pragmatic: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "I’ll still try to be better than you.",
+                tone: "kind",
+                reply: ["You sit. Better is a private score."],
+                effects: {
+                  reputation: { kind: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+              {
+                text: "Crown me. Let’s count.",
+                tone: "greedy",
+                reply: ["You sit. Counting begins with blades by morning."],
+                effects: {
+                  reputation: { greedy: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
+                  flag3: "crown-taken", crownScar: true, crownAscend: true,
+                  clue: "torn-shackle", clue2: "the-crown",
+                },
+              },
+            ],
+          },
+        },
+      ],
+    },
+
+    {
+      id: "bookie-act5-judgment",
+      character: "bookie",
+      priority: 190,
+      once: true,
+      when: { requireFlags: ["act5-crowned"], forbidFlag: "felix-fate-done" },
+      lines: [
+        "Felix is dragged into the High Box light looking smaller without an audience that owes him money.",
+        "Silk ruined. Rings confiscated. The smile tries to negotiate and finds no market.",
+        "“My King,” he tries. “The Fix made you rich enough to sit there. That’s partnership.”",
+        "You can throw him into the pit — strip the gold, make him fight, laugh when the sand closes — or spare him broke on a short leash.",
+      ],
+      choices: [
+        {
+          text: "Throw him in the pit. Laugh from the Box.",
+          tone: "defiant",
+          reply: [
+            "Felix’s gold hits the marble in a cheap rain. The stands love a bookie who can’t buy a call.",
+            "He lasts less than a prayer. You do not look away. Severus would have approved the math.",
+            "The stall will need a new face next cycle. Someone hungrier. Someone who never met you.",
+          ],
+          effects: {
+            reputation: { defiant: 1 }, flag: "felix-fate-done", flag2: "felix-fate-pit",
+            felixFatePit: true, clue: "felix-fate", attitude: { spite: 1 },
+          },
+        },
+        {
+          text: "Zero him out. Keep him on a short leash.",
+          tone: "pragmatic",
+          reply: [
+            "You strip him to chalk dust and a collar of debt.",
+            "“Run my books,” you say. “Badly, and the pit still has a vacancy.”",
+            "Felix bows like a man learning a new religion. Bitter. Useful. Alive.",
+          ],
+          effects: {
+            reputation: { pragmatic: 1 }, flag: "felix-fate-done", flag2: "felix-fate-leash",
+            felixFateLeash: true, clue: "felix-fate",
+          },
+        },
+        {
+          text: "Spare him. Broke. No silk. No speeches.",
+          tone: "kind",
+          reply: [
+            "You leave him breathing and penniless.",
+            "He will hustle again — smaller, meaner, under your shadow.",
+            "Mercy, in this district, still looks like a leash.",
+          ],
+          effects: {
+            reputation: { kind: 1 }, flag: "felix-fate-done", flag2: "felix-fate-zero",
+            felixFateZero: true, clue: "felix-fate", attitude: { mercy: 1 },
+          },
+        },
+        {
+          text: "Make him pay the house back with interest — then leash him.",
+          tone: "greedy",
+          reply: [
+            "You audit his rings into the Crown purse and pin him to the desk.",
+            "“Profit for me. Survival for you. Betray me again and we skip to the pit.”",
+            "Felix understands markets. He understands this one.",
+          ],
+          effects: {
+            reputation: { greedy: 1 }, flag: "felix-fate-done", flag2: "felix-fate-leash",
+            felixFateLeash: true, clue: "felix-fate", attitude: { humor: 1 },
+          },
+        },
+      ],
+    },
+
+    {
+      id: "smith-act5-heartbreak",
+      character: "smith",
+      priority: 180,
+      once: true,
+      when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-kaeso" },
+      lines: [
+        "Kaeso is already at the forge when the decree arrives — twenty fresh prisoner blades by morning.",
+        "He reads it twice. The workbench he cleared for “normal tools” looks obscene in the firelight.",
+        "When he looks up, hope is gone so cleanly it leaves a draft.",
+        "“You were supposed to end it,” he says. Not loud. Not cruel. Just broken in front of you.",
+      ],
+      choices: [
+        {
+          text: "Rome will burn us if the sand goes quiet.",
+          tone: "pragmatic",
+          reply: [
+            "He nods once, like a man agreeing the weather is fatal.",
+            "“Then don’t ask me to believe again.” His hammer starts. It sounds like a funeral that learned a trade.",
+          ],
+          effects: { reputation: { pragmatic: 1 }, flag: "ending-kaeso", endingKaeso: true, bond: -1 },
+        },
+        {
+          text: "I meant to. The Chair doesn’t care what I meant.",
+          tone: "kind",
+          reply: [
+            "Kaeso’s mouth twists. Almost a laugh. Almost.",
+            "“I forged you a finale. You forged me a quota.” He turns back to the iron. “Go be King somewhere I can’t see.”",
+          ],
+          effects: { reputation: { kind: 1 }, flag: "ending-kaeso", endingKaeso: true, attitude: { mercy: 1 } },
+        },
+        {
+          text: "Spite kept me alive. It doesn’t forge plowshares.",
+          tone: "defiant",
+          reply: [
+            "“Then stop pretending you came for my son.”",
+            "The bellows groan. Twenty blades by morning. He will make them. That is the heartbreak.",
+          ],
+          effects: { reputation: { defiant: 1 }, flag: "ending-kaeso", endingKaeso: true, attitude: { spite: 1 } },
+        },
+        {
+          text: "You’ll be paid well. Best steel in Rome.",
+          tone: "greedy",
+          reply: [
+            "Kaeso stares through you. “Pay doesn’t put dust back on a dream.”",
+            "He takes the order. He does not take your hand.",
+          ],
+          effects: { reputation: { greedy: 1 }, flag: "ending-kaeso", endingKaeso: true },
+        },
+      ],
+    },
+
+    {
+      id: "healer-act5-patients",
+      character: "healer",
+      priority: 175,
+      once: true,
+      when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-livia" },
+      lines: [
+        "Livia does not look surprised. She looked like this in Act III — tired, clear, already done with speeches.",
+        "“King,” she says, testing the word like a bad suture. “I saw the system. I still see it.”",
+        "She meets your eyes. No flinch. “Keep the worst of it off my patients. That’s the ask. Not a revolution.”",
+      ],
+      choices: [
+        {
+          text: "I’ll keep the clinic off the quota sheets.",
+          tone: "kind",
+          reply: ["“Good. Bring bodies when you can spare them living.” She turns back to the bandage roll."],
+          effects: { reputation: { kind: 1 }, flag: "ending-livia", endingLivia: true, bond: 1, attitude: { mercy: 1 } },
+        },
+        {
+          text: "I’ll try. Triage is still triage.",
+          tone: "pragmatic",
+          reply: ["“Honest. I can work with honest.”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "ending-livia", endingLivia: true, bond: 1 },
+        },
+        {
+          text: "Rome still owns your debt. I’ll lean on it.",
+          tone: "defiant",
+          reply: ["“Lean carefully. My floor fills either way.”"],
+          effects: { reputation: { defiant: 1 }, flag: "ending-livia", endingLivia: true },
+        },
+        {
+          text: "The clinic stays open if it stays useful.",
+          tone: "greedy",
+          reply: ["“Useful is fine. Cruelty with a budget is still cruelty — but I’ll take open.”"],
+          effects: { reputation: { greedy: 1 }, flag: "ending-livia", endingLivia: true },
+        },
+      ],
+    },
+
+    {
+      id: "yard-act5-promote",
+      character: "yard",
+      priority: 175,
+      once: true,
+      when: {
+        requireFlags: ["act5-crowned", "felix-fate-done"],
+        forbidFlag: "ending-bran",
+        forbidFlags: ["bran-away"],
+      },
+      lines: [
+        "Bran leans on the spear rack like the sundial still owes him money.",
+        "“So you’re the Chair now,” he says. Not impressed. Not scared. Clocked-in.",
+        "“I don’t do politics. I do shift length. Wife. Kids. Coast if the gods allow.”",
+        "You can promote him to personal guard — steady pay, safe post, a life that isn’t the Yard’s boredom.",
+      ],
+      choices: [
+        {
+          text: "Personal guard. Steady pay. Go home alive.",
+          tone: "kind",
+          reply: [
+            "Bran blinks. Then something rare: a real smile.",
+            "“That’s… actually good.” He salutes wrong on purpose. “My kid’ll take the Yard someday. Tell him the sundial’s evil.”",
+          ],
+          effects: {
+            reputation: { kind: 1 }, flag: "ending-bran", flag2: "bran-promoted",
+            endingBran: true, bond: 1, attitude: { mercy: 1 },
+          },
+        },
+        {
+          text: "Promote him. I need someone boring and loyal.",
+          tone: "pragmatic",
+          reply: [
+            "“Boring is my brand.” He nods. “Personal guard. Fine. Kids eat. Wife sleeps. I can live with that.”",
+          ],
+          effects: {
+            reputation: { pragmatic: 1 }, flag: "ending-bran", flag2: "bran-promoted",
+            endingBran: true, bond: 1,
+          },
+        },
+        {
+          text: "You earned an easy post. Take it.",
+          tone: "defiant",
+          reply: [
+            "“Easy’s relative.” He shrugs. “Still better than glory. Glory was empty. This pays.”",
+          ],
+          effects: {
+            reputation: { defiant: 1 }, flag: "ending-bran", flag2: "bran-promoted",
+            endingBran: true,
+          },
+        },
+        {
+          text: "Guard the Crown. I’ll fund the coast twice over.",
+          tone: "greedy",
+          reply: [
+            "“Now you’re speaking my language — which is nap schedules.” He accepts without theater.",
+          ],
+          effects: {
+            reputation: { greedy: 1 }, flag: "ending-bran", flag2: "bran-promoted",
+            endingBran: true, bond: 1,
+          },
+        },
+      ],
+    },
+
+    {
+      id: "market-act5-cheer",
+      character: "market",
+      priority: 170,
+      once: true,
+      when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-nix" },
+      lines: [
+        "Nix is already staging the cheer like a conductor who owns the orchestra.",
+        "“Pit keeps going,” he says, delighted, zero apology. “I knew you’d get it. Or the Chair would teach you.”",
+        "He turns to the alley and raises both arms. The first roar answers like it was waiting on a cue.",
+        "“Front row forever. I am the crowd. Welcome to the job, Crown.”",
+      ],
+      choices: [
+        {
+          text: "Keep them loud. That’s the cage.",
+          tone: "pragmatic",
+          reply: ["“Logged. Loudly.” His grin is the stands distilled."],
+          effects: { reputation: { pragmatic: 1 }, flag: "ending-nix", endingNix: true, bond: 1 },
+        },
+        {
+          text: "Don’t pretend this is friendship.",
+          tone: "defiant",
+          reply: ["“It isn’t. It’s honesty. Rarer.” He keeps cheering anyway."],
+          effects: { reputation: { defiant: 1 }, flag: "ending-nix", endingNix: true },
+        },
+        {
+          text: "Lead the chant. Make it mean something soft.",
+          tone: "kind",
+          reply: ["“Soft chants don’t sell.” He softens half a note. Half is all you get."],
+          effects: { reputation: { kind: 1 }, flag: "ending-nix", endingNix: true, bond: 1 },
+        },
+        {
+          text: "Cheer louder. Fill my box.",
+          tone: "greedy",
+          reply: ["“Already booked.” He means it like a contract."],
+          effects: { reputation: { greedy: 1 }, flag: "ending-nix", endingNix: true, bond: 1 },
+        },
+      ],
+    },
+
+    {
+      id: "tavern-act5-pour",
+      character: "tavern",
+      priority: 170,
+      once: true,
+      when: { requireFlags: ["act5-crowned", "felix-fate-done"], forbidFlag: "ending-mara" },
+      lines: [
+        "Mara pours without asking what you drink. The Crooked Crown knows the shape of a new face in the High Box.",
+        "“Same wheel,” she says. Sharp. Clear-eyed. “New silhouette upstairs.”",
+        "She slides the cup over. “I’ll keep listening when senators get stupid. You keep the district from burning. Deal?”",
+      ],
+      choices: [
+        {
+          text: "Deal. Keep the soft intel coming.",
+          tone: "pragmatic",
+          reply: ["“House rule.” She taps the cup. “Welcome to the worst promotion in Rome.”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "ending-mara", endingMara: true, bond: 1 },
+        },
+        {
+          text: "Don’t toast me. Toast the street.",
+          tone: "kind",
+          reply: ["She does — short, honest, no hymn."],
+          effects: { reputation: { kind: 1 }, flag: "ending-mara", endingMara: true, bond: 1 },
+        },
+        {
+          text: "If the wheel turns, I want the leverage.",
+          tone: "defiant",
+          reply: ["“Then tip well and don’t get cute with my regulars.”"],
+          effects: { reputation: { defiant: 1 }, flag: "ending-mara", endingMara: true },
+        },
+        {
+          text: "Put the Crown’s tab on the house.",
+          tone: "greedy",
+          reply: ["“Cute. The house puts the Crown on a meter.” She smiles with teeth."],
+          effects: { reputation: { greedy: 1 }, flag: "ending-mara", endingMara: true },
+        },
+      ],
+    },
+
+    /* Act V reactive barks */
+    {
+      id: "react-act5-kaeso",
+      character: "smith",
+      priority: 100,
+      once: false,
+      when: { requireFlags: ["act5", "ending-kaeso"], cooldown: 1 },
+      lines: ["Kaeso doesn’t look up. The morning blades are already singing. Hope does not."],
+      choices: [
+        {
+          text: "…",
+          tone: "pragmatic",
+          reply: ["The hammer answers for him."],
+          effects: { reputation: { pragmatic: 1 } },
+        },
+      ],
+    },
+    {
+      id: "react-act5-nix",
+      character: "market",
+      priority: 100,
+      once: false,
+      when: { requireFlags: ["act5", "ending-nix"], afterWin: true, cooldown: 1 },
+      lines: ["Nix is still cheering like the pit invented joy. “Told you. Blood’s the product.”"],
+      choices: [
+        {
+          text: "Keep the volume.",
+          tone: "greedy",
+          reply: ["“Always.”"],
+          effects: { reputation: { greedy: 1 }, clearBout: true },
+        },
+      ],
+    },
+
+    /* NG+ continuity voices */
+    {
+      id: "bookie-ng-cassius",
+      character: "bookie",
+      priority: 130,
+      once: true,
+      when: { requireFlags: ["ng-plus", "bookie-cassius"], forbidFlag: "cassius-intro-done", runMin: 1 },
+      lines: [
+        "New coat. Same chalk smell. He grins like a man who bought a stall at a fire sale.",
+        "“Cassius,” he says. “Previous guy made a bad bet. I’m not him. I’m hungrier.”",
+        "“You look familiar in a mythic way. Don’t care. Read the board. Blind tickets feed me.”",
+      ],
+      choices: [
+        {
+          text: "Don’t make his mistake.",
+          tone: "defiant",
+          reply: ["“I make profitable mistakes only.”"],
+          effects: { reputation: { defiant: 1 }, flag: "cassius-intro-done", bond: 1 },
+        },
+        {
+          text: "Show me the lines.",
+          tone: "pragmatic",
+          reply: ["“Already up.”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "cassius-intro-done" },
+        },
+        {
+          text: "The street remembers the last bookie.",
+          tone: "kind",
+          reply: ["“Street can remember. I bill in the present.”"],
+          effects: { reputation: { kind: 1 }, flag: "cassius-intro-done" },
+        },
+        {
+          text: "Hungry’s fine. Loyal’s priced.",
+          tone: "greedy",
+          reply: ["“Now we’re negotiating.”"],
+          effects: { reputation: { greedy: 1 }, flag: "cassius-intro-done", bond: 1 },
+        },
+      ],
+    },
+    {
+      id: "bookie-ng-felix-leash",
+      character: "bookie",
+      priority: 130,
+      once: true,
+      when: { requireFlags: ["ng-plus", "felix-fate-leash"], forbidFlag: "felix-leash-intro", runMin: 1 },
+      lines: [
+        "Felix is back behind the slate — thinner silk, shorter leash, eyes that do math out of spite.",
+        "“Still your books,” he says. “Still my hustle. Betrayal’s a sunk cost. Don’t make me invent a new one.”",
+      ],
+      choices: [
+        {
+          text: "Stay useful.",
+          tone: "pragmatic",
+          reply: ["“Usefulness is my religion now.”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "felix-leash-intro" },
+        },
+        {
+          text: "Remember the Box.",
+          tone: "defiant",
+          reply: ["He does. The smile flickers."],
+          effects: { reputation: { defiant: 1 }, flag: "felix-leash-intro" },
+        },
+        {
+          text: "Earn the leash softer.",
+          tone: "kind",
+          reply: ["“…Soft. Unexpected. I’ll take it.”"],
+          effects: { reputation: { kind: 1 }, flag: "felix-leash-intro", bond: 1 },
+        },
+        {
+          text: "Profit first. Ego never.",
+          tone: "greedy",
+          reply: ["“House rules.”"],
+          effects: { reputation: { greedy: 1 }, flag: "felix-leash-intro" },
+        },
+      ],
+    },
+    {
+      id: "bookie-ng-felix-zero",
+      character: "bookie",
+      priority: 130,
+      once: true,
+      when: { requireFlags: ["ng-plus", "felix-fate-zero"], forbidFlag: "felix-zero-intro", runMin: 1 },
+      lines: [
+        "Felix is back in the mud — worn sandals, chalk dust, hustle only.",
+        "“You zeroed me,” he says, almost cheerful. “Cute. Watch me climb the coat rack again.”",
+      ],
+      choices: [
+        {
+          text: "Climb. Don’t sell me upstairs.",
+          tone: "defiant",
+          reply: ["“Lesson purchased.”"],
+          effects: { reputation: { defiant: 1 }, flag: "felix-zero-intro" },
+        },
+        {
+          text: "Same desk. Smaller lies.",
+          tone: "pragmatic",
+          reply: ["“Smaller lies cost less to insure.”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "felix-zero-intro" },
+        },
+        {
+          text: "Try being less fatal this cycle.",
+          tone: "kind",
+          reply: ["“No promises. Only odds.”"],
+          effects: { reputation: { kind: 1 }, flag: "felix-zero-intro" },
+        },
+        {
+          text: "I’ll bet against your coat.",
+          tone: "greedy",
+          reply: ["“Please do. I love free advertising.”"],
+          effects: { reputation: { greedy: 1 }, flag: "felix-zero-intro" },
+        },
+      ],
+    },
+    {
+      id: "yard-ng-rufus",
+      character: "yard",
+      priority: 130,
+      once: true,
+      when: { requireFlags: ["ng-plus", "yard-rufus"], forbidFlag: "rufus-intro-done", runMin: 1 },
+      lines: [
+        "The Yard guard is younger. Same spear angle. Same bored lean — inherited.",
+        "“Rufus,” he says. “Dad got the soft post. Personal guard money. Mom sleeps.”",
+        "“He said the sundial’s evil and if you ask about drills I should say ‘elbows.’ …Elbows.”",
+      ],
+      choices: [
+        {
+          text: "Tell Bran the street’s still standing.",
+          tone: "kind",
+          reply: ["“I’ll tell him. He’ll pretend not to care. He’ll care.”"],
+          effects: { reputation: { kind: 1 }, flag: "rufus-intro-done", bond: 1 },
+        },
+        {
+          text: "Same shift. Same rules.",
+          tone: "pragmatic",
+          reply: ["“Clocked in. Don’t die cute.”"],
+          effects: { reputation: { pragmatic: 1 }, flag: "rufus-intro-done" },
+        },
+        {
+          text: "You’re not your father. Good.",
+          tone: "defiant",
+          reply: ["“I’m his hours with better knees.”"],
+          effects: { reputation: { defiant: 1 }, flag: "rufus-intro-done" },
+        },
+        {
+          text: "Keep the Yard dull. Dull is safe.",
+          tone: "greedy",
+          reply: ["“Dull pays. I like paid.”"],
+          effects: { reputation: { greedy: 1 }, flag: "rufus-intro-done" },
+        },
+      ],
+    },
+
   ];
 
   const SMITH_PIECES = [
@@ -4257,6 +5287,7 @@
       title: "His Son's Steel",
       titleAct3: "Heartsteel Home",
       titleAct4: "Finale Steel",
+      titleAct5: "Twenty Blades by Morning",
       character: "smith",
       summary: "Recover 3 pieces of Kaeso's son's auctioned kit from rivals.",
     },
@@ -4265,6 +5296,7 @@
       title: "Keep the Clinic Open",
       titleAct3: "Too Real",
       titleAct4: "Keep It Off the Floor",
+      titleAct5: "Keep the Worst Off Them",
       character: "healer",
       summary: "Fund Livia's clinic and spare rivals for her to patch.",
     },
@@ -4273,6 +5305,7 @@
       title: "Two Days at the Coast",
       titleAct3: "Chalk for the Kids",
       titleAct4: "Coworker Check-In",
+      titleAct5: "Personal Guard",
       character: "yard",
       summary: "Help Bran fund leave for a family trip to the coast.",
     },
@@ -4281,6 +5314,7 @@
       title: "The First Legend",
       titleAct3: "Rail Etching",
       titleAct4: "I Am the Crowd",
+      titleAct5: "Front Row Forever",
       character: "market",
       summary: "Hunt Legend relics with Nix across the arenas.",
     },
@@ -4289,6 +5323,7 @@
       title: "The Crooked Crown Intel",
       titleAct3: "Palace Tongue",
       titleAct4: "Legend + Glove",
+      titleAct5: "Same Wheel, New Face",
       character: "tavern",
       summary: "VIP bait + combat stunts to loosen Roman tongues.",
     },
@@ -4297,6 +5332,7 @@
       title: "Growing the Ledger",
       titleAct3: "Once-in-a-Lifetime Payday",
       titleAct4: "The Fix",
+      titleAct5: "Pit or Leash",
       character: "bookie",
       summary: "Fan Club climbs; Felix's wealth gets louder.",
     },
@@ -4305,10 +5341,29 @@
       title: "The High Box",
       titleAct3: "Gilded Silence",
       titleAct4: "Mercy Salute",
+      titleAct5: "The Crown",
       character: "leader",
       summary: "Silent acknowledgment. Sealed Gate Decree. Stakes rise.",
     },
   };
+
+  const FELIX_WEALTH_CASSIUS = [
+    "New chalk. Fire-sale coat. Hunger with a smile.",
+    "Boots that still squeak — bought with someone else's bad bet.",
+    "Rings that don't know your name yet. Working on it.",
+    "Schmoozing like he invented the word. Not Felix. Worse timing.",
+    "Palace perfume sample size. Ambition full size.",
+    "High-roller grin rented by the hour. Previous tenant vacated permanently.",
+  ];
+
+  const FELIX_WEALTH_LEASHED = [
+    "Worn sandals. Crown collar. Hustle on a meter.",
+    "Chalk dust and short leash. Smile rationed.",
+    "One cheap ring. Zero silk. Still counting.",
+    "Running your books. Bitter. Precise. Alive.",
+    "Leash polished. Ego filed down. Odds still crooked.",
+    "Useful. Broke-adjacent. Remembers the Box when he gets cute.",
+  ];
 
   const FELIX_WEALTH = [
     "Worn sandals. Chalk dust. Hustle only.",
@@ -4470,19 +5525,56 @@
       "Forge light after midnight. Kaeso talks like the pit can end. The alley doesn’t know whether to cheer or flinch.",
       "Someone heard Kaeso say “finale steel” out loud. Hope is a bad habit he’s catching on purpose.",
     ],
+    act5: [
+      "Whispers from the High Box: the gilded glove came off. Nobody agrees on the scar. Everybody agrees on the roar.",
+      "Someone says the Chair has a new face. Someone else says the Chair always did.",
+      "Kaeso’s forge is loud again — quota loud, not hope loud.",
+      "Nix is already teaching kids the cheer for the next Crown. He looks happy. That should scare someone.",
+    ],
+    "act5-scar": [
+      "“Torn shackle,” a porter insists. “First Legend. Same salute. Same damn Chair.”",
+      "Cheap seats mime pulling off a left glove. Rome pretends not to watch the mime.",
+    ],
+    "act5-crown": [
+      "The alley calls you King like a dare. The sundial doesn’t care.",
+      "“Severus yielded,” someone swears. “Or fell upstairs. Same vacancy.”",
+    ],
+    "act5-felix": [
+      "Bookie gossip splits: pit death or leash. Either way the slate stays hungry.",
+      "Someone saw Felix without silk. The street filed it under overdue.",
+    ],
+    "act5-kaeso": [
+      "Twenty prisoner blades by morning. Kaeso’s hammer sounds like a man who stopped dreaming on purpose.",
+      "Forge light after midnight — order light, not hope light.",
+    ],
+    ng: [
+      "New cycle chalk on an old wall. The street swears the High Box looks familiar.",
+      "Someone says the last Crown meant well. Someone else buys a ticket anyway.",
+    ],
+    "ng-cassius": [
+      "New bookie. Cassius. Talks like Felix’s ghost went to finishing school for sharks.",
+      "“Previous guy made a bad bet,” Cassius told a chalk boy. The chalk boy told everyone.",
+    ],
+    "ng-rufus": [
+      "Yard’s got Bran’s kid on the post. Rufus. Same lean. Better knees. Sundial still evil.",
+      "“Dad got the soft guard job,” Rufus told a porter. “I’m the boring sequel.”",
+    ],
   };
 
   window.GS_STORY_DATA = {
-    VERSION: 5,
+    VERSION: 6,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
     ACT3_TITLE: "Gilded",
     ACT4_TITLE: "The Fix",
+    ACT5_TITLE: "The Crown",
     BOND: BOND,
     FAN: FAN,
     CHARACTERS: CHARACTERS,
     LEADER: LEADER,
+    CASSIUS: CASSIUS,
+    RUFUS: RUFUS,
     SCENES: SCENES,
     PORTRAIT_BASE: PORTRAIT_BASE,
     CLUES: CLUES,
@@ -4495,6 +5587,8 @@
     MARA_CONTRACTS: MARA_CONTRACTS,
     MARA_ACT3_CONTRACTS: MARA_ACT3_CONTRACTS,
     FELIX_WEALTH: FELIX_WEALTH,
+    FELIX_WEALTH_CASSIUS: FELIX_WEALTH_CASSIUS,
+    FELIX_WEALTH_LEASHED: FELIX_WEALTH_LEASHED,
     LEADER_NICKNAMES: LEADER_NICKNAMES,
     EPITAPHS: EPITAPHS,
     OVERHEARD: OVERHEARD,

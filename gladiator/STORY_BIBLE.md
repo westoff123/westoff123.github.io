@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Acts I–IV exist in code (Act IV = Felix’s Rigged Dive, High Box mercy, house-cap lift, six character arcs); Act V finale systems are planned.  
+**Status:** Acts I–IV playable in code. **Act V · The Crown** narrative climax + New Cycle / NG+ continuity is in code (scar reveal, accession, Felix fate, character endings). Leader **final boss combat** remains deferred.  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---
@@ -101,15 +101,25 @@ Two small, crucial beats (player picked **1/2** for Act III):
 - Steps forward for the **first time ever** to demand **mercy** for you during Felix’s rigged-loss mission.
 - Then **double-crosses** you with Felix to rig the final Crown bout.
 
-#### Act V — FINAL BOSS (future build)
+#### Act V — The Crown (narrative climax in code; boss fight deferred)
 
-> **Future feature note — not built yet.**  
-> Save the full boss fight for a later implementation. Document here so the canon is locked.
+**Built now (narrative / dialogue):**
+
+- Face-to-face High Box confrontation (portrait stage + crown flash).
+- Gilded left glove comes off → **torn-shackle scar** reveal → he was the First Legend.
+- Real name revealed for the first time: **Severus** (stayed nickname-only through Acts I–IV).
+- Unsentimental truth of the cycle (crowd hunger + Empire blood tax).
+- Accession: you take the Chair with good intentions; the weight closes around you.
+- Felix fate choice (pit kill → **Cassius** replaces him next cycle; spare/leash/zero → Felix returns humbled).
+- Character endings (Kaeso heartbreak, Livia pragmatic, Bran personal guard → son **Rufus** on NG+, Nix cheering, Mara pours for the new Crown).
+- New Cycle / NG+ continuity (`cycleCount`, cross-cycle echoes).
+
+> **Future feature note — Leader final boss combat not built yet.**  
+> Easton deferred the full boss fight. Slot it in later between the Crown summons and the accession / scar beat (or as a mid-confrontation phase). Canon below stays locked.
 
 - The Leader steps down from the High Box as the game’s **final boss**.
-- Pulls off the gilded left glove → reveals the **torn-shackle scar**.
-- Lays out the brutal truth of the cycle (crowd hunger + Empire blood tax).
-- Yields / falls so you inherit the Chair — and the curse.
+- Combat phases use the Legend’s salute / moves; glove / scar can land mid-fight or at phase break.
+- Yields / falls → player inherits the Chair (existing narrative accession continues after).
 
 See also: [Future Gameplay & Feature Notes](#5-future-gameplay--feature-notes-not-built-yet).
 
@@ -246,7 +256,7 @@ Emotional thesis: information is power, and Mara is the district’s soft intell
 
 | Choice | Outcome | Next playthrough |
 | --- | --- | --- |
-| **Throw him in the pit (Kill)** | Strip all his gold; make him fight and lose everything — and his life — while you laugh from the High Box. | A similar **money-hungry replacement bookie** takes over his stall. |
+| **Throw him in the pit (Kill)** | Strip all his gold; make him fight and lose everything — and his life — while you laugh from the High Box. | **Cassius** — a money-hungry replacement bookie — takes over his stall (acknowledges “the previous guy’s bad bet”). |
 | **Spare him (Keep on a leash / Strip back to zero)** | Felix survives, broke or collared. | Returns next playthrough — either **running your books on a leash**, or **starting back in the mud** repeating his hustle. |
 
 Emotional thesis: Felix is the free market with a smile. Sparing or killing him both feed the cycle — only the face of the stall changes.
@@ -259,10 +269,12 @@ These are **design locks / backlog**, not current scope.
 
 ### Leader of Rome — final boss fight
 
-- Multi-phase **Act V** finale fight.
+> Deferred. Narrative Act V climax (scar reveal + accession) ships without this fight.
+
+- Multi-phase **Act V** finale fight (to slot into the Crown confrontation later).
 - Gilded glove removal / **torn-shackle scar** reveal mid-fight or at phase break.
 - Uses the Legend’s own **salute / moves** against you.
-- Ends with yield / fall → player inherits the Chair and the blood tax.
+- Ends with yield / fall → player inherits the Chair and the blood tax (handoff into existing accession / Felix judgment / endings).
 
 ### Post-freedom betting system (via Felix)
 
@@ -293,7 +305,7 @@ Landed in code (Act I alignment + Act II missions pass):
 | **II** | 3–5 | Legend hunt begins; bonds open | Silent High Box + sealed decree | Curiosity, first cracks |
 | **III** | Mid career | Relics, cuff, salute myth | Mirrors `Q`; glove rumor at Mara’s | Hope + unease |
 | **IV** | Late career | Rigged Dive; huge payout | First public mercy → double-cross | Love, leverage, betrayal |
-| **V** | Finale | Crown fight → throne → same cycle | Final boss; scar reveal | Kaeso crushed; Nix cheering; Bran promoted; Livia pragmatic; Felix choice |
+| **V** | Finale | Crown confrontation → throne → same cycle (boss fight later) | Scar reveal + yield (combat deferred) | Kaeso crushed; Nix cheering; Bran promoted; Livia pragmatic; Felix choice |
 
 ---
 
@@ -305,8 +317,10 @@ Landed in code (Act I alignment + Act II missions pass):
 - Kaeso’s son (not brother) is locked.
 - Bran’s vacation / son-as-guard is the intentional “small happy” counterweight.
 - Felix never gets a tragic backstory that excuses the hustle.
-- Final boss fight and post-freedom betting are **explicitly deferred**.
+- Leader **final boss combat** and post-freedom betting are **explicitly deferred**.
+- Act V narrative climax + New Cycle continuity are **in code**; do not re-defer the scar / accession / Felix fate beats.
+- Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. Leader’s revealed name: **Severus**.
 
 ---
 
-*Last updated: Act IV (The Fix) shipped — High Box mercy, house-cap lift, six character arcs; Leader final boss still deferred to Act V.*
+*Last updated: Act V · The Crown narrative + NG+ continuity; Leader final boss combat still deferred.*

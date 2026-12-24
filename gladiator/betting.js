@@ -19,6 +19,15 @@
     return (story && story.flags) || {};
   }
 
+  function bookieWho() {
+    if (window.GS_STORY && typeof window.GS_STORY.characterWho === "function") {
+      return window.GS_STORY.characterWho("bookie");
+    }
+    return (window.GS_STORY_DATA && window.GS_STORY_DATA.CHARACTERS.bookie) || {
+      name: "Felix", role: "Town Bookie", hook: "Hustler. Hype merchant.",
+    };
+  }
+
   function houseCapLifted() {
     if (window.GS_STORY && typeof window.GS_STORY.houseCapLifted === "function") {
       return !!window.GS_STORY.houseCapLifted();
@@ -665,9 +674,7 @@
     if (!sheetEl) return;
     ensureHouse(run);
     sheetEl.replaceChildren();
-    const who = (window.GS_STORY_DATA && window.GS_STORY_DATA.CHARACTERS.bookie) || {
-      name: "Felix", role: "Town Bookie", hook: "Hustler. Hype merchant.",
-    };
+    const who = bookieWho();
     sheetEl.appendChild(el("h3", null, who.name + " · " + who.role));
 
     const ledger = readLedger();
@@ -678,7 +685,7 @@
 
     if (!isFree(run)) {
       sheetEl.appendChild(el("p", "bet-mock",
-        "Felix looks you up and down. “Win your freedom first—dead meat can't open a tab.”"));
+        who.name + " looks you up and down. “Win your freedom first—dead meat can't open a tab.”"));
       const talk = el("button", "hub-btn primary story-talk", "Talk");
       talk.type = "button";
       talk.dataset.story = "talk";
@@ -693,13 +700,35 @@
       : "Alley Whispers";
     const flags = (story && story.flags) || {};
     const act4 = !!flags["act4"];
+    const act5 = !!flags["act5"] || !!flags["act5-crowned"];
     const act3 = !!flags["act3"];
     const payday = !!flags["felix-payday-tease"];
     const fixOn = fixReady();
     const highRoller = houseCapLifted();
     const cap = houseWagerCap();
-    const wealth = window.GS_STORY_DATA && window.GS_STORY_DATA.FELIX_WEALTH;
-    if (act4) {
+    const storyState = story;
+    const wealth = (window.GS_STORY_DATA && (
+      (storyState && (storyState.bookieIdentity === "cassius" || flags["bookie-cassius"]))
+        ? window.GS_STORY_DATA.FELIX_WEALTH_CASSIUS
+        : (storyState && (storyState.bookieIdentity === "felix-leashed" || storyState.bookieIdentity === "felix-zeroed" ||
+            flags["felix-fate-leash"] || flags["felix-fate-zero"]))
+          ? window.GS_STORY_DATA.FELIX_WEALTH_LEASHED
+          : window.GS_STORY_DATA.FELIX_WEALTH
+    )) || (window.GS_STORY_DATA && window.GS_STORY_DATA.FELIX_WEALTH);
+    if (act5) {
+      sheetEl.appendChild(el("p", "bet-act3-header bet-act5-header",
+        "Act V · The Crown — " + who.name + " still takes tickets under new management."));
+      sheetEl.appendChild(el("p", "bet-act3-tease bet-act5-tease",
+        flags["felix-fate-pit"] || flags["bookie-cassius"]
+          ? "“Previous guy made a bad bet. I don’t. Read the board.”"
+          : flags["felix-fate-leash"]
+            ? "“Leash looks good on me. Odds look better on you.”"
+            : flags["felix-fate-zero"]
+              ? "“Zeroed out. Climbing. Blind tickets still feed me.”"
+              : flags["felix-betrayed"]
+                ? "“Crown’s watching. I’m still selling volume until judgment.”"
+                : "“Endgame chalk. Don’t get sentimental.”"));
+    } else if (act4) {
       const looks = wealth
         ? wealth[Math.min(wealth.length - 1, Math.max(wealth.length - 1, (story.fanTier | 0)))]
         : "High-roller silk. Untouchable grin.";
@@ -752,7 +781,7 @@
 
     /* ---- Pit Board ---- */
     const left = pitBetsLeft(run);
-    sheetEl.appendChild(el("h3", "bet-section", "Felix's Pit Board"));
+    sheetEl.appendChild(el("h3", "bet-section", who.name + "'s Pit Board"));
     sheetEl.appendChild(el("p", "bet-house",
       left + "/" + PIT_BETS_PER_BOUT + " BETS LEFT THIS BOUT · house max " + cap + "d" +
       (highRoller ? " · HIGH ROLLER" : "")));
