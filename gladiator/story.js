@@ -6,6 +6,13 @@
   const Data = () => window.GS_STORY_DATA;
   const KEY = "gs-story-v1";
   const ATTITUDE = ["spite", "humor", "grit", "mercy"];
+  const REPUTATION = ["defiant", "pragmatic", "kind", "greedy"];
+  const TONE_TO_REP = {
+    defiant: "defiant", spite: "defiant",
+    dry: "pragmatic", pragmatic: "pragmatic", grit: "pragmatic",
+    kind: "kind", curious: "kind", mercy: "kind",
+    greedy: "greedy", cocky: "greedy", humor: "greedy",
+  };
 
   function el(tag, cls, text) {
     const node = document.createElement(tag);
@@ -32,6 +39,24 @@
     };
   }
 
+  function emptyLastEvent() {
+    return {
+      bout: null,
+      boutLabel: "",
+      opponent: "",
+      bet: null,
+      fameTier: 0,
+      gearUpgraded: false,
+      streak: 0,
+      salutes: 0,
+      hpRatio: 1,
+    };
+  }
+
+  function emptyReputation() {
+    return { defiant: 0, pragmatic: 0, kind: 0, greedy: 0 };
+  }
+
   function emptyState() {
     const chars = {};
     Object.keys(Data().CHARACTERS).forEach((id) => {
@@ -45,17 +70,27 @@
       hypePeak: 0,
       pendingDeathTalk: false,
       pendingWinTalk: false,
+      pendingEcho: false,
       deathTalkChars: {},
       winTalkChars: {},
+      echoTalkChars: {},
+      reactiveTalkChars: {},
       careerTagged: false,
       attitude: { spite: 0, humor: 0, grit: 0, mercy: 0 },
+      reputation: emptyReputation(),
       flags: {},
+      callbacks: {},
       clues: {},
       fanTier: 0,
       characters: chars,
       seenIds: {},
       missions: emptyMissions(),
       betting: { betsWon: 0, betsLost: 0, netProfit: 0, divesTaken: 0 },
+      fallenRunners: [],
+      runHistory: [],
+      lastEvent: emptyLastEvent(),
+      runTags: [],
+      fighterName: "",
       activeBeatId: null,
       lineIndex: 0,
       choiceMade: false,
@@ -83,6 +118,35 @@
     return base;
   }
 
+  function migrateFallen(list) {
+    if (!Array.isArray(list)) return [];
+    return list.slice(-24).map((f) => ({
+      name: String((f && f.name) || "A prisoner").slice(0, 40),
+      runNumber: Math.max(1, (f && f.runNumber) | 0),
+      wins: Math.max(0, (f && f.wins) | 0),
+      cause: String((f && f.cause) || "the sand").slice(0, 80),
+      opponent: String((f && f.opponent) || "").slice(0, 60),
+      tag: String((f && f.tag) || "pit meat").slice(0, 40),
+      tone: String((f && f.tone) || "grit").slice(0, 20),
+      epitaph: String((f && f.epitaph) || "").slice(0, 120),
+    }));
+  }
+
+  function migrateLastEvent(raw) {
+    const base = emptyLastEvent();
+    if (!raw || typeof raw !== "object") return base;
+    base.bout = raw.bout || null;
+    base.boutLabel = String(raw.boutLabel || "").slice(0, 80);
+    base.opponent = String(raw.opponent || "").slice(0, 60);
+    base.bet = raw.bet || null;
+    base.fameTier = Math.max(0, raw.fameTier | 0);
+    base.gearUpgraded = !!raw.gearUpgraded;
+    base.streak = Math.max(0, raw.streak | 0);
+    base.salutes = Math.max(0, raw.salutes | 0);
+    base.hpRatio = typeof raw.hpRatio === "number" ? raw.hpRatio : 1;
+    return base;
+  }
+
   function migrate(raw) {
     const base = emptyState();
     if (!raw || typeof raw !== "object") return base;
@@ -92,15 +156,26 @@
     base.hypePeak = Math.max(0, raw.hypePeak | 0);
     base.pendingDeathTalk = !!raw.pendingDeathTalk;
     base.pendingWinTalk = !!raw.pendingWinTalk;
+    base.pendingEcho = !!raw.pendingEcho || (!!raw.pendingDeathTalk && (raw.deaths | 0) > 0);
     base.deathTalkChars = raw.deathTalkChars && typeof raw.deathTalkChars === "object" ? raw.deathTalkChars : {};
     base.winTalkChars = raw.winTalkChars && typeof raw.winTalkChars === "object" ? raw.winTalkChars : {};
+    base.echoTalkChars = raw.echoTalkChars && typeof raw.echoTalkChars === "object" ? raw.echoTalkChars : {};
+    base.reactiveTalkChars = raw.reactiveTalkChars && typeof raw.reactiveTalkChars === "object" ? raw.reactiveTalkChars : {};
     base.careerTagged = !!raw.careerTagged;
     base.fanTier = Math.max(0, Math.min(Data().FAN.length - 1, raw.fanTier | 0));
+    base.fighterName = String(raw.fighterName || "").slice(0, 40);
+    base.runTags = Array.isArray(raw.runTags) ? raw.runTags.slice(0, 12).map(String) : [];
     ATTITUDE.forEach((k) => {
       base.attitude[k] = Math.max(0, (raw.attitude && raw.attitude[k]) | 0);
     });
+    REPUTATION.forEach((k) => {
+      base.reputation[k] = Math.max(0, (raw.reputation && raw.reputation[k]) | 0);
+    });
     if (raw.flags && typeof raw.flags === "object") {
       Object.keys(raw.flags).forEach((k) => { if (raw.flags[k]) base.flags[k] = true; });
+    }
+    if (raw.callbacks && typeof raw.callbacks === "object") {
+      Object.keys(raw.callbacks).forEach((k) => { if (raw.callbacks[k]) base.callbacks[k] = true; });
     }
     if (raw.clues && typeof raw.clues === "object") {
       Object.keys(raw.clues).forEach((k) => { if (raw.clues[k]) base.clues[k] = true; });
@@ -124,6 +199,10 @@
         divesTaken: Math.max(0, raw.betting.divesTaken | 0),
       };
     }
+    const fallen = migrateFallen(raw.fallenRunners || raw.runHistory);
+    base.fallenRunners = fallen;
+    base.runHistory = fallen.slice();
+    base.lastEvent = migrateLastEvent(raw.lastEvent);
     base.version = Data().VERSION;
     return base;
   }
@@ -164,6 +243,36 @@
     return actNumber() === "II" ? (Data().ACT2_TITLE || "Echoes") : Data().ACT_TITLE;
   }
 
+  function lastFallen() {
+    const list = state.fallenRunners || [];
+    return list.length ? list[list.length - 1] : null;
+  }
+
+  function dominantTone() {
+    const rep = state.reputation || emptyReputation();
+    let best = "pragmatic";
+    let bestN = -1;
+    REPUTATION.forEach((k) => {
+      if ((rep[k] | 0) > bestN) {
+        bestN = rep[k] | 0;
+        best = k;
+      }
+    });
+    if (bestN <= 0) {
+      const att = state.attitude || {};
+      let aBest = "grit";
+      let aN = -1;
+      ATTITUDE.forEach((k) => {
+        if ((att[k] | 0) > aN) {
+          aN = att[k] | 0;
+          aBest = k;
+        }
+      });
+      return TONE_TO_REP[aBest] || aBest;
+    }
+    return best;
+  }
+
   function ctx(run) {
     return {
       runNumber: Math.max(1, state.runNumber || 1),
@@ -172,14 +281,21 @@
       hypePeak: state.hypePeak,
       fanTier: state.fanTier,
       flags: state.flags,
+      callbacks: state.callbacks || {},
       clues: state.clues,
       seenIds: state.seenIds,
       attitude: state.attitude,
+      reputation: state.reputation,
       pendingDeathTalk: state.pendingDeathTalk,
       pendingWinTalk: state.pendingWinTalk,
+      pendingEcho: state.pendingEcho,
       deathTalkChars: state.deathTalkChars || {},
       winTalkChars: state.winTalkChars || {},
+      echoTalkChars: state.echoTalkChars || {},
+      reactiveTalkChars: state.reactiveTalkChars || {},
       missions: state.missions,
+      lastEvent: state.lastEvent || emptyLastEvent(),
+      fallen: lastFallen(),
       run: run || null,
     };
   }
@@ -220,9 +336,29 @@
     if (w.afterWin) {
       if (!c.pendingWinTalk || c.winTalkChars[characterId]) return false;
     }
+    if (w.afterEcho) {
+      if (!c.pendingEcho || !c.fallen || c.echoTalkChars[characterId]) return false;
+      if ((c.deaths | 0) < 1) return false;
+    }
+    if (w.requireFallen && !c.fallen) return false;
+    if (w.lastBout) {
+      if (!c.lastEvent || c.lastEvent.bout !== w.lastBout) return false;
+      if (c.reactiveTalkChars[characterId + ":" + w.lastBout]) return false;
+    }
+    if (w.lastBet) {
+      if (!c.lastEvent || c.lastEvent.bet !== w.lastBet) return false;
+      if (c.reactiveTalkChars[characterId + ":bet:" + w.lastBet]) return false;
+    }
+    if (w.gearUpgraded) {
+      if (!c.lastEvent || !c.lastEvent.gearUpgraded) return false;
+      if (c.reactiveTalkChars[characterId + ":gear"]) return false;
+    }
+    if (w.fameMin != null && (c.lastEvent.fameTier | 0) < w.fameMin && c.fanTier < w.fameMin) return false;
     if (w.cooldown != null && ch.lastBeatRun && c.runNumber - ch.lastBeatRun < w.cooldown) return false;
     if (w.requireFlag && !c.flags[w.requireFlag]) return false;
     if (w.forbidFlag && c.flags[w.forbidFlag]) return false;
+    if (w.requireCallback && !(c.callbacks && c.callbacks[w.requireCallback])) return false;
+    if (w.forbidCallback && c.callbacks && c.callbacks[w.forbidCallback]) return false;
     if (w.requireSeen) {
       for (let i = 0; i < w.requireSeen.length; i++) {
         if (!c.seenIds[w.requireSeen[i]]) return false;
@@ -238,6 +374,11 @@
     if (w.attitude) {
       for (const k of Object.keys(w.attitude)) {
         if ((c.attitude[k] | 0) < (w.attitude[k] | 0)) return false;
+      }
+    }
+    if (w.reputation) {
+      for (const k of Object.keys(w.reputation)) {
+        if (((c.reputation && c.reputation[k]) | 0) < (w.reputation[k] | 0)) return false;
       }
     }
     if (characterId === "yard" && state.missions.yard.awayLeft > 0) return false;
@@ -308,25 +449,101 @@
   }
 
   function beginCareer(run) {
+    if (run && run.name) state.fighterName = String(run.name).slice(0, 40);
     if (!state.careerTagged) {
       state.runNumber = Math.max(1, (state.runNumber | 0) + 1);
       state.careerTagged = true;
+      state.runTags = [];
+      state.reactiveTalkChars = {};
       if (!state.pendingDeathTalk) {
         state.deathTalkChars = {};
       }
+      if (state.pendingEcho && lastFallen()) {
+        state.echoTalkChars = {};
+      }
       save(state);
       unlockActII();
+    } else if (run && run.name && state.fighterName !== run.name) {
+      state.fighterName = String(run.name).slice(0, 40);
+      save(state);
     }
     return state;
   }
 
-  function noteDeath() {
+  function pickRunTag() {
+    const tags = state.runTags || [];
+    if (tags.indexOf("dive-taker") >= 0) return "dive-taker";
+    if (tags.indexOf("spared rivals") >= 0) return "spared rivals";
+    if (tags.indexOf("crowd darling") >= 0) return "crowd darling";
+    if (tags.indexOf("gambler") >= 0) return "gambler";
+    if ((state.betting && state.betting.divesTaken) > 0) return "dive-taker";
+    if ((state.missions.healer.spared | 0) > 0) return "spared rivals";
+    if ((state.fanTier | 0) >= 2) return "crowd darling";
+    if ((state.betting && (state.betting.betsWon | 0) + (state.betting.betsLost | 0)) > 0) return "gambler";
+    return "pit meat";
+  }
+
+  function makeEpitaph(entry) {
+    const pool = (Data().EPITAPHS || [])[entry.tag] || (Data().EPITAPHS || {}).default || [];
+    if (!pool.length) {
+      return entry.name + " · " + entry.wins + " wins · fell to " + entry.cause + ".";
+    }
+    const line = pool[Math.floor(Math.random() * pool.length)] || pool[0];
+    return fillRaw(line, entry);
+  }
+
+  function fillRaw(str, fallenOverride) {
+    const prev = fallenOverride || lastFallen() || {};
+    const run = activeRun();
+    const name = (run && run.name) || state.fighterName || "prisoner";
+    return String(str || "")
+      .replace(/\{prevName\}/g, prev.name || "the last one")
+      .replace(/\{prevCause\}/g, prev.cause || "the sand")
+      .replace(/\{prevWins\}/g, String(prev.wins != null ? prev.wins : 0))
+      .replace(/\{prevTag\}/g, prev.tag || "pit meat")
+      .replace(/\{prevTone\}/g, prev.tone || "grit")
+      .replace(/\{prevOpponent\}/g, prev.opponent || prev.cause || "the sand")
+      .replace(/\{playerName\}/g, name)
+      .replace(/\{fame\}/g, Data().FAN[state.fanTier] || "Heckled");
+  }
+
+  function fillLines(lines) {
+    return (lines || []).map((line) => fillRaw(line));
+  }
+
+  function noteDeath(info) {
+    info = info || {};
+    const foe = info.opponent || info.foe || "";
+    const cause = info.cause || (foe ? ("fell to " + foe) : "the sand");
+    const entry = {
+      name: String(info.name || state.fighterName || "A prisoner").slice(0, 40),
+      runNumber: Math.max(1, state.runNumber | 0),
+      wins: Math.max(0, info.wins != null ? info.wins | 0 : 0),
+      cause: String(cause).slice(0, 80),
+      opponent: String(foe).slice(0, 60),
+      tag: String(info.tag || pickRunTag()).slice(0, 40),
+      tone: String(info.tone || dominantTone()).slice(0, 20),
+      epitaph: "",
+    };
+    entry.epitaph = makeEpitaph(entry);
+    state.fallenRunners = (state.fallenRunners || []).concat([entry]).slice(-24);
+    state.runHistory = state.fallenRunners.slice();
     state.deaths += 1;
     state.pendingDeathTalk = true;
+    state.pendingEcho = true;
     state.pendingWinTalk = false;
     state.deathTalkChars = {};
     state.winTalkChars = {};
+    state.echoTalkChars = {};
+    state.reactiveTalkChars = {};
     state.careerTagged = false;
+    state.runTags = [];
+    state.lastEvent = Object.assign(emptyLastEvent(), {
+      bout: "loss",
+      boutLabel: cause,
+      opponent: foe,
+      fameTier: state.fanTier | 0,
+    });
     save(state);
   }
 
@@ -424,21 +641,49 @@
     save(state);
   }
 
+  function classifyBout(bout) {
+    if (!bout || !bout.won) return "loss";
+    const ratio = bout.max ? (bout.hp / bout.max) : 1;
+    if (bout.blood === false) return "spared";
+    if (bout.blood === true && (bout.match === "rival" || bout.side)) return "killed";
+    if ((bout.salutes | 0) >= 2) return "stunt";
+    if (ratio >= 0.85 && (bout.seconds | 0) > 0 && bout.seconds <= 40) return "flawless";
+    if (ratio < 0.3) return "narrow";
+    return "win";
+  }
+
   function noteBout(bout) {
     if (!bout) return;
     const runN = Math.max(1, state.runNumber || 1);
     if (runN >= 3) unlockActII();
+
+    const ratio = bout.max ? (bout.hp / Math.max(1, bout.max)) : 1;
+    const kind = classifyBout(bout);
+    state.lastEvent = Object.assign(state.lastEvent || emptyLastEvent(), {
+      bout: kind,
+      boutLabel: bout.kicker || bout.title || kind,
+      opponent: bout.opponent || bout.kicker || "",
+      fameTier: state.fanTier | 0,
+      salutes: bout.salutes | 0,
+      hpRatio: ratio,
+      streak: bout.won ? ((state.lastEvent && state.lastEvent.streak | 0) + 1) : 0,
+      gearUpgraded: !!(state.lastEvent && state.lastEvent.gearUpgraded),
+    });
+    state.reactiveTalkChars = {};
 
     if (bout.won) {
       state.lifetimeWins += 1;
       state.hypePeak = Math.max(state.hypePeak, bout.hype | 0);
       state.pendingWinTalk = true;
       state.winTalkChars = {};
+      if (kind === "stunt" || (bout.salutes | 0) >= 2) pushRunTag("crowd darling");
+      if (kind === "spared") pushRunTag("spared rivals");
 
       /* Mercy / spare: blood false means rival lives */
       if (bout.blood === false && runN >= 3) {
         state.missions.healer.spared += 1;
         state.missions.healer.stories += 1;
+        pushRunTag("spared rivals");
         if (state.flags["mission-healer"]) {
           showToast("Clinic", "Livia patched a spared rival on your tab.");
         }
@@ -508,11 +753,42 @@
     save(state);
   }
 
+  function pushRunTag(tag) {
+    if (!tag) return;
+    state.runTags = state.runTags || [];
+    if (state.runTags.indexOf(tag) < 0) state.runTags.push(tag);
+  }
+
+  function noteBet(outcome) {
+    /* outcome: won-underdog | won | busted | dive */
+    if (!outcome) return;
+    state.lastEvent = Object.assign(state.lastEvent || emptyLastEvent(), {
+      bet: outcome,
+      fameTier: state.fanTier | 0,
+    });
+    if (outcome === "dive") pushRunTag("dive-taker");
+    if (outcome === "won" || outcome === "won-underdog" || outcome === "busted") pushRunTag("gambler");
+    delete state.reactiveTalkChars["bookie:bet:" + outcome];
+    save(state);
+  }
+
+  function noteGearUpgrade(kind) {
+    state.lastEvent = Object.assign(state.lastEvent || emptyLastEvent(), {
+      gearUpgraded: true,
+      boutLabel: kind || "gear",
+      fameTier: state.fanTier | 0,
+    });
+    delete state.reactiveTalkChars["smith:gear"];
+    save(state);
+  }
+
   function clearTownHooks() {
     state.pendingDeathTalk = false;
     state.pendingWinTalk = false;
+    state.pendingEcho = false;
     state.deathTalkChars = {};
     state.winTalkChars = {};
+    state.echoTalkChars = {};
     save(state);
   }
 
@@ -551,6 +827,13 @@
     }
   }
 
+  function bumpReputation(tone, amount) {
+    const key = TONE_TO_REP[tone] || tone;
+    if (REPUTATION.indexOf(key) < 0) return;
+    state.reputation = state.reputation || emptyReputation();
+    state.reputation[key] = Math.max(0, (state.reputation[key] | 0) + (amount | 0 || 1));
+  }
+
   function applyEffects(effects) {
     if (!effects) return;
     if (effects.bond) {
@@ -566,8 +849,23 @@
         if (effects.attitude[k]) state.attitude[k] += effects.attitude[k] | 0;
       });
     }
+    if (effects.reputation) {
+      REPUTATION.forEach((k) => {
+        if (effects.reputation[k]) bumpReputation(k, effects.reputation[k] | 0);
+      });
+    }
     if (effects.flag) state.flags[effects.flag] = true;
     if (effects.flag2) state.flags[effects.flag2] = true;
+    if (effects.callback) {
+      state.callbacks = state.callbacks || {};
+      state.callbacks[effects.callback] = true;
+      state.flags[effects.callback] = true;
+    }
+    if (effects.callback2) {
+      state.callbacks = state.callbacks || {};
+      state.callbacks[effects.callback2] = true;
+      state.flags[effects.callback2] = true;
+    }
     if (effects.clue && Data().CLUES[effects.clue]) state.clues[effects.clue] = true;
     if (effects.clue2 && Data().CLUES[effects.clue2]) state.clues[effects.clue2] = true;
     if (effects.missionReturn) returnMissionItem(effects.missionReturn);
@@ -575,7 +873,16 @@
       state.missions.yard.awayLeft = 2;
       state.missions.yard.leaveSigned = true;
       state.flags["bran-away"] = true;
-      showToast("Yard", "Bran took the kids to the coast. Don't die while he's out.");
+      showToast("Yard", "Bran took the kids to the coast. Gaius the Temp has the post.");
+    }
+    if (effects.clearGear) {
+      if (state.lastEvent) state.lastEvent.gearUpgraded = false;
+    }
+    if (effects.clearBet) {
+      if (state.lastEvent) state.lastEvent.bet = null;
+    }
+    if (effects.clearBout) {
+      if (state.lastEvent) state.lastEvent.bout = null;
     }
   }
 
@@ -587,6 +894,13 @@
     const w = beat.when || {};
     if (w.afterDeath) state.deathTalkChars[beat.character] = true;
     if (w.afterWin) state.winTalkChars[beat.character] = true;
+    if (w.afterEcho) state.echoTalkChars[beat.character] = true;
+    if (w.lastBout) state.reactiveTalkChars[beat.character + ":" + w.lastBout] = true;
+    if (w.lastBet) state.reactiveTalkChars[beat.character + ":bet:" + w.lastBet] = true;
+    if (w.gearUpgraded) {
+      state.reactiveTalkChars[beat.character + ":gear"] = true;
+      if (state.lastEvent) state.lastEvent.gearUpgraded = false;
+    }
   }
 
   function overlay() {
@@ -603,12 +917,18 @@
     root.replaceChildren();
 
     const card = el("div", "story-card");
-    card.appendChild(el("p", "story-kicker", "District talk · Act " + actNumber()));
+    const kicker = beat.reactive
+      ? "Street reaction · Act " + actNumber()
+      : beat.echo
+        ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
+        : "District talk · Act " + actNumber();
+    card.appendChild(el("p", "story-kicker", kicker));
     card.appendChild(el("h2", "story-name", who.name));
     card.appendChild(el("p", "story-role", who.role + " · Bond: " + Data().BOND[state.characters[beat.character].bond]));
 
     const lines = el("div", "story-lines");
-    const shown = beat.lines.slice(0, session.lineIndex + 1);
+    const filled = fillLines(beat.lines);
+    const shown = filled.slice(0, session.lineIndex + 1);
     shown.forEach((line, i) => {
       const p = el("p", i === shown.length - 1 ? "story-line is-now" : "story-line", line);
       lines.appendChild(p);
@@ -627,13 +947,17 @@
       actions.appendChild(el("p", "story-hint", "Space · continue · Esc skip"));
     } else if (hasChoices && !session.choiceMade) {
       beat.choices.forEach((choice, i) => {
-        const b = el("button", "story-btn choice", (i + 1) + " · " + choice.text);
+        const label = fillRaw(choice.text);
+        const b = el("button", "story-btn choice", (i + 1) + " · " + label);
         b.type = "button";
         b.dataset.story = "choice";
         b.dataset.idx = String(i);
+        if (choice.tone) b.dataset.tone = choice.tone;
         actions.appendChild(b);
       });
-      actions.appendChild(el("p", "story-hint", "1 / 2 / 3 · choose · Esc close"));
+      const n = beat.choices.length;
+      const keys = n >= 4 ? "1 / 2 / 3 / 4" : (n >= 3 ? "1 / 2 / 3" : "1 / 2");
+      actions.appendChild(el("p", "story-hint", keys + " · choose · Esc close"));
     } else {
       const done = el("button", "story-btn primary", "Back to the street");
       done.type = "button";
@@ -650,10 +974,24 @@
     root.appendChild(card);
   }
 
+  function materializeBeat(beat) {
+    if (!beat) return null;
+    const w = beat.when || {};
+    return Object.assign({}, beat, {
+      lines: fillLines(beat.lines),
+      echo: !!w.afterEcho,
+      reactive: !!(w.lastBout || w.lastBet || w.gearUpgraded),
+      choices: (beat.choices || []).map((c) => Object.assign({}, c, {
+        text: fillRaw(c.text),
+        reply: c.reply ? fillLines(c.reply) : c.reply,
+      })),
+    });
+  }
+
   function openTalk(characterId, run) {
     const beat = pickBeat(characterId, run);
     if (!beat) return false;
-    session.beat = beat;
+    session.beat = materializeBeat(beat);
     session.lineIndex = 0;
     session.choiceMade = false;
     session.showingReply = false;
@@ -675,12 +1013,30 @@
     if (!session.beat || session.choiceMade || session.showingReply) return;
     const choice = session.beat.choices[idx];
     if (!choice) return;
+    if (choice.tone) bumpReputation(choice.tone, 1);
     applyEffects(choice.effects);
     save(state);
+    if (choice.followUp && (choice.followUp.lines || choice.followUp.choices)) {
+      const fu = choice.followUp;
+      const bridge = choice.reply && choice.reply.length ? fillLines(choice.reply) : [];
+      const nextLines = bridge.concat(fillLines(fu.lines || []));
+      session.showingReply = false;
+      session.beat = Object.assign({}, session.beat, {
+        lines: nextLines.length ? nextLines : fillLines(fu.lines || ["…"]),
+        choices: (fu.choices || []).map((c) => Object.assign({}, c, {
+          text: fillRaw(c.text),
+          reply: c.reply ? fillLines(c.reply) : c.reply,
+        })),
+      });
+      session.lineIndex = 0;
+      session.choiceMade = false;
+      paintDialogue();
+      return;
+    }
     if (choice.reply && choice.reply.length) {
       session.showingReply = true;
       session.beat = Object.assign({}, session.beat, {
-        lines: choice.reply,
+        lines: fillLines(choice.reply),
         choices: [],
       });
       session.lineIndex = 0;
@@ -817,7 +1173,29 @@
     const attitude = el("div", "ledger-block");
     attitude.appendChild(el("h3", null, "Your edge"));
     attitude.appendChild(el("p", null, ATTITUDE.map((k) => k + " " + (state.attitude[k] | 0)).join(" · ")));
+    attitude.appendChild(el("p", "dim", "Voice · " + REPUTATION.map((k) => k + " " + ((state.reputation && state.reputation[k]) | 0)).join(" · ")));
     card.appendChild(attitude);
+
+    const fallen = el("div", "ledger-block ledger-fallen");
+    fallen.appendChild(el("h3", null, "Fallen / Street Echoes"));
+    const archive = state.fallenRunners || [];
+    if (!archive.length) {
+      fallen.appendChild(el("p", "dim", "No fallen names yet. The street will keep them when they fall."));
+    } else {
+      const ul = el("ul", "ledger-list fallen-list");
+      archive.slice().reverse().forEach((f) => {
+        const li = el("li", "fallen-row");
+        li.appendChild(el("b", null, f.name));
+        li.appendChild(document.createTextNode(
+          " · Run " + f.runNumber + " · " + f.wins + " win" + (f.wins === 1 ? "" : "s") +
+          " · " + (f.tag || "pit meat") + " · " + (f.tone || "grit")));
+        li.appendChild(el("p", "fallen-cause", "Fell: " + (f.cause || "the sand")));
+        if (f.epitaph) li.appendChild(el("p", "fallen-epitaph", "“" + f.epitaph + "”"));
+        ul.appendChild(li);
+      });
+      fallen.appendChild(ul);
+    }
+    card.appendChild(fallen);
 
     const clues = el("div", "ledger-block");
     clues.appendChild(el("h3", null, "Legend clues"));
@@ -843,6 +1221,31 @@
     card.appendChild(done);
     card.appendChild(el("p", "story-hint", "Esc · close"));
     root.appendChild(card);
+  }
+
+  function overheardLine() {
+    const pool = Data().OVERHEARD || {};
+    const ev = state.lastEvent || emptyLastEvent();
+    const prev = lastFallen();
+    let key = "idle";
+    if (ev.bet === "dive") key = "dive";
+    else if (ev.bet === "busted") key = "bust";
+    else if (ev.bet === "won-underdog") key = "underdog";
+    else if (ev.bet === "won") key = "bet-win";
+    else if (ev.bout === "narrow") key = "narrow";
+    else if (ev.bout === "flawless") key = "flawless";
+    else if (ev.bout === "spared") key = "spared";
+    else if (ev.bout === "stunt") key = "stunt";
+    else if (ev.bout === "win" && (ev.streak | 0) >= 2) key = "streak";
+    else if (ev.bout === "win") key = "win";
+    else if (ev.bout === "loss" || prev) key = "fallen";
+    else if ((state.fanTier | 0) >= 3) key = "idol";
+    else if ((state.fanTier | 0) >= 2) key = "cheered";
+    else if ((state.fanTier | 0) >= 1) key = "whispered";
+    else if ((state.fanTier | 0) === 0 && (state.runNumber | 0) >= 1) key = "heckled";
+    const list = pool[key] || pool.idle || ["The street mutters. Nothing solid."];
+    const pick = list[(state.lifetimeWins + state.deaths + (ev.streak | 0)) % list.length] || list[0];
+    return fillRaw(pick);
   }
 
   function activeRun() {
@@ -902,7 +1305,30 @@
   }
 
   function appendMissionActions(sheetEl, charId, run) {
-    if (!sheetEl || (state.runNumber | 0) < 3) return;
+    if (!sheetEl) return;
+    const act2 = (state.runNumber | 0) >= 3;
+
+    /* Bran coastal leave: Gaius the Temp covers the Yard even mid-Act I test seeds. */
+    if (charId === "yard" && state.missions.yard.awayLeft > 0) {
+      if (!sheetEl.querySelector(".temp-guard") && !sheetEl.querySelector(".mission-away")) {
+        const note = el("div", "hub-line temp-guard");
+        note.appendChild(el("h3", null, "Gaius the Temp · Yard Cover"));
+        note.appendChild(el("p", "mission-away",
+          "Bran’s note (taped crooked): “Took the kids to the coast. Don’t die while I’m out. — B”"));
+        note.appendChild(el("p", null,
+          "Gaius shrugs. “I’m cover for " + state.missions.yard.awayLeft +
+          " bout" + (state.missions.yard.awayLeft === 1 ? "" : "s") +
+          ". He said if you ask about drills I’ll say ‘elbows’ and look busy.”"));
+        note.appendChild(el("p", "dim",
+          "A seashell sits on the spear rack like a threat. Bran will want it back."));
+        const closeBtn = sheetEl.querySelector('button[data-act="close"]');
+        if (closeBtn) sheetEl.insertBefore(note, closeBtn);
+        else sheetEl.appendChild(note);
+      }
+      return;
+    }
+
+    if (!act2) return;
     if (sheetEl.querySelector(".mission-actions")) return;
     const box = el("div", "hub-line mission-actions");
 
@@ -918,14 +1344,6 @@
     }
 
     if (charId === "yard") {
-      if (state.missions.yard.awayLeft > 0) {
-        if (!sheetEl.querySelector(".mission-away")) {
-          box.appendChild(el("span", "mission-away",
-            "Took the kids to the coast. Don't die while I'm out."));
-          sheetEl.appendChild(box);
-        }
-        return;
-      }
       if (state.flags["mission-yard"] || state.missions.yard.unlocked) {
         if (!state.missions.yard.funded) {
           const cost = Data().YARD_LEAVE_COST || 25;
@@ -979,8 +1397,24 @@
     }
   }
 
+  function ensureOverheard(dock) {
+    if (!dock) return;
+    let banner = dock.querySelector(".street-overheard");
+    if (!banner) {
+      banner = el("div", "street-overheard");
+      banner.setAttribute("role", "status");
+      const head = dock.querySelector(".hub-top") || dock.querySelector(".hub-note") || dock.firstChild;
+      if (head && head.parentNode === dock) dock.insertBefore(banner, head.nextSibling);
+      else dock.insertBefore(banner, dock.firstChild);
+    }
+    banner.replaceChildren();
+    banner.appendChild(el("span", "street-overheard-kicker", "Overheard on the street"));
+    banner.appendChild(el("p", "street-overheard-line", overheardLine()));
+  }
+
   function decorateHub(dock, run, sheet) {
     if (!dock || !run) return;
+    ensureOverheard(dock);
     const row = dock.querySelector(".hub-row");
     if (row && !row.querySelector('[data-story-tab="bookie"]')) {
       const bookie = el("button", "hub-btn story-tab", "Bookie");
@@ -1054,7 +1488,11 @@
     if (!charId) return;
 
     if (charId === "yard" && state.missions.yard.awayLeft > 0) {
-      appendMissionActions(sheetEl, charId, run);
+      if (!sheetEl.querySelector(".temp-guard") && !sheetEl.querySelector(".mission-away")) {
+        appendMissionActions(sheetEl, charId, run);
+      } else {
+        appendMissionActions(sheetEl, charId, run);
+      }
       return;
     }
 
@@ -1144,6 +1582,7 @@
       if (e.code === "Digit1" || e.code === "Numpad1") { choose(0); return true; }
       if (e.code === "Digit2" || e.code === "Numpad2") { choose(1); return true; }
       if (e.code === "Digit3" || e.code === "Numpad3") { choose(2); return true; }
+      if (e.code === "Digit4" || e.code === "Numpad4") { choose(3); return true; }
     }
     return true;
   }
@@ -1196,6 +1635,8 @@
     noteDeath: noteDeath,
     noteWin: noteWin,
     noteBout: noteBout,
+    noteBet: noteBet,
+    noteGearUpgrade: noteGearUpgrade,
     noteHype: noteHype,
     clearTownHooks: clearTownHooks,
     clearVisitFlags: clearVisitFlags,
@@ -1215,6 +1656,9 @@
     missionBonus: missionBonus,
     applyHealBoost: applyHealBoost,
     showToast: showToast,
+    overheardLine: overheardLine,
+    lastFallen: lastFallen,
+    dominantTone: dominantTone,
     bondLabel: (n) => Data().BOND[Math.max(0, Math.min(Data().BOND.length - 1, n | 0))],
     fanLabel: (n) => Data().FAN[Math.max(0, Math.min(Data().FAN.length - 1, n | 0))],
   };

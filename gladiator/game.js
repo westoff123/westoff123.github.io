@@ -2449,7 +2449,11 @@
     const profit = won ? payout - wager - (spec.trickCost | 0) : -(wager + (spec.trickCost | 0));
     if (won) run.gold += payout;
     window.GS_CAREER.saveRun(run);
-    if (window.GS_BETTING) window.GS_BETTING.recordPitResult(won, profit);
+    if (window.GS_BETTING) {
+      window.GS_BETTING.recordPitResult(won, profit, {
+        underdog: !!(spec && spec.odds >= 2.2),
+      });
+    }
 
     const line = window.GS_BETTING
       ? window.GS_BETTING.felixPayoutLine(won, Math.abs(profit), spec)
@@ -3278,7 +3282,16 @@
     meta = window.GS_CAREER.load();
     if (window.GS_STORY) {
       window.GS_STORY.noteHype(hype);
-      if (run) window.GS_STORY.noteDeath();
+      if (run) {
+        window.GS_STORY.noteDeath({
+          name: prisonerName || run.name || "A prisoner",
+          wins: run.wins | 0,
+          cause: foe ? foe.title : (run.endless ? ("wave " + (endlessWave + 1)) : "the sand"),
+          opponent: foe ? foe.title : "",
+          tag: null,
+          tone: window.GS_STORY.dominantTone ? window.GS_STORY.dominantTone() : null,
+        });
+      }
     }
     window.GS_CAREER.clearRun();
     $("dead-blurb").textContent = run && run.endless
@@ -3405,6 +3418,10 @@
     if (res.open) hubSheet = res.open;
     if (res.close) hubSheet = null;
     if (res.msg) run.note = res.msg;
+    if (res.ok && window.GS_STORY && window.GS_STORY.noteGearUpgrade &&
+      (b.dataset.act === "weapon" || b.dataset.act === "armor")) {
+      window.GS_STORY.noteGearUpgrade(b.dataset.act);
+    }
     /* Livia clinic mission: donated supplies improve rest healing. */
     if (res.ok && b.dataset.act === "rest" && window.GS_STORY && window.GS_STORY.missionBonus) {
       const bonus = window.GS_STORY.missionBonus().healBoost | 0;
