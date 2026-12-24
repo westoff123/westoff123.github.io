@@ -2,18 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050308">
-<meta name="description" content="Rome Wants Blood. Fight for freedom, take bets at the Tavern and settle grudges in Blood &amp; Glory, the new gladiator career expansion.">
+<meta name="description" content="Rome Wants Blood. Fight for freedom, take bets at the Tavern and settle grudges in Blood &amp; Glory, the new gladiator career expansion. Desktop — keyboard &amp; mouse.">
 <title>Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ff2d4a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3Cpath fill='%23ffe14a' d='M3 3h1v1H3zm9 2h1v1h-1zM2 12h2v1H2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=season">
-<link rel="stylesheet" href="eclipse.css?v=season">
-<link rel="stylesheet" href="season.css?v=1">
-<link rel="stylesheet" href="desktop.css?v=1" media="(pointer:fine)">
-<link rel="stylesheet" href="glory.css?v=1">
+<link rel="stylesheet" href="style.css?v=desktop">
+<link rel="stylesheet" href="eclipse.css?v=desktop">
+<link rel="stylesheet" href="season.css?v=desktop">
+<link rel="stylesheet" href="desktop.css?v=desktop">
+<link rel="stylesheet" href="glory.css?v=desktop">
 </head>
 <body>
+<div id="desktop-gate" hidden>
+  <div class="gate-card">
+    <p class="gate-kicker">Desktop only</p>
+    <h1>Rome Wants Blood</h1>
+    <p>Built for desktop — open on a computer with keyboard &amp; mouse to play.</p>
+    <p class="gate-controls">WASD · mouse aim · click attack · right-click block · Space dodge · F special</p>
+    <a class="gate-back" href="../games.html">← Easton’s Games</a>
+  </div>
+</div>
 <div id="app" data-mode="title" data-fight="0" data-hp="100" data-stam="100" data-ehp="0" data-frenzy="0">
   <div class="stage">
     <div class="frame" id="frame">
@@ -69,16 +78,6 @@
 
   <aside id="career-strip" hidden></aside>
   <div id="hub-dock" hidden></div>
-
-  <div id="touch" class="touch-controls" hidden>
-    <div id="joy" class="joy" aria-label="Move joystick"><div id="knob" class="knob"></div></div>
-    <div class="buttons">
-      <button type="button" id="btn-special" class="act act-special">Special</button>
-      <button type="button" id="btn-dodge" class="act act-dodge">Dodge</button>
-      <button type="button" id="btn-block" class="act act-block">Block</button>
-      <button type="button" id="btn-attack" class="act act-attack">Attack</button>
-    </div>
-  </div>
 
   <div id="overlay">
     <section class="panel" id="panel-title">
@@ -207,6 +206,6 @@
 <script src="career.js?v=glory"></script>
 <script src="glory-ui.js?v=1"></script>
 <script src="riot.js?v=arena"></script>
-<script src="game.js?v=glory"></script>
+<script src="game.js?v=desktop"></script>
 </body>
 </html>

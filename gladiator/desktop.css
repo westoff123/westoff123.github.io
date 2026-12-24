@@ -1,8 +1,27 @@
 /* Desktop arena and career art. The canvas retains its 16:9 field of view. */
-.frame {box-shadow:0 0 32px #000}
+.frame {
+  box-shadow:
+    0 0 0 2px var(--blood, #ff2d4a),
+    0 0 0 6px #050308,
+    0 0 40px #000c;
+}
 .frame::before {display:none}
 #game,canvas.portrait {image-rendering:auto}
 canvas.portrait {cursor:inherit;background:none;pointer-events:none;object-fit:contain}
+.controls-line {
+  color:#d8c9cb;
+  font:13px/1.45 "Share Tech Mono",monospace;
+  letter-spacing:.01em;
+}
+#panel-guide .controls-line,
+#panel-pause .controls-line {
+  margin:10px auto 14px;
+  padding:10px 12px;
+  max-width:46ch;
+  text-align:left;
+  border-left:4px solid var(--pink,#ff3983);
+  background:#0b060cf0;
+}
 
 @media (min-width:961px) and (min-height:541px) {
   body:not(.hub-on) #hud {
