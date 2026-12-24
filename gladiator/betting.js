@@ -3,13 +3,55 @@
 (function () {
   "use strict";
 
-  const HOUSE_WAGER_CAP = 60;
+  const HOUSE_WAGER_CAP_BASE = 60;
+  const HOUSE_WAGER_CAP_ACT4 = 250;
   const PIT_BETS_PER_BOUT = 2;
   const DIVE_COOLDOWN_BOUTS = 3;
   const DIVE_PURSE_MIN = 75;
   const DIVE_PURSE_MAX = 100;
+  const FIX_PURSE_FALLBACK = 520;
 
-  const WAGERS = [10, 25, 40, 60];
+  const WAGERS_BASE = [10, 25, 40, 60];
+  const WAGERS_ACT4 = [25, 60, 120, 250];
+
+  function storyFlags() {
+    const story = window.GS_STORY && window.GS_STORY.getState ? window.GS_STORY.getState() : null;
+    return (story && story.flags) || {};
+  }
+
+  function houseCapLifted() {
+    if (window.GS_STORY && typeof window.GS_STORY.houseCapLifted === "function") {
+      return !!window.GS_STORY.houseCapLifted();
+    }
+    const f = storyFlags();
+    return !!(f["house-cap-lifted"] || f["act4-fix-done"]);
+  }
+
+  function houseWagerCap() {
+    if (houseCapLifted()) {
+      const data = window.GS_STORY_DATA;
+      return (data && data.HOUSE_CAP_ACT4 | 0) || HOUSE_WAGER_CAP_ACT4;
+    }
+    return HOUSE_WAGER_CAP_BASE;
+  }
+
+  function wagerTiers() {
+    return houseCapLifted() ? WAGERS_ACT4.slice() : WAGERS_BASE.slice();
+  }
+
+  function fixPurse() {
+    const data = window.GS_STORY_DATA;
+    return (data && data.FIX_PURSE | 0) || FIX_PURSE_FALLBACK;
+  }
+
+  function fixReady() {
+    if (window.GS_STORY && typeof window.GS_STORY.fixReady === "function") {
+      return !!window.GS_STORY.fixReady();
+    }
+    const f = storyFlags();
+    return !!(f["felix-fix-accepted"] && !f["act4-fix-done"]);
+  }
+
   const TRICKS = [
     {
       id: "dull",
@@ -333,7 +375,7 @@
   }
 
   function houseWagerMax(run) {
-    return Math.min(HOUSE_WAGER_CAP, (run && run.gold) | 0);
+    return Math.min(houseWagerCap(), (run && run.gold) | 0);
   }
 
   function wagerCap(run, pick) {
@@ -416,11 +458,24 @@
     ensureHouse(run);
     if (activePlay(run)) return { ok: false, msg: "Already have a play on your next bout." };
     if (fight && fight.final) return { ok: false, msg: "Even Felix won't insure a Crown dive. Pick a smaller bout." };
-    if ((run.diveCooldown | 0) > 0) {
+    const isFix = fixReady();
+    if (!isFix && (run.diveCooldown | 0) > 0) {
       return {
         ok: false,
         msg: "Felix waves you off. “Dive window closed — " + run.diveCooldown +
           " bout" + (run.diveCooldown === 1 ? "" : "s") + " left. Act IV is the real payday.”",
+      };
+    }
+    if (isFix) {
+      const purse = fixPurse();
+      const res = setPlay(run, {
+        type: "dive", fix: true, purse: purse, fightId: fight && fight.id,
+      });
+      if (!res.ok) return res;
+      return {
+        ok: true,
+        msg: "The Fix locked. Lose on purpose — crowd screams for blood, the Chair demands mercy, purse +" +
+          purse + "d. “Fall pretty. Cash ugly. Cap dies tonight.”",
       };
     }
     const purse = divePurse(run, fight);
@@ -473,17 +528,29 @@
   function settleDive(run) {
     const play = activePlay(run);
     if (!play || play.type !== "dive") return null;
-    const purse = play.purse | 0;
+    const isFix = !!play.fix;
+    const purse = isFix ? (play.purse | 0 || fixPurse()) : (play.purse | 0);
     clearPlay(run);
     run.gold += purse;
     run.hp = 25;
-    run.diveCooldown = DIVE_COOLDOWN_BOUTS;
+    run.diveCooldown = isFix ? 0 : DIVE_COOLDOWN_BOUTS;
     const ledger = readLedger();
     ledger.divesTaken += 1;
     ledger.betsWon += 1;
     ledger.netProfit += purse;
     writeLedger(ledger);
     if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    if (isFix && window.GS_STORY && window.GS_STORY.completeFixDive) {
+      window.GS_STORY.completeFixDive({ purse: purse });
+      if (window.GS_STORY.noteBet) window.GS_STORY.noteBet("fix");
+      return {
+        ok: true,
+        purse: purse,
+        fix: true,
+        msg: "The Fix paid. High Box mercy. +" + purse +
+          "d. House cap cracked open — high-roller tickets are live.",
+      };
+    }
     if (window.GS_STORY && window.GS_STORY.noteBet) window.GS_STORY.noteBet("dive");
     return {
       ok: true,
@@ -624,23 +691,46 @@
     const fan = window.GS_STORY_DATA && window.GS_STORY_DATA.FAN
       ? window.GS_STORY_DATA.FAN[(story && story.fanTier) | 0]
       : "Alley Whispers";
-    const act3 = !!(story && story.flags && story.flags["act3"]);
-    const payday = !!(story && story.flags && story.flags["felix-payday-tease"]);
+    const flags = (story && story.flags) || {};
+    const act4 = !!flags["act4"];
+    const act3 = !!flags["act3"];
+    const payday = !!flags["felix-payday-tease"];
+    const fixOn = fixReady();
+    const highRoller = houseCapLifted();
+    const cap = houseWagerCap();
     const wealth = window.GS_STORY_DATA && window.GS_STORY_DATA.FELIX_WEALTH;
-    if (act3) {
+    if (act4) {
+      const looks = wealth
+        ? wealth[Math.min(wealth.length - 1, Math.max(wealth.length - 1, (story.fanTier | 0)))]
+        : "High-roller silk. Untouchable grin.";
+      sheetEl.appendChild(el("p", "bet-act3-header bet-act4-header",
+        "Act IV · The Fix — " + looks));
+      sheetEl.appendChild(el("p", "bet-act3-tease bet-act4-tease",
+        flags["felix-betrayed"]
+          ? "“Act V’s already sold upstairs. Don’t look shocked — shock is for people who can’t count.”"
+          : highRoller
+            ? "“Cap’s dead. House max " + cap + "d. Top-tier steel is finally in your price range.”"
+            : fixOn
+              ? "“The Fix is locked in talk. Lock the dive below — fall pretty, Chair mercy, purse that kills the " + HOUSE_WAGER_CAP_BASE + "d joke.”"
+              : "“Talk to me about The Fix. Once-in-a-lifetime. Then we break the house.”"));
+    } else if (act3) {
       const looks = wealth
         ? wealth[Math.min(wealth.length - 1, Math.max(3, (story.fanTier | 0)))]
         : "Palace perfume. Senator rings. Zero shame.";
       sheetEl.appendChild(el("p", "bet-act3-header",
         "Act III · Flashier Felix — " + looks));
       sheetEl.appendChild(el("p", "bet-act3-tease", payday
-        ? "“Once-in-a-lifetime payday’s almost here — the kind that blows the " + HOUSE_WAGER_CAP + "d house cap to smithereens.”"
+        ? "“Once-in-a-lifetime payday’s almost here — the kind that blows the " + HOUSE_WAGER_CAP_BASE + "d house cap to smithereens.”"
         : "“Dining with palace officials. Don’t look shocked. Shock is for people who can’t count.”"));
     }
     sheetEl.appendChild(el("p", null, "Fan Club: " + fan + ". Purse: " + ((run && run.gold) | 0) + "d."));
-    sheetEl.appendChild(el("p", null, who.hook + (act3
-      ? " “Read the board. The real job’s upstairs — later.”"
-      : " “Read the board. Blind tickets feed me.”")));
+    sheetEl.appendChild(el("p", null, who.hook + (act4
+      ? (highRoller
+        ? " “High-roller desk. Blind tickets still feed me — bigger now.”"
+        : " “Read the board. The Fix owns the real job.”")
+      : act3
+        ? " “Read the board. The real job’s upstairs — later.”"
+        : " “Read the board. Blind tickets feed me.”")));
 
     const talkRow = el("div", "hub-line");
     const talk = el("button", "hub-btn story-talk", "Talk");
@@ -664,12 +754,19 @@
     const left = pitBetsLeft(run);
     sheetEl.appendChild(el("h3", "bet-section", "Felix's Pit Board"));
     sheetEl.appendChild(el("p", "bet-house",
-      left + "/" + PIT_BETS_PER_BOUT + " BETS LEFT THIS BOUT · house max " + HOUSE_WAGER_CAP + "d"));
-    sheetEl.appendChild(el("p", "bet-sub", act3
-      ? (payday
-        ? "“" + HOUSE_WAGER_CAP + "d cap’s a joke we’re about to retire. Keep surviving till the big dive.”"
-        : "“House limit's still " + HOUSE_WAGER_CAP + "d — for now. Palace wine tastes like future odds.”")
-      : "“House limit's " + HOUSE_WAGER_CAP + "d and two tickets a bout, champ—I'm not funding your retirement till we pull a real job.”"));
+      left + "/" + PIT_BETS_PER_BOUT + " BETS LEFT THIS BOUT · house max " + cap + "d" +
+      (highRoller ? " · HIGH ROLLER" : "")));
+    sheetEl.appendChild(el("p", "bet-sub", highRoller
+      ? "“House max " + cap + "d. Two tickets a bout. Finally funding something like a retirement.”"
+      : act4
+        ? (fixOn
+          ? "“" + HOUSE_WAGER_CAP_BASE + "d dies tonight if you fall pretty. Lock The Fix below.”"
+          : "“House limit's still " + HOUSE_WAGER_CAP_BASE + "d — until The Fix lands.”")
+        : act3
+          ? (payday
+            ? "“" + HOUSE_WAGER_CAP_BASE + "d cap’s a joke we’re about to retire. Keep surviving till the big dive.”"
+            : "“House limit's still " + HOUSE_WAGER_CAP_BASE + "d — for now. Palace wine tastes like future odds.”")
+          : "“House limit's " + HOUSE_WAGER_CAP_BASE + "d and two tickets a bout, champ—I'm not funding your retirement till we pull a real job.”"));
     sheetEl.appendChild(el("p", "bet-sub", "Scout the tells. Soft odds. Dirty tricks that actually swing."));
 
     const locked = left <= 0;
@@ -715,9 +812,9 @@
     sheetEl.appendChild(board);
 
     const controls = el("div", "bet-controls");
-    controls.appendChild(el("p", "bet-label", "Wager (house max " + HOUSE_WAGER_CAP + "d)"));
+    controls.appendChild(el("p", "bet-label", "Wager (house max " + cap + "d)"));
     const wagerRow = el("div", "hub-line bet-wagers");
-    WAGERS.forEach((w) => {
+    wagerTiers().forEach((w) => {
       const b = el("button", "hub-btn bet-wager", w + "d");
       b.type = "button";
       b.dataset.bet = "wager";
@@ -773,7 +870,11 @@
       let label = "Active play locked.";
       if (play.type === "back") label = "Backing yourself · " + play.wager + "d @ " + formatOdds(play.odds);
       else if (play.type === "edge") label = "Shady edge · " + (play.name || play.edge);
-      else if (play.type === "dive") label = "Dive locked · purse +" + play.purse + "d (Mercy @ 25 HP)";
+      else if (play.type === "dive") {
+        label = play.fix
+          ? ("THE FIX locked · purse +" + play.purse + "d · High Box mercy on fall")
+          : ("Dive locked · purse +" + play.purse + "d (Mercy @ 25 HP)");
+      }
       sheetEl.appendChild(el("p", "bet-active", label));
       const cancel = el("button", "hub-btn", "Cancel play (refund)");
       cancel.type = "button";
@@ -786,13 +887,19 @@
           : "No bout on the card yet. Open the Gate, then come back."));
       BOUT_PLAYS.forEach((bp) => {
         const box = el("div", "bout-play");
-        box.appendChild(el("b", null, bp.name));
-        box.appendChild(el("p", null, bp.blurb));
-        box.appendChild(el("p", "pit-line", "“" + bp.felix + "”"));
+        const isFixDive = bp.id === "dive" && fixOn;
+        box.appendChild(el("b", null, isFixDive ? "The Fix · Rigged Dive" : bp.name));
+        box.appendChild(el("p", null, isFixDive
+          ? "Lose on purpose. Crowd screams for blood. The Leader demands mercy. Massive purse + house cap dies."
+          : bp.blurb));
+        box.appendChild(el("p", "pit-line", "“" + (isFixDive
+          ? "Fall pretty. Cash ugly. Cap dies tonight."
+          : bp.felix) + "”"));
         if (bp.id === "back") {
           const odds = boutOdds(run, next);
           const row = el("div", "hub-line");
-          [25, 40, 60].forEach((w) => {
+          const backTiers = highRoller ? [60, 120, 250] : [25, 40, 60];
+          backTiers.forEach((w) => {
             const b = el("button", "hub-btn", "Wager " + w + "d · " + formatOdds(odds));
             b.type = "button";
             b.dataset.bet = "bout-back";
@@ -814,18 +921,22 @@
           });
           box.appendChild(row);
         } else if (bp.id === "dive") {
-          const purse = divePurse(run, next);
-          const cool = run.diveCooldown | 0;
-          const b = el("button", "hub-btn", cool > 0
+          const purse = fixOn ? fixPurse() : divePurse(run, next);
+          const cool = fixOn ? 0 : (run.diveCooldown | 0);
+          const b = el("button", "hub-btn" + (fixOn ? " primary" : ""), cool > 0
             ? ("Dive cooling (" + cool + " left)")
-            : ("Lock dive · +" + purse + "d if you lose"));
+            : (fixOn
+              ? ("Lock The Fix · +" + purse + "d + High Box mercy")
+              : ("Lock dive · +" + purse + "d if you lose")));
           b.type = "button";
           b.dataset.bet = "bout-dive";
           if (!next || (next && next.final) || cool > 0) b.disabled = true;
           box.appendChild(b);
-          box.appendChild(el("p", "bet-safety",
-            "Safety: Mercy at 25 HP. Purse capped " + DIVE_PURSE_MIN + "–" + DIVE_PURSE_MAX +
-            "d · once every " + DIVE_COOLDOWN_BOUTS + " bouts. Act IV still owns the big payday."));
+          box.appendChild(el("p", "bet-safety", fixOn
+            ? "Safety: crowd wants blood — Chair demands mercy @ 25 HP. Purse +" + purse +
+              "d. Lifts the " + HOUSE_WAGER_CAP_BASE + "d house cap to " + HOUSE_WAGER_CAP_ACT4 + "d."
+            : ("Safety: Mercy at 25 HP. Purse capped " + DIVE_PURSE_MIN + "–" + DIVE_PURSE_MAX +
+              "d · once every " + DIVE_COOLDOWN_BOUTS + " bouts. Act IV still owns the big payday.")));
         }
         sheetEl.appendChild(box);
       });
@@ -916,7 +1027,7 @@
         const trick = TRICKS.find((t) => t.id === state.trick);
         const trickCost = trick ? trick.cost : 0;
         if (amount < 10 || ((run.gold | 0) < amount + trickCost)) return;
-        if (amount > HOUSE_WAGER_CAP) return;
+        if (amount > houseWagerCap()) return;
         const spec = buildSpectatorSpec(m, state.side, amount, state.trick || null);
         spec.trickCost = trickCost;
         if (typeof window.__GS_START_SPECTATOR === "function") {
@@ -983,9 +1094,16 @@
   }
 
   window.GS_BETTING = {
-    HOUSE_WAGER_CAP: HOUSE_WAGER_CAP,
+    get HOUSE_WAGER_CAP() { return houseWagerCap(); },
+    HOUSE_WAGER_CAP_BASE: HOUSE_WAGER_CAP_BASE,
+    HOUSE_WAGER_CAP_ACT4: HOUSE_WAGER_CAP_ACT4,
+    houseWagerCap: houseWagerCap,
+    houseCapLifted: houseCapLifted,
+    fixReady: fixReady,
+    fixPurse: fixPurse,
+    wagerTiers: wagerTiers,
     PIT_BETS_PER_BOUT: PIT_BETS_PER_BOUT,
-    WAGERS: WAGERS,
+    get WAGERS() { return wagerTiers(); },
     TRICKS: TRICKS,
     BOUT_PLAYS: BOUT_PLAYS,
     EDGE_PICKS: EDGE_PICKS,
@@ -1007,6 +1125,7 @@
     clearPlay: clearPlay,
     settleBackYourself: settleBackYourself,
     settleDive: settleDive,
+    placeDive: placeDive,
     applyEdgeToFight: applyEdgeToFight,
     nextGateFight: nextGateFight,
     boutOdds: boutOdds,

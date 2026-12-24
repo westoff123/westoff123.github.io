@@ -23,21 +23,32 @@
 
   function emptyMissions() {
     return {
-      smith: { unlocked: false, held: [], returned: [], edge: 0, act3: false, centerpiece: false },
-      healer: { unlocked: false, donated: 0, spared: 0, healBoost: 0, stories: 0, act3: false },
+      smith: {
+        unlocked: false, held: [], returned: [], edge: 0,
+        act3: false, act4: false, centerpiece: false, finaleForged: false,
+      },
+      healer: {
+        unlocked: false, donated: 0, spared: 0, healBoost: 0, stories: 0,
+        act3: false, act4: false,
+      },
       yard: {
         unlocked: false, funded: false, leaveSigned: false,
-        awayLeft: 0, returned: false, keepsake: false, cleanWins: 0, act3: false, favorDone: false,
+        awayLeft: 0, returned: false, keepsake: false, cleanWins: 0,
+        act3: false, act4: false, favorDone: false,
       },
-      market: { unlocked: false, held: [], returned: [], act3: false },
+      market: { unlocked: false, held: [], returned: [], act3: false, act4: false },
       tavern: {
         unlocked: false, vipHeld: 0, vipDelivered: 0,
-        contractIdx: 0, contractsDone: [], intel: 0, act3: false, palaceReady: false,
+        contractIdx: 0, contractsDone: [], intel: 0,
+        act3: false, act4: false, palaceReady: false,
       },
-      bookie: { unlocked: false, wealthSeen: 0, act3: false, paydayTease: false },
+      bookie: {
+        unlocked: false, wealthSeen: 0, act3: false, act4: false,
+        paydayTease: false, fixAccepted: false, fixDone: false, betrayed: false,
+      },
       leader: {
         acknowledged: false, decreePosted: false,
-        mirrorDone: false, gloveRumor: false,
+        mirrorDone: false, gloveRumor: false, mercyDone: false,
       },
     };
   }
@@ -267,13 +278,31 @@
     return false;
   }
 
+  function actIVReady(bout) {
+    if (state.flags["act4"]) return true;
+    if (!state.flags["act3"]) return false;
+    /* Preferred: both Act III foreshadowing beats landed. */
+    if (state.flags["highbox-mirror"] && state.flags["glove-slip"]) return true;
+    /* Soft progression for testing / long careers that skip a beat. */
+    const runN = Math.max(1, state.runNumber | 0);
+    if (runN >= 7 && (state.lifetimeWins | 0) >= 12) return true;
+    if (state.flags["highbox-mirror"] && (state.lifetimeWins | 0) >= 10) return true;
+    if (state.flags["glove-slip"] && state.flags["felix-payday-tease"] && (state.lifetimeWins | 0) >= 9) return true;
+    if (state.flags["kaeso-hope-peak"] && state.flags["nix-blood-peace"] &&
+        state.flags["felix-payday-tease"] && (state.lifetimeWins | 0) >= 10) return true;
+    if (bout && bout.won && bout.final && state.flags["highbox-mirror"]) return true;
+    return false;
+  }
+
   function actNumber() {
+    if (state.flags["act4"]) return "IV";
     if (state.flags["act3"]) return "III";
     return Math.max(1, state.runNumber || 1) >= 3 ? "II" : "I";
   }
 
   function actTitle() {
     const n = actNumber();
+    if (n === "IV") return Data().ACT4_TITLE || "The Fix";
     if (n === "III") return Data().ACT3_TITLE || "Gilded";
     if (n === "II") return Data().ACT2_TITLE || "Echoes";
     return Data().ACT_TITLE;
@@ -641,6 +670,30 @@
     } catch (err) { /* audio optional */ }
   }
 
+  /** Act IV setpiece: Leader demands mercy during Felix's rigged dive. */
+  function showHighBoxMercy() {
+    const nick = leaderNickname();
+    const title = "Mercy · " + nick;
+    showHighBoxFlash();
+    const flash = document.getElementById("story-highbox-flash");
+    if (flash) {
+      flash.classList.add("is-mercy");
+      flash.setAttribute("data-kind", "mercy");
+    }
+    showToast(
+      title,
+      "The crowd screams for blood. In the High Box, a figure rises — gilded left glove lifted in a mercy salute. " +
+        nick + " demands you live. The deal with Felix holds. For now.",
+      { kind: "highbox mercy", duration: 5200, portrait: "leader" }
+    );
+    try {
+      if (window.GS_AUDIO) {
+        if (window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.7);
+        else if (window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.55);
+      }
+    } catch (err) { /* audio optional */ }
+  }
+
   function unlockActII() {
     if ((state.runNumber | 0) < 3) return;
     const m = state.missions;
@@ -675,6 +728,22 @@
     return true;
   }
 
+  function unlockActIV(bout) {
+    if (state.flags["act4"]) return false;
+    if (!actIVReady(bout)) return false;
+    state.flags["act4"] = true;
+    const m = state.missions;
+    ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
+      if (m[id]) m[id].act4 = true;
+    });
+    save(state);
+    showToast(
+      "Act IV · " + (Data().ACT4_TITLE || "The Fix"),
+      "Felix smells a once-in-a-lifetime payday. The Chair is done being a rumor. Check the Ledger."
+    );
+    return true;
+  }
+
   function beginCareer(run) {
     if (run && run.name) state.fighterName = String(run.name).slice(0, 40);
     if (!state.careerTagged) {
@@ -691,6 +760,7 @@
       save(state);
       unlockActII();
       unlockActIII();
+      unlockActIV();
     } else if (run && run.name && state.fighterName !== run.name) {
       state.fighterName = String(run.name).slice(0, 40);
       save(state);
@@ -944,6 +1014,7 @@
       if (kind === "spared") pushRunTag("spared rivals");
 
       unlockActIII(bout);
+      unlockActIV(bout);
 
       /* Mercy / spare: blood false means rival lives */
       if (bout.blood === false && runN >= 3) {
@@ -1050,6 +1121,7 @@
     } else {
       state.hypePeak = Math.max(state.hypePeak, bout.hype | 0);
       unlockActIII(bout);
+      unlockActIV(bout);
     }
     save(state);
   }
@@ -1101,16 +1173,54 @@
   }
 
   function noteBet(outcome) {
-    /* outcome: won-underdog | won | busted | dive */
+    /* outcome: won-underdog | won | busted | dive | fix */
     if (!outcome) return;
     state.lastEvent = Object.assign(state.lastEvent || emptyLastEvent(), {
-      bet: outcome,
+      bet: outcome === "fix" ? "dive" : outcome,
       fameTier: state.fanTier | 0,
     });
-    if (outcome === "dive") pushRunTag("dive-taker");
+    if (outcome === "dive" || outcome === "fix") pushRunTag("dive-taker");
     if (outcome === "won" || outcome === "won-underdog" || outcome === "busted") pushRunTag("gambler");
-    delete state.reactiveTalkChars["bookie:bet:" + outcome];
+    delete state.reactiveTalkChars["bookie:bet:" + (outcome === "fix" ? "dive" : outcome)];
     save(state);
+  }
+
+  /** Complete Act IV rigged dive: mercy flash, massive purse flags, house cap lift. */
+  function completeFixDive(info) {
+    info = info || {};
+    if (!state.flags["felix-fix-accepted"] && !info.force) return null;
+    if (state.flags["act4-fix-done"] && !info.force) {
+      return { already: true, purse: info.purse | 0 };
+    }
+    state.flags["act4"] = true;
+    state.flags["act4-fix-done"] = true;
+    state.flags["house-cap-lifted"] = true;
+    state.flags["highbox-mercy"] = true;
+    state.missions.bookie.fixDone = true;
+    state.missions.bookie.act4 = true;
+    state.missions.leader.mercyDone = true;
+    if (Data().CLUES["highbox-mercy"]) state.clues["highbox-mercy"] = true;
+    if (Data().CLUES["felix-fix"]) state.clues["felix-fix"] = true;
+    const purse = info.purse | 0 || (Data().FIX_PURSE | 0) || 520;
+    save(state);
+    showHighBoxMercy();
+    /* Purse / cap toast follows after the mercy flash holds the screen. */
+    setTimeout(() => {
+      showToast(
+        "The Fix · Paid",
+        "Mercy from the Chair. +" + purse + "d. House cap lifted — high-roller tickets are open. Act V gear is finally in reach.",
+        { kind: "", duration: 4200, portrait: "felix" }
+      );
+    }, 2600);
+    return { ok: true, purse: purse, mercy: true };
+  }
+
+  function houseCapLifted() {
+    return !!(state.flags["house-cap-lifted"] || state.flags["act4-fix-done"]);
+  }
+
+  function fixReady() {
+    return !!(state.flags["felix-fix-accepted"] && !state.flags["act4-fix-done"]);
   }
 
   function noteGearUpgrade(kind) {
@@ -1207,6 +1317,18 @@
     }
     if (effects.flag) state.flags[effects.flag] = true;
     if (effects.flag2) state.flags[effects.flag2] = true;
+    if (effects.flag3) state.flags[effects.flag3] = true;
+    if (effects.flag === "kaeso-finale-forged" || effects.flag2 === "kaeso-finale-forged") {
+      state.missions.smith.finaleForged = true;
+      state.missions.smith.act4 = true;
+    }
+    if (effects.flag === "livia-act4" || effects.flag2 === "livia-act4") state.missions.healer.act4 = true;
+    if (effects.flag === "bran-act4" || effects.flag2 === "bran-act4") state.missions.yard.act4 = true;
+    if (effects.flag === "nix-act4" || effects.flag2 === "nix-act4" ||
+        effects.flag === "nix-is-the-crowd" || effects.flag2 === "nix-is-the-crowd") {
+      state.missions.market.act4 = true;
+    }
+    if (effects.flag === "mara-act4" || effects.flag2 === "mara-act4") state.missions.tavern.act4 = true;
     if (effects.callback) {
       state.callbacks = state.callbacks || {};
       state.callbacks[effects.callback] = true;
@@ -1243,6 +1365,26 @@
       state.missions.bookie.act3 = true;
       state.flags["felix-payday-tease"] = true;
       state.flags["mission-bookie-act3"] = true;
+    }
+    if (effects.felixFixAccept) {
+      state.missions.bookie.fixAccepted = true;
+      state.missions.bookie.act4 = true;
+      state.flags["felix-fix-accepted"] = true;
+      state.flags["mission-bookie-act4"] = true;
+      showToast(
+        "The Fix · Locked",
+        "Talk to Felix’s desk before the bell — lock the rigged dive. Fall pretty. Collect ugly."
+      );
+    }
+    if (effects.felixBetray) {
+      state.missions.bookie.betrayed = true;
+      state.flags["felix-betrayed"] = true;
+      state.flags["act5-trap-set"] = true;
+      if (Data().CLUES["felix-fix"]) state.clues["felix-fix"] = true;
+      showToast(
+        "Felix · Betrayal",
+        "He sold your sequel upstairs. Act V will want a choice — pit or leash."
+      );
     }
     if (effects.clearGear) {
       if (state.lastEvent) state.lastEvent.gearUpgraded = false;
@@ -1484,23 +1626,27 @@
     const meta = Data().MISSIONS[id];
     if (!meta || !m) return "";
     const act3 = !!state.flags["act3"];
+    const act4 = !!state.flags["act4"];
     if ((state.runNumber | 0) < 3 && !m.unlocked) return "Locked until Act II.";
     if (id === "smith") {
       const need = act3 || m.centerpiece || state.flags["mission-smith-act3"] ? 4 : 3;
       let line = "Kit " + m.returned.length + "/" + need + " returned · held " + m.held.length +
         (m.edge ? " · edge +" + m.edge : "");
-      if (m.centerpiece || state.flags["kaeso-hope-peak"]) line += " · hope peaking";
+      if (state.flags["kaeso-finale-forged"] || m.finaleForged) line += " · finale steel forging";
+      else if (m.centerpiece || state.flags["kaeso-hope-peak"]) line += " · hope peaking";
       else if (act3 && (m.returned.length | 0) >= 3) line += " · centerpiece hunt";
       return line;
     }
     if (id === "healer") {
       let line = "Donated " + m.donated + "d · spared " + m.spared +
         (m.healBoost ? " · heal +" + m.healBoost : "");
-      if (act3) line += state.flags["livia-too-real"] ? " · sees the system" : " · Act III clinic";
+      if (act4) line += state.flags["livia-act4"] ? " · keeps fallout off patients" : " · not shocked";
+      else if (act3) line += state.flags["livia-too-real"] ? " · sees the system" : " · Act III clinic";
       return line;
     }
     if (id === "yard") {
       if (m.awayLeft > 0) return "Away at the coast (" + m.awayLeft + " bout" + (m.awayLeft === 1 ? "" : "s") + " left).";
+      if (act4 && state.flags["bran-act4"]) return "Back on shift. Warm check-in. Still happily non-political.";
       if (m.favorDone) return "Back from the coast. Kids got their chalk. Still happily bored.";
       if (m.returned && act3) {
         return state.flags["hold-chalk-stub"]
@@ -1515,7 +1661,8 @@
     if (id === "market") {
       const need = act3 || state.flags["mission-market-act3"] ? 4 : 3;
       let line = "Relics " + m.returned.length + "/" + need + " returned · held " + m.held.length;
-      if (state.flags["nix-blood-peace"]) line += " · loves the roar";
+      if (state.flags["nix-is-the-crowd"]) line += " · is the crowd";
+      else if (state.flags["nix-blood-peace"]) line += " · loves the roar";
       else if (act3) line += " · deeper hunt";
       return line;
     }
@@ -1523,10 +1670,14 @@
       const c = currentMaraContract();
       let line = "Intel " + m.intel + " · VIP bottles " + m.vipHeld +
         " · " + (c ? ("Contract: " + c.label) : "Contracts complete");
-      if (state.flags["glove-slip"] || m.palaceReady === false && state.missions.leader.gloveRumor) {
+      if (state.flags["mara-act4"] || state.flags["first-legend-glove"] || state.clues["first-legend-glove"]) {
+        line += " · Legend + glove puzzle logged";
+      } else if (state.flags["glove-slip"] || m.palaceReady === false && state.missions.leader.gloveRumor) {
         line += " · glove rumor logged";
       } else if (state.flags["palace-bait-ready"] || m.palaceReady) {
         line += " · drunk official inbound";
+      } else if (act4) {
+        line += " · stitching Felix + glove + Legend";
       } else if (act3) {
         line += " · VIP bait for the palace";
       }
@@ -1535,16 +1686,28 @@
     if (id === "bookie") {
       const wealth = Data().FELIX_WEALTH || [];
       let tier = Math.min(wealth.length - 1, state.fanTier | 0);
-      if (act3) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
+      if (act4) tier = Math.min(wealth.length - 1, Math.max(tier, wealth.length - 1));
+      else if (act3) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
       let line = Data().FAN[state.fanTier] + " · " + wealth[tier];
-      if (state.flags["felix-payday-tease"] || m.paydayTease) {
+      if (state.flags["felix-betrayed"] || m.betrayed) {
+        line += " · betrayed you · Act V trap set";
+      } else if (state.flags["act4-fix-done"] || m.fixDone) {
+        line += " · Fix paid · high-roller caps open";
+      } else if (state.flags["felix-fix-accepted"] || m.fixAccepted) {
+        line += " · The Fix accepted — lock the dive";
+      } else if (state.flags["felix-payday-tease"] || m.paydayTease) {
         line += " · once-in-a-lifetime payday teased";
+      } else if (act4) {
+        line += " · palace schmoozer · Fix incoming";
       } else if (act3) {
         line += " · schmoozing palace officials";
       }
       return line;
     }
     if (id === "leader") {
+      if (m.mercyDone || state.flags["highbox-mercy"]) {
+        return "Demanded mercy from the High Box during The Fix. " + leaderNickname() + " stays nameless — for now.";
+      }
       if (m.gloveRumor && m.mirrorDone) {
         return "Mirrored salute + left-glove rumor. " + leaderNickname() + " stays nameless.";
       }
@@ -1617,7 +1780,15 @@
     if ((state.runNumber | 0) < 3) {
       missions.appendChild(el("p", "dim", "Act II missions open once the district starts remembering you."));
     } else {
-      if (state.flags["act3"]) {
+      if (state.flags["act4"]) {
+        const cap = (Data().HOUSE_CAP_ACT4 | 0) || 250;
+        missions.appendChild(el("p", "ledger-chapter",
+          "Chapter · Act IV · " + (Data().ACT4_TITLE || "The Fix") +
+          " — " + (houseCapLifted()
+            ? ("High-roller limits open (house max " + cap + "d).")
+            : "Felix’s rigged dive can break the 60d house cap.") +
+          " " + leaderNickname() + " is about to speak with a hand."));
+      } else if (state.flags["act3"]) {
         missions.appendChild(el("p", "ledger-chapter",
           "Chapter · Act III · " + (Data().ACT3_TITLE || "Gilded") +
           " — " + leaderNickname() + " stays nameless. The rail is listening."));
@@ -1630,7 +1801,9 @@
         li.appendChild(makePortraitImg(portraitId, "mission-avatar"));
         const body = el("div", "mission-body");
         const who = id === "leader" ? "Leader of Rome" : (Data().CHARACTERS[meta.character] || {}).name || meta.character;
-        const title = (state.flags["act3"] && meta.titleAct3) ? meta.titleAct3 : meta.title;
+        const title = state.flags["act4"] && meta.titleAct4
+          ? meta.titleAct4
+          : (state.flags["act3"] && meta.titleAct3) ? meta.titleAct3 : meta.title;
         body.appendChild(el("b", null, title));
         body.appendChild(document.createTextNode(" · " + who));
         body.appendChild(el("p", "mission-progress", missionProgressLine(id)));
@@ -1714,7 +1887,27 @@
     const ev = state.lastEvent || emptyLastEvent();
     const prev = lastFallen();
     let key = "idle";
-    if (state.flags["act3"] && pool.act3 && pool.act3.length) {
+    if (state.flags["act4"] && pool.act4 && pool.act4.length) {
+      const act4Keys = [];
+      if (state.flags["felix-betrayed"]) act4Keys.push("betrayal");
+      if (state.flags["highbox-mercy"] || state.flags["act4-fix-done"]) act4Keys.push("mercy");
+      if (state.flags["felix-fix-accepted"] || state.flags["act4-fix-done"]) act4Keys.push("fix");
+      if (state.flags["nix-is-the-crowd"] || state.flags["nix-act4"]) act4Keys.push("nix");
+      if (state.flags["kaeso-finale-forged"] || state.flags["kaeso-hope-peak"]) act4Keys.push("kaeso");
+      if (act4Keys.length && ((state.lifetimeWins + state.deaths) % 3 === 0)) {
+        const ak = act4Keys[(state.lifetimeWins + state.deaths) % act4Keys.length];
+        const special = pool["act4-" + ak] || pool.act4;
+        if (special && special.length) {
+          const pick = special[(state.lifetimeWins + state.deaths) % special.length];
+          return fillRaw(pick);
+        }
+      }
+      if ((state.lifetimeWins + state.deaths) % 4 === 1) {
+        const pick = pool.act4[(state.lifetimeWins + state.deaths) % pool.act4.length];
+        return fillRaw(pick);
+      }
+    }
+    if (state.flags["act3"] && !state.flags["act4"] && pool.act3 && pool.act3.length) {
       const act3Keys = [];
       if (state.flags["highbox-mirror"]) act3Keys.push("highbox");
       if (state.flags["glove-slip"] || state.flags["palace-bait-ready"]) act3Keys.push("glove");
@@ -1920,13 +2113,36 @@
     if (charId === "bookie") {
       const wealth = Data().FELIX_WEALTH || [];
       let tier = Math.min(wealth.length - 1, state.fanTier | 0);
-      if (state.flags["act3"]) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
+      if (state.flags["act4"]) tier = Math.min(wealth.length - 1, Math.max(tier, wealth.length - 1));
+      else if (state.flags["act3"]) tier = Math.min(wealth.length - 1, Math.max(tier, 3));
       const line = el("div", "hub-line mission-actions");
       let looks = "Looks: " + wealth[tier];
-      if (state.flags["felix-payday-tease"]) looks += " · teasing a payday that eats the 60d house cap.";
+      if (state.flags["felix-betrayed"]) looks += " · sold your sequel upstairs. Act V trap set.";
+      else if (state.flags["act4-fix-done"] || houseCapLifted()) {
+        looks += " · Fix paid. House cap lifted. High-roller tickets open.";
+      } else if (state.flags["felix-fix-accepted"]) {
+        looks += " · The Fix accepted — lock the rigged dive at the desk before the bell.";
+      } else if (state.flags["felix-payday-tease"]) looks += " · teasing a payday that eats the 60d house cap.";
+      else if (state.flags["act4"]) looks += " · shameless palace schmoozer. The Fix is coming.";
       else if (state.flags["act3"]) looks += " · dining with senators. Zero shame.";
       line.appendChild(el("span", null, looks));
       sheetEl.appendChild(line);
+    }
+
+    if (charId === "smith" && state.flags["act4"] && state.flags["kaeso-finale-forged"]) {
+      if (!sheetEl.querySelector(".act4-smith-note")) {
+        const note = el("div", "hub-line mission-actions act4-smith-note");
+        note.appendChild(el("span", null, "Finale steel on the billet. Kaeso believes you’ll end the pit."));
+        sheetEl.appendChild(note);
+      }
+    }
+
+    if (charId === "market" && state.flags["nix-is-the-crowd"]) {
+      if (!sheetEl.querySelector(".act4-nix-note")) {
+        const note = el("div", "hub-line mission-actions act4-nix-note");
+        note.appendChild(el("span", null, "Nix is the crowd — cheerfully, completely. Front row forever."));
+        sheetEl.appendChild(note);
+      }
     }
   }
 
@@ -2245,10 +2461,15 @@
     dismissToast: dismissToast,
     showHighBoxFlash: showHighBoxFlash,
     showHighBoxMirror: showHighBoxMirror,
+    showHighBoxMercy: showHighBoxMercy,
     dismissHighBoxFlash: dismissHighBoxFlash,
     portraitSrc: portraitSrc,
     makePortraitImg: makePortraitImg,
     unlockActIII: unlockActIII,
+    unlockActIV: unlockActIV,
+    completeFixDive: completeFixDive,
+    houseCapLifted: houseCapLifted,
+    fixReady: fixReady,
     actNumber: actNumber,
     actTitle: actTitle,
     leaderNickname: leaderNickname,
