@@ -14,6 +14,7 @@
   --gold: #ffe14a;
   --magenta: #ff3db8;
   --cyan: #2ef0e0;
+  --lime: #c8ff3d;
   --line: #2a1820;
   --panel: #10080e;
   --panel-edge: #ff2d4a;
@@ -862,3 +863,168 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   #panel-title button { padding: 8px; margin: 4px 2px; font-size: 12px; }
   #panel-title .panel-nav { margin: 0; }
 }
+
+/* ---------- District story: talk badges, dialogue, ledger ---------- */
+.hub-btn.has-talk {
+  border-color: var(--lime);
+  box-shadow: 2px 2px 0 var(--magenta);
+  position: relative;
+}
+.hub-btn .talk-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  background: var(--lime);
+  color: #050308;
+  border: 1px solid #050308;
+  vertical-align: middle;
+}
+.hub-btn.story-tab {
+  border-color: var(--magenta);
+}
+.story-talk-row span { color: var(--lime); }
+
+#story-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: end center;
+  padding: 18px 16px 28px;
+  background:
+    radial-gradient(600px 280px at 50% 100%, rgba(255, 45, 74, 0.28), transparent 55%),
+    rgba(5, 3, 8, 0.72);
+  pointer-events: auto;
+}
+#story-overlay[hidden] { display: none !important; }
+
+.story-card {
+  width: min(560px, 100%);
+  max-height: min(78vh, 640px);
+  overflow: auto;
+  padding: 16px 16px 14px;
+  text-align: left;
+  background: linear-gradient(165deg, #1a0c14 0%, #0c060a 70%);
+  border: 3px solid var(--blood);
+  box-shadow: 8px 8px 0 #000, -3px -3px 0 var(--lime);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+.story-kicker {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.story-name {
+  margin: 6px 0 2px;
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: clamp(26px, 4vw, 36px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 #000;
+}
+.story-role {
+  margin: 0 0 10px;
+  color: var(--magenta);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.story-lines { margin: 0 0 12px; }
+.story-line {
+  margin: 0 0 8px;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.story-line.is-now { color: var(--ink); }
+.story-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.story-btn {
+  appearance: none;
+  background: #1a1018;
+  color: var(--ink);
+  border: 2px solid var(--cyan);
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #000;
+}
+.story-btn.primary {
+  background: var(--blood);
+  color: #050308;
+  border-color: #050308;
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.story-btn.choice:hover,
+.story-btn.choice:focus-visible {
+  border-color: var(--lime);
+  color: var(--lime);
+  outline: none;
+}
+.story-hint {
+  margin: 4px 0 0;
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.story-skip {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  appearance: none;
+  background: transparent;
+  border: 2px solid var(--dim);
+  color: var(--dim);
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#story-overlay { position: fixed; }
+#story-overlay .story-card { position: relative; }
+#story-overlay .story-skip { position: sticky; float: right; top: 0; margin: -4px 0 8px 8px; }
+
+.ledger-card .ledger-block {
+  margin: 12px 0;
+  padding-top: 8px;
+  border-top: 2px dashed #3a2030;
+}
+.ledger-card h3 {
+  margin: 0 0 6px;
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-shadow: 2px 2px 0 #000;
+}
+.ledger-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ledger-list li {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ledger-list b { color: var(--lime); }
+.ledger-card .dim { color: var(--dim); }

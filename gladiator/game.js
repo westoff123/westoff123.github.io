@@ -2556,6 +2556,10 @@
     const top = dock.querySelector(".hub-sheet")?.scrollTop || 0;
     const same = dock.dataset.sheet === hubSheet;
     window.GS_CAREER.paint(dock, run, hubSheet, meta);
+    if (window.GS_STORY) {
+      window.GS_STORY.setRun(run);
+      window.GS_STORY.decorateHub(dock, run, hubSheet);
+    }
     dock.dataset.sheet = hubSheet || "";
     if (same && dock.querySelector(".hub-sheet")) dock.querySelector(".hub-sheet").scrollTop = top;
     window.GS_CAREER.saveRun(run);
@@ -2573,6 +2577,7 @@
     act = 2;
     careerIndex = 0;
     run._index = 0;
+    if (window.GS_STORY) window.GS_STORY.beginCareer(run);
     returnToTown();
     showBanner("You are free", run.name, "Build Hype for a shot at Mercy. Even at full Hype, Blood is 60% likely.", 3.2);
     announce("You are free. The career begins.");
@@ -2643,6 +2648,7 @@
     }
 
     if (!riot && !exhibition) window.GS_CAREER.saveRun(run);
+    if (window.GS_STORY) window.GS_STORY.clearTownHooks();
     const paid = !!(run.heatPending && f.id !== "varro" && f.id !== "aelia");
     const oiled = run.oil > 0;
     venue = f.venue;
@@ -2754,6 +2760,10 @@
     if (!f) return;
     const {winner,purse} = verdict;
     run = winner;
+    if (window.GS_STORY) {
+      window.GS_STORY.noteHype(hype);
+      window.GS_STORY.noteWin(run, hype);
+    }
     if (f.final) {
       finishChampion();
       return;
@@ -2850,6 +2860,10 @@
       record: run ? Glory.summary(run) : null,
     });
     meta = window.GS_CAREER.load();
+    if (window.GS_STORY) {
+      window.GS_STORY.noteHype(hype);
+      if (run) window.GS_STORY.noteDeath();
+    }
     window.GS_CAREER.clearRun();
     $("dead-blurb").textContent = run && run.endless
       ? ("Wave " + (endlessWave + 1) + " claimed you. +" + pts + " Legend. Best wave " + (meta.endlessBest | 0) + ".")
@@ -2857,6 +2871,7 @@
   }
 
   function pause() {
+    if (window.GS_STORY && window.GS_STORY.isOpen()) return;
     if (mode !== "fight" && mode !== "intro" && mode !== "hub") return;
     taps.clear();
     pausedFrom = mode;
@@ -2944,6 +2959,7 @@
     prisonerName = saved.name;
     meta = window.GS_CAREER.load();
     player = makePlayer();
+    if (window.GS_STORY) window.GS_STORY.beginCareer(run);
     if (run.crowned || run.pendingCrown) return finishChampion();
     returnToTown();
     showBanner("The street", run.name, run.days + (run.days === 1 ? " day" : " days") + " before the gate.", 1.6);
@@ -2959,8 +2975,16 @@
   }
 
   function onHubClick(e) {
+    if (!run || mode !== "hub") return;
+    if (window.GS_STORY && e.target.closest("[data-story]")) {
+      window.GS_STORY.setRun(run);
+      if (window.GS_STORY.handleClick(e)) {
+        sfx("ui");
+        return;
+      }
+    }
     const b = e.target.closest("button[data-act]");
-    if (!b || !run || mode !== "hub") return;
+    if (!b) return;
     const res = window.GS_CAREER.perform(run, b.dataset.act, b.dataset.arg || "");
     if (res.open) hubSheet = res.open;
     if (res.close) hubSheet = null;
@@ -4920,6 +4944,11 @@
 
     window.addEventListener("keydown", (e) => {
       if (e.target.tagName === "INPUT") return;
+      if (window.GS_STORY && window.GS_STORY.isOpen()) {
+        e.preventDefault();
+        if (!e.repeat) window.GS_STORY.handleKey(e);
+        return;
+      }
       if (mode === "champion" && (e.code === "Space" || e.code === "Enter") && e.target.tagName !== "BUTTON") {
         e.preventDefault();
         if (!e.repeat) $("btn-defend").click();
@@ -5027,6 +5056,17 @@
     $("btn-dead-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-pause").addEventListener("click", () => { sfx("ui"); pause(); });
     $("hub-dock").addEventListener("click", onHubClick);
+    const storyRoot = $("story-overlay");
+    if (storyRoot) {
+      storyRoot.addEventListener("click", (e) => {
+        if (window.GS_STORY && window.GS_STORY.handleClick(e)) sfx("ui");
+      });
+      if (window.GS_STORY) {
+        window.GS_STORY.onClose(() => {
+          if (mode === "hub") refreshHub();
+        });
+      }
+    }
     $("hub-dock").addEventListener("submit", e => {
       e.preventDefault();
       if (mode !== "hub" || !run) return;
