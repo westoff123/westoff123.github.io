@@ -423,8 +423,10 @@
     floorCanvas = c;
   }
 
-  /* ---------- audio (GS_AUDIO synthesizer) ---------- */
+  /* ---------- audio (GS_AUDIO synthesizer + music engine) ---------- */
   let muted = window.GS_AUDIO ? window.GS_AUDIO.isMuted() : false;
+  let musicMuted = window.GS_AUDIO && window.GS_AUDIO.isMusicMuted ? window.GS_AUDIO.isMusicMuted() : false;
+  let bandCueT = 0;
 
   function audio() {
     if (window.GS_AUDIO) return window.GS_AUDIO.resume();
@@ -435,13 +437,104 @@
     if (window.GS_AUDIO) window.GS_AUDIO.play(name, arg);
   }
 
+  function musicTierForFight() {
+    if (act === 1 && !run) return "small";
+    if (exhibition) return "big";
+    if (riot) {
+      const card = riot.cards[riot.round];
+      if (riot.round >= 3 || (card && (card.kind === "vesper" || card.final || card.kind === "aelia" || card.kind === "varro"))) return "big";
+      return "mid";
+    }
+    const f = typeof currentCareerFight === "function" ? currentCareerFight() : null;
+    if (!f) return "mid";
+    if (run && run.fire) return "big";
+    if (f.final || f.kind === "aelia" || f.kind === "varro" || f.kind === "vesper" || f.tier === "booked" || f.venue === "finals") return "big";
+    if (run && run.endless && (run.endlessWave | 0) >= 5) return "big";
+    return "mid";
+  }
+
+  function arenaKey() {
+    if (riot || venue === "riot") return "riot";
+    if (venue === "finals") return "finals";
+    if (venue === "colosseum") return "colosseum";
+    if (venue === "provincial") return "provincial";
+    if (venue === "street") return "street";
+    return venue || "pit";
+  }
+
+  function syncMusicScene(forceRestart) {
+    if (!window.GS_AUDIO || !window.GS_AUDIO.setScene) return;
+    if (mode === "title" || mode === "codex") {
+      window.GS_AUDIO.setScene("title", { restart: !!forceRestart });
+    } else if (mode === "hub") {
+      window.GS_AUDIO.setScene("town", { arena: "street", restart: !!forceRestart });
+    } else if (mode === "intro" || mode === "fight") {
+      const tier = musicTierForFight();
+      window.GS_AUDIO.setScene("fight", {
+        tier: tier,
+        arena: arenaKey(),
+        liveBand: tier === "big",
+        restart: !!forceRestart,
+      });
+    } else if (mode === "victory" || mode === "judging") {
+      window.GS_AUDIO.setScene("victory");
+    } else if (mode === "paused") {
+      /* duck only — scene stays */
+    } else if (mode === "dead" || mode === "mercy" || mode === "champion" || mode === "free") {
+      window.GS_AUDIO.setScene("title");
+    }
+  }
+
+  function syncMusicFightState() {
+    if (!window.GS_AUDIO || !window.GS_AUDIO.setFightState) return;
+    if (mode !== "fight" && mode !== "intro" && mode !== "victory") return;
+    window.GS_AUDIO.setFightState({
+      hype: hype,
+      frenzy: frenzyT > 0,
+      tier: musicTierForFight(),
+      arena: arenaKey(),
+    });
+  }
+
+  function showBandCue() {
+    const el = $("band-cue");
+    if (!el) return;
+    /* Wait out the fight intro banner so the cue is readable in the HUD. */
+    const delayMs = mode === "intro" ? Math.max(400, Math.round((introT || 1.4) * 1000) + 120) : 180;
+    if (showBandCue._timer) clearTimeout(showBandCue._timer);
+    showBandCue._timer = setTimeout(() => {
+      showBandCue._timer = null;
+      if (mode !== "intro" && mode !== "fight") return;
+      el.hidden = false;
+      bandCueT = 2.6;
+    }, delayMs);
+  }
+
   function setMuted(v) {
     muted = !!v;
     if (window.GS_AUDIO) window.GS_AUDIO.setMuted(muted);
     const label = muted ? "SFX off" : "SFX";
-    $("btn-mute").textContent = label;
-    $("btn-mute").setAttribute("aria-pressed", muted ? "true" : "false");
-    $("btn-mute-title").textContent = muted ? "SFX off" : "SFX on";
+    const onLabel = muted ? "SFX off" : "SFX on";
+    if ($("btn-mute")) {
+      $("btn-mute").textContent = label;
+      $("btn-mute").setAttribute("aria-pressed", muted ? "true" : "false");
+    }
+    if ($("btn-mute-title")) $("btn-mute-title").textContent = onLabel;
+    if ($("btn-mute-pause")) $("btn-mute-pause").textContent = onLabel;
+  }
+
+  function setMusicMuted(v) {
+    musicMuted = !!v;
+    if (window.GS_AUDIO && window.GS_AUDIO.setMusicMuted) window.GS_AUDIO.setMusicMuted(musicMuted);
+    const label = musicMuted ? "MUSIC off" : "MUSIC";
+    const onLabel = musicMuted ? "MUSIC off" : "MUSIC on";
+    if ($("btn-music")) {
+      $("btn-music").textContent = label;
+      $("btn-music").setAttribute("aria-pressed", musicMuted ? "true" : "false");
+    }
+    if ($("btn-music-title")) $("btn-music-title").textContent = onLabel;
+    if ($("btn-music-pause")) $("btn-music-pause").textContent = onLabel;
+    if (!musicMuted) syncMusicScene(true);
   }
 
   /* ---------- fx ---------- */
@@ -617,6 +710,7 @@
     if (hype < 55 && !bossy) return;
     slowMoT = Math.max(slowMoT, bossy ? 0.9 : 0.45);
     timeScale = bossy ? 0.32 : 0.4;
+    if (window.GS_AUDIO && window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("finisher");
     if (hype >= 70 || bossy) {
       floater(fallen.x, fallen.y - 40, "THE PIT ROARS", "#ffe14a");
       sfx("crowd", 1);
@@ -644,6 +738,7 @@
     showBanner("Arena Frenzy", "The crowd owns you", "Faster. Meaner. Louder.", 1.2);
     sfx("frenzy");
     if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
+    syncMusicFightState();
     bump(0.1, 0.7);
     if (hasPower("rush")) player.hp = Math.min(player.hpMax,player.hp + 24);
     if (run) run.frenzyStacks = Math.min(4, (run.frenzyStacks | 0) + 1);
@@ -934,11 +1029,13 @@
       slowMoT = 0.85;
       timeScale = 0.35;
       sfx("horn");
+      if (window.GS_AUDIO && window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("finisher");
       crowdReward(fallen, true);
     } else if (hype >= 55 || comboHits >= 4) {
       if (comboHits >= 4) {
         slowMoT = Math.max(slowMoT, 0.35);
         timeScale = 0.45;
+        if (window.GS_AUDIO && window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("finisher");
       }
       crowdReward(fallen, false);
     }
@@ -1009,6 +1106,8 @@
     hidePrompt();
     showOverlay("exhibition");
     GloryUI.exhibition(exhibition);
+    if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(false);
+    syncMusicScene(false);
   }
 
   function exhibitionChoice(button) {
@@ -1086,6 +1185,7 @@
     const subject = won ? (wave ? "Wave " + wave + " cleared" : card.title + " down") : "You fell";
     showBanner(subject, "Rome decides…", verdict.odds, verdictT);
     announce(subject + ". Rome decides. " + verdict.odds);
+    syncMusicScene(false);
 
     // Commit the loss now, before the reveal, so a reload cannot reroll it.
     if (!won && !riot && !exhibition) {
@@ -1116,10 +1216,12 @@
       showOverlay(mode);
       announce("Crowd verdict. " + (blood ? "Blood. " : "Mercy. ") + $(mode + "-blurb").textContent);
       if (blood) sfx("die");
+      syncMusicScene(false);
       return;
     }
 
     mode = "victory";
+    syncMusicScene(false);
     victoryT = wave ? 1.45 : 2.35;
     const call = blood ? "Blood!" : "Mercy!";
     let result;
@@ -1261,6 +1363,7 @@
     player.armedParry = 0;
     player.counterT = 0.85;
     sfx("perfect");
+    if (window.GS_AUDIO && window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("perfect");
     worldFlash = 1;
     bump(0.1, 0.5, e.x - player.x, e.y - player.y);
     sparkBurst((player.x + e.x) / 2, (player.y + e.y) / 2 - 6, Math.atan2(e.y - player.y, e.x - player.x), 10);
@@ -2046,6 +2149,8 @@
     showOverlay("riot");
     Riot.panel(riot, view, view === "blood" || view === "mercy" ? verdict.odds : "");
     announce($("riot-title").textContent + ". " + $("riot-copy").textContent);
+    if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(false);
+    syncMusicScene(false);
   }
 
   function openRiot() {
@@ -2400,6 +2505,7 @@
     hidePrompt();
     announce(f.kicker + ". " + f.title + ".");
     sfx("horn");
+    syncMusicScene(true);
   }
 
   function newPrisoner() {
@@ -2510,6 +2616,7 @@
     introT = 0.9;
     showBanner(card.kicker, card.title, "Best wave " + (meta.endlessBest | 0) + ".", 0.9);
     sfx("horn");
+    syncMusicScene(true);
   }
 
   function beginCareerFight() {
@@ -2639,6 +2746,7 @@
     showBanner(f.kicker, f.title, sub, introT);
     announce(f.kicker + ". " + f.title + ".");
     sfx("horn");
+    syncMusicScene(true);
   }
 
   function concludeCareerFight() {
@@ -2673,7 +2781,9 @@
     player.flash = player.hitstun = 0;
     player.action = "none";
     player.alive = true;
+    if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(false);
     refreshHub();
+    syncMusicScene(true);
   }
 
   function finishChampion() {
@@ -2761,6 +2871,7 @@
       Riot.hazards[currentCard().hazard] + " Mercy gives you a rematch with 45 HP. " +
       riot.deck.filter(x => hasPower(x[0])).map(x=>x[1] + " — " + x[2]).join(" ");
     showOverlay("pause");
+    if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(true);
   }
 
   function resume() {
@@ -2769,6 +2880,8 @@
     hideOverlay();
     refreshLesson();
     if (mode === "hub") refreshHub();
+    if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(false);
+    syncMusicScene(false);
   }
 
   function bootTitle() {
@@ -2792,6 +2905,8 @@
     gateOpen = false;
     leaveHubChrome();
     showOverlay("title");
+    if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(false);
+    syncMusicScene(true);
     const line = $("title-legend");
     if (line) {
       const owned = Object.keys(meta.owned).filter((k) => meta.owned[k]).length;
@@ -2840,6 +2955,7 @@
     showOverlay(which);
     if (which === "hall") window.GS_CAREER.paintHall($("hall-body"), meta);
     if (which === "legend") window.GS_CAREER.paintLegend($("legend-body"), meta);
+    syncMusicScene(false);
   }
 
   function onHubClick(e) {
@@ -3007,6 +3123,14 @@
       throwArcs[i].life -= dt;
       if (throwArcs[i].life <= 0) throwArcs.splice(i, 1);
     }
+    if (bandCueT > 0) {
+      bandCueT -= dt;
+      if (bandCueT <= 0) {
+        bandCueT = 0;
+        const cue = $("band-cue");
+        if (cue) cue.hidden = true;
+      }
+    }
     if (window.GS_AUDIO) {
       const fightOn = mode === "fight" || mode === "victory" || mode === "intro";
       const targetCrowd = (hype / 100) * (fightOn ? 1 : 0.15);
@@ -3014,13 +3138,14 @@
         update._lastCrowd = targetCrowd;
         window.GS_AUDIO.setCrowd(targetCrowd);
       }
-      /* Rhythmic stomp/chant as hype climbs */
+      /* Rhythmic stomp/chant as hype climbs (SFX layer; music engine also stomps on-beat) */
       if (fightOn && hype >= 50 && frenzyT <= 0) {
         if (!update._stompT || time - update._stompT > (hype >= 80 ? 0.55 : 0.9)) {
           update._stompT = time;
           if (window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.25 + hype / 200);
         }
       }
+      if (fightOn) syncMusicFightState();
     }
     updateParticles(step);
 
@@ -4930,9 +5055,15 @@
       sfx(res.ok ? "ui" : "empty");
       announce(res.msg || "");
     });
-    const toggleMute = () => setMuted(!muted);
+    const toggleMute = () => { audio(); setMuted(!muted); };
+    const toggleMusic = () => { audio(); setMusicMuted(!musicMuted); };
     $("btn-mute").addEventListener("click", toggleMute);
     $("btn-mute-title").addEventListener("click", toggleMute);
+    if ($("btn-mute-pause")) $("btn-mute-pause").addEventListener("click", toggleMute);
+    if ($("btn-music")) $("btn-music").addEventListener("click", toggleMusic);
+    if ($("btn-music-title")) $("btn-music-title").addEventListener("click", toggleMusic);
+    if ($("btn-music-pause")) $("btn-music-pause").addEventListener("click", toggleMusic);
+    if (window.GS_AUDIO && window.GS_AUDIO.onBandCue) window.GS_AUDIO.onBandCue(showBandCue);
 
     window.addEventListener("resize", layout);
     if (window.ResizeObserver) new ResizeObserver(layout).observe(document.querySelector(".stage"));
@@ -4964,6 +5095,7 @@
     buildFloor();
     bind();
     setMuted(muted);
+    setMusicMuted(musicMuted);
     bootTitle();
     if (location.hash === "#exhibition" && desktopCapable()) openExhibition();
     layout();

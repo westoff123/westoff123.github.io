@@ -7,7 +7,7 @@
 <meta name="description" content="Rome Wants Blood. Fight for freedom, take bets at the Tavern and settle grudges in Blood &amp; Glory, the new gladiator career expansion. Desktop — keyboard &amp; mouse.">
 <title>Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ff2d4a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3Cpath fill='%23ffe14a' d='M3 3h1v1H3zm9 2h1v1h-1zM2 12h2v1H2z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=desktop">
+<link rel="stylesheet" href="style.css?v=music">
 <link rel="stylesheet" href="eclipse.css?v=desktop">
 <link rel="stylesheet" href="season.css?v=desktop">
 <link rel="stylesheet" href="desktop.css?v=desktop">
@@ -52,10 +52,12 @@
           </div>
         </div>
         <div class="hud-actions">
+          <button type="button" id="btn-music" aria-pressed="false">MUSIC</button>
           <button type="button" id="btn-mute" aria-pressed="false">SFX</button>
           <button type="button" id="btn-pause">Pause</button>
         </div>
         <div id="frenzy-tag" hidden>ARENA FRENZY</div>
+        <div id="band-cue" hidden>LIVE BAND IN THE STANDS</div>
         <div id="special-hint"></div>
         <div id="dare" hidden><span id="dare-text"></span><i></i></div>
         <div id="score-tag" hidden></div>
@@ -99,6 +101,7 @@
           <button type="button" id="btn-guide">How to play</button>
           <button type="button" id="btn-hall">Hall of Legends</button>
           <button type="button" id="btn-legend">Spend Legend</button>
+          <button type="button" id="btn-music-title">MUSIC on</button>
           <button type="button" id="btn-mute-title">SFX on</button>
         </div>
         <p class="controls-line" id="title-legend"></p>
@@ -148,6 +151,10 @@
       <p id="career-rule">At the end of each bout, the crowd decides the loser’s fate. Prisoners get Blood every time. As a gladiator, raise Hype to cut the odds of Blood from 95% to 60%. Mercy sends you back to town with 25 HP.</p>
       <p id="riot-rule" hidden></p>
       <p class="controls-line" id="pause-controls"></p>
+      <div class="pause-audio">
+        <button type="button" id="btn-music-pause">MUSIC on</button>
+        <button type="button" id="btn-mute-pause">SFX on</button>
+      </div>
       <button type="button" class="primary" id="btn-resume">Resume</button>
       <button type="button" class="secondary" id="btn-restart">Restart run</button>
       <button type="button" class="secondary" id="btn-exit">Title</button>
@@ -201,11 +208,11 @@
 <script src="sprites.js"></script>
 <script src="assets.js?v=glory"></script>
 <script src="graphics.js?v=glory"></script>
-<script src="audio.js"></script>
+<script src="audio.js?v=music"></script>
 <script src="glory.js?v=1"></script>
 <script src="career.js?v=glory"></script>
 <script src="glory-ui.js?v=1"></script>
 <script src="riot.js?v=arena"></script>
-<script src="game.js?v=desktop"></script>
+<script src="game.js?v=music"></script>
 </body>
 </html>
