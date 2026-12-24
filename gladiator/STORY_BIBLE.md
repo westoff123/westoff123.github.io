@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Act I dialogue, Act II character missions, and Act III foreshadowing (mirrored salute + left-glove rumor) + mid-career character arcs exist in code; Acts IV–V and finale systems are planned.  
+**Status:** Acts I–IV exist in code (Act IV = Felix’s Rigged Dive, High Box mercy, house-cap lift, six character arcs); Act V finale systems are planned.  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---
@@ -309,4 +309,4 @@ Landed in code (Act I alignment + Act II missions pass):
 
 ---
 
-*Last updated from design session: Act III foreshadowing choice = mirrored salute + glove rumor at Mara’s; Leader final boss deferred to future build.*
+*Last updated: Act IV (The Fix) shipped — High Box mercy, house-cap lift, six character arcs; Leader final boss still deferred to Act V.*

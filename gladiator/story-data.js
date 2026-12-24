@@ -1,4 +1,4 @@
-/* Rome Wants Blood — Act I–III narrative beats.
+/* Rome Wants Blood — Act I–IV narrative beats.
    Pure data. Engine lives in story.js. Scale by appending beats. */
 (function () {
   "use strict";
@@ -128,6 +128,21 @@
       id: "left-glove",
       title: "The left glove",
       text: "A drunk palace official at Mara’s bar swore the Leader never removes his left gilded glove — not at feasts, not in council, not when signing death warrants. Not ever.",
+    },
+    "highbox-mercy": {
+      id: "highbox-mercy",
+      title: "Mercy from the Chair",
+      text: "During Felix’s rigged dive the crowd screamed for blood — and the Leader stepped to the High Box rail for the first time, gilded left glove raised in a mercy salute. The deal was real. So was the trap.",
+    },
+    "felix-fix": {
+      id: "felix-fix",
+      title: "The Fix",
+      text: "Felix paid you to fall pretty on a high-stakes bout. The Leader demanded mercy. The house cap cracked open. Then Felix sold the sequel upstairs.",
+    },
+    "first-legend-glove": {
+      id: "first-legend-glove",
+      title: "Legend + glove",
+      text: "Mara’s drunk-elite intel ties the threads: Felix’s palace deal, the gilded left glove that never comes off, and the First Legend who tore the cuff twenty years ago. Same scar. Same Chair.",
     },
   };
 
@@ -3648,6 +3663,557 @@
       ],
     },
 
+    /* ========== ACT IV — The Rigged Dive, peak bonds, betrayal ========== */
+    {
+      id: "smith-act4-peak-hope",
+      character: "smith",
+      priority: 110,
+      once: true,
+      when: { requireFlags: ["act4"], forbidFlag: "kaeso-finale-forged" },
+      lines: [
+        "Kaeso’s forge is clean. Not tidy — intentional. His son’s kit sits whole on the cleared bench like a prayer that learned to hold steel.",
+        "He’s already working something new: a blade that looks like it could cut a decree in half.",
+        "“You’re the one. The pit ends with you. I believe that.” He almost smiles. Dangerous.",
+        "“Take this when it’s ready. Finale steel. Normal tools after — plow blades, door hinges, boring beautiful things.”",
+      ],
+      choices: [
+        {
+          text: "Forge it. I’ll break the cage.",
+          tone: "defiant",
+          reply: ["“Then don’t become the cage.” He hammers hope into the billet."],
+          effects: {
+            bond: 1, reputation: { defiant: 1 }, flag: "kaeso-finale-forged", flag2: "kaeso-hope-peak",
+            attitude: { spite: 1 }, callback: "promised-kaeso-end",
+          },
+        },
+        {
+          text: "Keep believing. I’ll do the ugly work.",
+          tone: "kind",
+          reply: ["He nods too hard. “Ugly work’s the only kind that sticks. Go.”"],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, flag: "kaeso-finale-forged", flag2: "kaeso-hope-peak",
+            attitude: { mercy: 1 }, callback: "promised-kaeso-end",
+          },
+        },
+        {
+          text: "Steel first. Speeches later.",
+          tone: "pragmatic",
+          reply: ["“Steel I understand.” The edge sings like a promise."],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, flag: "kaeso-finale-forged", flag2: "kaeso-hope-peak",
+            callback: "promised-kaeso-end",
+          },
+        },
+        {
+          text: "When Rome pays better, we forge different.",
+          tone: "greedy",
+          reply: ["A dry laugh. “Even hope has a purse. Fine. Bring me a world without auctions.”"],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, flag: "kaeso-finale-forged", flag2: "kaeso-hope-peak",
+            attitude: { humor: 1 }, callback: "promised-kaeso-end",
+          },
+        },
+      ],
+    },
+    {
+      id: "heal-act4-not-shocked",
+      character: "healer",
+      priority: 110,
+      once: true,
+      when: { requireFlags: ["act4"] },
+      lines: [
+        "Livia’s clinic is quieter than the street. She’s restocking like weather’s coming.",
+        "“Felix’s fix. The High Box mercy. You’re headed somewhere the stands will call destiny and I’ll call a staffing problem.”",
+        "She’s not shocked. Not even a little. “Rome doesn’t change overnight. I’m asking one thing — keep the worst of the fallout off my patients.”",
+      ],
+      choices: [
+        {
+          text: "I’ll keep the corpses off your floor.",
+          tone: "kind",
+          reply: ["“That’s the only promise I’ll cash. Go fall pretty if you must — come back breathing.”"],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, flag: "livia-act4", flag2: "mission-healer-act4",
+            attitude: { mercy: 1 }, callback: "promised-livia-patients",
+          },
+        },
+        {
+          text: "You saw this coming.",
+          tone: "pragmatic",
+          reply: ["“I saw the system. You’re just walking deeper into the job description.”"],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, flag: "livia-act4", flag2: "mission-healer-act4",
+          },
+        },
+        {
+          text: "The Chair can wait. Your clinic can’t.",
+          tone: "defiant",
+          reply: ["“Cute. Still billable. Still true.”"],
+          effects: {
+            bond: 1, reputation: { defiant: 1 }, flag: "livia-act4", flag2: "mission-healer-act4",
+            attitude: { spite: 1 },
+          },
+        },
+        {
+          text: "I’ll buy you linen after the payday.",
+          tone: "greedy",
+          reply: ["“Buy living bodies first. Linen second.” Soft. Grounded."],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, flag: "livia-act4", flag2: "mission-healer-act4",
+            attitude: { humor: 1 },
+          },
+        },
+      ],
+    },
+    {
+      id: "yard-act4-checkin",
+      character: "yard",
+      priority: 110,
+      once: true,
+      when: { requireFlags: ["act4"], forbidFlag: "bran-away" },
+      lines: [
+        "Bran’s back on the sundial like nothing palace-shaped exists. Tan faded. Smile didn’t.",
+        "“You look like the pressure’s stacking. Don’t ask me about High Box politics — I still don’t care.”",
+        "He bumps your shoulder like an old coworker. “Kids drew lions with that chalk. Wife says hi. You eating? Sleeping? Or just collecting myths?”",
+      ],
+      choices: [
+        {
+          text: "Just checking in with the only sane post.",
+          tone: "kind",
+          reply: ["“Sane’s a stretch. Bored’s accurate. Come back when you need a normal sentence.”"],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, flag: "bran-act4", flag2: "mission-yard-act4",
+            attitude: { humor: 1 }, callback: "bran-checked-in",
+          },
+        },
+        {
+          text: "Pressure’s the job. Shift still ends.",
+          tone: "pragmatic",
+          reply: ["“That’s the spirit. Sundial’s still evil. You’re still allowed to rest.”"],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, flag: "bran-act4", flag2: "mission-yard-act4",
+          },
+        },
+        {
+          text: "Tell the kids the stands still roar.",
+          tone: "defiant",
+          reply: ["“I will lie beautifully. Again.”"],
+          effects: {
+            bond: 1, reputation: { defiant: 1 }, flag: "bran-act4", flag2: "mission-yard-act4",
+          },
+        },
+        {
+          text: "I’ll buy them better chalk after the fix.",
+          tone: "greedy",
+          reply: ["“Bribing children. Growth. Approved.”"],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, flag: "bran-act4", flag2: "mission-yard-act4",
+            attitude: { humor: 1 },
+          },
+        },
+      ],
+    },
+    {
+      id: "market-act4-realization",
+      character: "market",
+      priority: 110,
+      once: true,
+      when: { requireFlags: ["act4"] },
+      lines: [
+        "Nix’s stall is buzzing like a hive that found a religion.",
+        "“I figured it out. I’m not adjacent to the crowd — I am the crowd.”",
+        "He grins too wide, zero conflict. “Rome wants blood. I want blood. The spectacle. The roar. The love of the game.”",
+        "“I’m completely okay with that. Front row forever. Don’t look at me like I need saving.”",
+      ],
+      choices: [
+        {
+          text: "You’re the stands with a smile. Logged.",
+          tone: "pragmatic",
+          reply: ["“Finally. No flinch. Archive that honesty under ‘people of Rome.’”"],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
+            clue: "first-legend", callback: "nix-accepted-hunger",
+          },
+        },
+        {
+          text: "Keep cheering. I’ll keep surviving.",
+          tone: "defiant",
+          reply: ["“Deal. I’ll lead the chant when you climb. Loud. Honest.”"],
+          effects: {
+            bond: 1, reputation: { defiant: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
+            attitude: { spite: 1 }, callback: "nix-accepted-hunger",
+          },
+        },
+        {
+          text: "That honesty is going to haunt someone.",
+          tone: "kind",
+          reply: ["“Hopefully the right someone.” Soft. Then hungry again. Cheerful."],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
+            callback: "nix-accepted-hunger",
+          },
+        },
+        {
+          text: "Hunger sells tickets. Never apologize.",
+          tone: "greedy",
+          reply: ["“See? You get it. Myth is the best currency.”"],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, flag: "nix-act4", flag2: "nix-is-the-crowd",
+            attitude: { humor: 1 }, callback: "nix-accepted-hunger",
+          },
+        },
+      ],
+    },
+    {
+      id: "tavern-act4-puzzle",
+      character: "tavern",
+      priority: 110,
+      once: true,
+      when: {
+        requireFlags: ["act4", "glove-slip"],
+        requireClue: "left-glove",
+      },
+      lines: [
+        "Mara closes the back room like a vault. One clean glass. One dangerous smile.",
+        "“Drunk elites talk. I’ve been stitching their sentences together.”",
+        "“Felix’s palace deal. The gilded left glove that never comes off. The First Legend who tore the cuff twenty years ago and invented your Q salute.”",
+        "“Same scar. Same Chair. You’re not inventing a myth — you’re inheriting one. That’s the final piece before whatever Act V thinks it is.”",
+      ],
+      choices: [
+        {
+          text: "Log it soft. Don’t name the Chair.",
+          tone: "pragmatic",
+          reply: ["“Nicknames only. House rule. Ledger gets the truth without the death warrant.”"],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, flag: "mara-act4", flag2: "mission-tavern-act4",
+            clue: "first-legend-glove", callback: "mara-puzzle-done",
+          },
+        },
+        {
+          text: "Felix and the Chair are the same hustle.",
+          tone: "defiant",
+          reply: ["“Different coats. Same ledger. Watch your back after the payout.”"],
+          effects: {
+            bond: 1, reputation: { defiant: 1 }, flag: "mara-act4", flag2: "mission-tavern-act4",
+            clue: "first-legend-glove", flag3: "bookie-suspect", attitude: { spite: 1 },
+            callback: "mara-puzzle-done",
+          },
+        },
+        {
+          text: "Keep the district breathing while I climb.",
+          tone: "kind",
+          reply: ["“Soft. Approved. I’ll keep pouring for the useful drunks.”"],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, flag: "mara-act4", flag2: "mission-tavern-act4",
+            clue: "first-legend-glove", attitude: { mercy: 1 }, callback: "mara-puzzle-done",
+          },
+        },
+        {
+          text: "Intel like that sells upstairs.",
+          tone: "greedy",
+          reply: ["Her look could cut silk. “It sells here first. Then you survive.”"],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, flag: "mara-act4", flag2: "mission-tavern-act4",
+            clue: "first-legend-glove", callback: "mara-puzzle-done",
+          },
+        },
+      ],
+    },
+    {
+      id: "tavern-act4-puzzle-soft",
+      character: "tavern",
+      priority: 108,
+      once: true,
+      when: {
+        requireFlags: ["act4"],
+        forbidFlag: "mara-act4",
+        forbidFlags: ["glove-slip"],
+      },
+      lines: [
+        "Mara leans in. “Act IV’s loud. Felix is louder.”",
+        "“I’m still missing one drunk’s sentence about the left glove — but the pattern’s already ugly: palace deal, First Legend salute, a Chair that likes mirrors.”",
+        "“Bring me the rest. Or survive long enough for another official to get stupid.”",
+      ],
+      choices: [
+        {
+          text: "I’ll get you the glove rumor.",
+          tone: "pragmatic",
+          reply: ["“Bottle + stunt. You know the rent.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "mission-tavern-act4" },
+        },
+        {
+          text: "Felix first. Puzzle second.",
+          tone: "defiant",
+          reply: ["“Both. Order’s your problem.”"],
+          effects: { bond: 1, reputation: { defiant: 1 }, flag: "mission-tavern-act4", flag2: "bookie-suspect" },
+        },
+        {
+          text: "Keep the soft version ready.",
+          tone: "kind",
+          reply: ["“Always.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, flag: "mission-tavern-act4" },
+        },
+      ],
+    },
+    {
+      id: "bookie-act4-the-fix",
+      character: "bookie",
+      priority: 120,
+      once: true,
+      when: { requireFlags: ["act4"], forbidFlag: "felix-fix-accepted" },
+      lines: [
+        "Felix looks illegally rich. Silk that knows senators. Rings that know your odds before you do.",
+        "“Big job. The Fix. You lose a high-stakes bout on purpose — fall pretty, crowd screams for blood.”",
+        "“My friend upstairs — call him {leaderNick} if you like nicknames — steps in for the first time and demands mercy. Per our deal.”",
+        "“You walk with a massive purse. House cap dies. Top-tier steel becomes affordable. I walk with a legend. Everybody eats.”",
+      ],
+      choices: [
+        {
+          text: "Lock The Fix. I’ll fall when you say.",
+          tone: "greedy",
+          reply: [
+            "Felix’s smile could fund a villa. “Lock it at my desk before the bell. Lose on purpose. Look wounded. Cash ugly.”",
+          ],
+          effects: {
+            bond: 1, reputation: { greedy: 1 }, flag: "felix-fix-accepted", flag2: "mission-bookie-act4",
+            felixFixAccept: true, attitude: { humor: 1 },
+          },
+        },
+        {
+          text: "Mercy from the Chair. What’s the catch?",
+          tone: "pragmatic",
+          reply: [
+            "“Catch is trust. Also denarii. Lock The Fix at my desk, fall pretty, collect. Catch comes later — like all good catches.”",
+          ],
+          effects: {
+            bond: 1, reputation: { pragmatic: 1 }, flag: "felix-fix-accepted", flag2: "mission-bookie-act4",
+            felixFixAccept: true, flag3: "bookie-suspect",
+          },
+        },
+        {
+          text: "Don’t sell me with the wine.",
+          tone: "defiant",
+          reply: [
+            "“Wouldn’t dream — unless the dream pays triple. Lock The Fix. Fall. Live. Get paid.”",
+          ],
+          effects: {
+            reputation: { defiant: 1 }, flag: "felix-fix-accepted", flag2: "mission-bookie-act4",
+            felixFixAccept: true, flag3: "bookie-suspect", attitude: { spite: 1 },
+          },
+        },
+        {
+          text: "If the district eats, I’m in.",
+          tone: "kind",
+          reply: [
+            "“…Soft. Unexpected. Still take the purse.” He taps the slate. “Lock The Fix before the bell.”",
+          ],
+          effects: {
+            bond: 1, reputation: { kind: 1 }, flag: "felix-fix-accepted", flag2: "mission-bookie-act4",
+            felixFixAccept: true,
+          },
+        },
+      ],
+    },
+    {
+      id: "bookie-act4-betrayal",
+      character: "bookie",
+      priority: 125,
+      once: true,
+      when: {
+        requireFlags: ["act4", "act4-fix-done", "house-cap-lifted"],
+        forbidFlag: "felix-betrayed",
+      },
+      lines: [
+        "Felix has a new coat that smells like palace perfume and your unpaid sequel.",
+        "“Payday landed. Cap’s dead. You’re flush. I’m untouchable.” He doesn’t bother whispering.",
+        "“About Act V — the Crown bout. The Chair and I have a different script now. You’re the product. I’m the broker.”",
+        "“Don’t look shocked. Shock is for people who can’t count. See you in the endgame — from whichever box pays better.”",
+      ],
+      choices: [
+        {
+          text: "You sold me upstairs.",
+          tone: "defiant",
+          reply: ["“Sold is harsh. Leased. With options.” He bows like a senator."],
+          effects: {
+            reputation: { defiant: 1 }, flag: "felix-betrayed", flag2: "act5-trap-set",
+            felixBetray: true, attitude: { spite: 1 }, clue: "felix-fix",
+          },
+        },
+        {
+          text: "The leash goes both ways. Remember that.",
+          tone: "pragmatic",
+          reply: ["“Cute threat. File it under Act V.” His rings flash. Zero shame."],
+          effects: {
+            reputation: { pragmatic: 1 }, flag: "felix-betrayed", flag2: "act5-trap-set",
+            felixBetray: true, clue: "felix-fix", bond: 1,
+          },
+        },
+        {
+          text: "Enjoy the silk. Pit remembers.",
+          tone: "kind",
+          reply: ["He almost flinches. Almost. “Soft. Expensive soft.”"],
+          effects: {
+            reputation: { kind: 1 }, flag: "felix-betrayed", flag2: "act5-trap-set",
+            felixBetray: true, clue: "felix-fix", attitude: { mercy: 1 },
+          },
+        },
+        {
+          text: "I’ll buy your stall back with interest.",
+          tone: "greedy",
+          reply: ["“That’s the spirit. Competition is healthy. Betrayal is healthier.”"],
+          effects: {
+            reputation: { greedy: 1 }, flag: "felix-betrayed", flag2: "act5-trap-set",
+            felixBetray: true, clue: "felix-fix", attitude: { humor: 1 },
+          },
+        },
+      ],
+    },
+
+    /* ========== ACT IV — Reactive town barks ========== */
+    {
+      id: "react-act4-kaeso-hope",
+      character: "smith",
+      priority: 95,
+      once: false,
+      when: { requireFlags: ["act4", "kaeso-finale-forged"], afterWin: true, cooldown: 1 },
+      lines: [
+        "Kaeso’s hammer hits hopeful. “You’re still alive. Good. The finale steel isn’t for a corpse.”",
+      ],
+      choices: [
+        {
+          text: "Keep the fire. I’m not done.",
+          tone: "defiant",
+          reply: ["“Spite first. Tools later.”"],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+        {
+          text: "Believe a little longer.",
+          tone: "kind",
+          reply: ["He almost smiles. “Dangerous habit.”"],
+          effects: { reputation: { kind: 1 }, bond: 1, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-act4-livia-fix",
+      character: "healer",
+      priority: 95,
+      once: false,
+      when: { requireFlags: ["act4"], lastBet: "dive", runMin: 1 },
+      lines: [
+        "Livia doesn’t look surprised. “Pretty fall. Ugly purse. Clinic’s ready for whoever the fallout hits.”",
+      ],
+      choices: [
+        {
+          text: "Keep the worst off your floor.",
+          tone: "kind",
+          reply: ["“That’s the deal.”"],
+          effects: { reputation: { kind: 1 }, clearBet: true },
+        },
+        {
+          text: "System’s still hungry.",
+          tone: "pragmatic",
+          reply: ["“Always. We feed it less tonight.”"],
+          effects: { reputation: { pragmatic: 1 }, clearBet: true },
+        },
+      ],
+    },
+    {
+      id: "react-act4-bran-pressure",
+      character: "yard",
+      priority: 95,
+      once: false,
+      when: { requireFlags: ["act4", "bran-act4"], afterWin: true, cooldown: 1, forbidFlag: "bran-away" },
+      lines: [
+        "Bran squints at your stance. “Still standing. Still not asking me about politics. Perfect coworker energy.”",
+      ],
+      choices: [
+        {
+          text: "Sundial still evil?",
+          tone: "kind",
+          reply: ["“Eternal. Go rest.”"],
+          effects: { reputation: { kind: 1 }, clearBout: true },
+        },
+        {
+          text: "Shift’s not over.",
+          tone: "pragmatic",
+          reply: ["“Neither is mine. Shoo.”"],
+          effects: { reputation: { pragmatic: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-act4-nix-cheer",
+      character: "market",
+      priority: 95,
+      once: false,
+      when: { requireFlags: ["act4", "nix-is-the-crowd"], afterWin: true, cooldown: 1 },
+      lines: [
+        "Nix claps like the stands live in his wrists. “That roar? That’s me. That’s Rome. Beautiful.”",
+      ],
+      choices: [
+        {
+          text: "Stay in the front row.",
+          tone: "greedy",
+          reply: ["“Already booked.”"],
+          effects: { reputation: { greedy: 1 }, clearBout: true },
+        },
+        {
+          text: "Honest hunger. Fine.",
+          tone: "pragmatic",
+          reply: ["“Logged. Loudly.”"],
+          effects: { reputation: { pragmatic: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-act4-mara-deal",
+      character: "tavern",
+      priority: 95,
+      once: false,
+      when: { requireFlags: ["act4", "felix-fix-accepted"], cooldown: 1 },
+      lines: [
+        "Mara pours half a finger. “Felix’s deal smells like palace wine. I’m keeping the receipt.”",
+      ],
+      choices: [
+        {
+          text: "Keep it soft. Keep it true.",
+          tone: "pragmatic",
+          reply: ["“House rule.”"],
+          effects: { reputation: { pragmatic: 1 }, bond: 1 },
+        },
+        {
+          text: "If he sells me, you toast first.",
+          tone: "defiant",
+          reply: ["“I’ll toast. Then I’ll help you collect.”"],
+          effects: { reputation: { defiant: 1 }, flag: "bookie-suspect" },
+        },
+      ],
+    },
+    {
+      id: "react-act4-felix-cap",
+      character: "bookie",
+      priority: 96,
+      once: false,
+      when: { requireFlags: ["act4", "house-cap-lifted"], lastBet: "won", cooldown: 1 },
+      lines: [
+        "Felix fans himself with a high-roller ticket. “Cap’s dead. You’re finally interesting to my jewelry.”",
+      ],
+      choices: [
+        {
+          text: "Raise the line.",
+          tone: "greedy",
+          reply: ["“Now we’re speaking palace.”"],
+          effects: { reputation: { greedy: 1 }, clearBet: true },
+        },
+        {
+          text: "Don’t get comfortable.",
+          tone: "defiant",
+          reply: ["“Comfort is a fee. I charge it.”"],
+          effects: { reputation: { defiant: 1 }, clearBet: true },
+        },
+      ],
+    },
+
   ];
 
   const SMITH_PIECES = [
@@ -3690,6 +4256,7 @@
       id: "sons-steel",
       title: "His Son's Steel",
       titleAct3: "Heartsteel Home",
+      titleAct4: "Finale Steel",
       character: "smith",
       summary: "Recover 3 pieces of Kaeso's son's auctioned kit from rivals.",
     },
@@ -3697,6 +4264,7 @@
       id: "keep-clinic",
       title: "Keep the Clinic Open",
       titleAct3: "Too Real",
+      titleAct4: "Keep It Off the Floor",
       character: "healer",
       summary: "Fund Livia's clinic and spare rivals for her to patch.",
     },
@@ -3704,6 +4272,7 @@
       id: "coast-days",
       title: "Two Days at the Coast",
       titleAct3: "Chalk for the Kids",
+      titleAct4: "Coworker Check-In",
       character: "yard",
       summary: "Help Bran fund leave for a family trip to the coast.",
     },
@@ -3711,6 +4280,7 @@
       id: "first-legend",
       title: "The First Legend",
       titleAct3: "Rail Etching",
+      titleAct4: "I Am the Crowd",
       character: "market",
       summary: "Hunt Legend relics with Nix across the arenas.",
     },
@@ -3718,6 +4288,7 @@
       id: "crooked-crown",
       title: "The Crooked Crown Intel",
       titleAct3: "Palace Tongue",
+      titleAct4: "Legend + Glove",
       character: "tavern",
       summary: "VIP bait + combat stunts to loosen Roman tongues.",
     },
@@ -3725,6 +4296,7 @@
       id: "growing-ledger",
       title: "Growing the Ledger",
       titleAct3: "Once-in-a-Lifetime Payday",
+      titleAct4: "The Fix",
       character: "bookie",
       summary: "Fan Club climbs; Felix's wealth gets louder.",
     },
@@ -3732,6 +4304,7 @@
       id: "high-box",
       title: "The High Box",
       titleAct3: "Gilded Silence",
+      titleAct4: "Mercy Salute",
       character: "leader",
       summary: "Silent acknowledgment. Sealed Gate Decree. Stakes rise.",
     },
@@ -3743,6 +4316,7 @@
     "Gold rings and a silk coat. Hired slate-boy in tow.",
     "Openly bragging about drinking with higher-ups.",
     "Palace perfume on the coat. Rings that know senators. Teasing a payday that eats the 60d house cap.",
+    "High-roller silk. Untouchable grin. House cap dead. Selling your sequel upstairs.",
   ];
 
   const LEADER_NICKNAMES = [
@@ -3870,14 +4444,41 @@
       "Forge light after midnight. Kaeso’s clearing the workbench like the pit might end.",
       "Someone heard Kaeso say hope out loud. The alley doesn’t know whether to cheer or flinch.",
     ],
+    act4: [
+      "Street rumor: Felix locked a once-in-a-lifetime dive with someone upstairs. The alley calls it The Fix.",
+      "Cheap seats practice screaming for blood — then choking when a gilded glove says mercy.",
+      "Kaeso’s forge burns late. Someone swears he’s making finale steel for a fighter who ends pits.",
+      "Nix told a porter he is the crowd. The porter laughed. Nix didn’t.",
+    ],
+    "act4-fix": [
+      "“Fall pretty,” a chalk boy whispers. “High Box stands up. Mercy. Then the purse that breaks the 60d joke.”",
+      "Whispers about a rigged dive so loud the refs bought new sandals before the bell.",
+    ],
+    "act4-mercy": [
+      "“{leaderNick} demanded mercy,” a porter insists. “Gilded left glove. First time the Chair spoke with a hand.”",
+      "Cheap seats reenact the mercy salute with wine cups. Rome pretends it planned that.",
+    ],
+    "act4-betrayal": [
+      "Felix’s new coat smells like palace perfume and unpaid sequels. The alley says he sold the fighter upstairs.",
+      "“Untouchable,” Felix told a senator. The senator told Mara. Mara told the Ledger.",
+    ],
+    "act4-nix": [
+      "Nix is cheerful in a way that scares soft people. “Rome wants blood. So do I.” Zero apology.",
+      "Market stall chalk: FRONT ROW FOREVER. The ink is still wet. So is the honesty.",
+    ],
+    "act4-kaeso": [
+      "Forge light after midnight. Kaeso talks like the pit can end. The alley doesn’t know whether to cheer or flinch.",
+      "Someone heard Kaeso say “finale steel” out loud. Hope is a bad habit he’s catching on purpose.",
+    ],
   };
 
   window.GS_STORY_DATA = {
-    VERSION: 4,
+    VERSION: 5,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
     ACT3_TITLE: "Gilded",
+    ACT4_TITLE: "The Fix",
     BOND: BOND,
     FAN: FAN,
     CHARACTERS: CHARACTERS,
@@ -3899,5 +4500,7 @@
     OVERHEARD: OVERHEARD,
     CLINIC_DONATE: 20,
     YARD_LEAVE_COST: 25,
+    FIX_PURSE: 520,
+    HOUSE_CAP_ACT4: 250,
   };
 })();

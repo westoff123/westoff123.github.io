@@ -2353,15 +2353,20 @@
     if (window.GS_BETTING) window.GS_BETTING.ensureHouse(run);
     if (window.GS_BETTING && window.GS_BETTING.pitBetsLeft(run) <= 0) {
       if (window.GS_STORY) {
+        const capNow = window.GS_BETTING.houseWagerCap
+          ? window.GS_BETTING.houseWagerCap()
+          : (window.GS_BETTING.HOUSE_WAGER_CAP || 60);
         window.GS_STORY.showToast("Felix",
-          "House limit's 60d and two tickets a bout, champ—I'm not funding your retirement till we pull a real job.");
+          "House limit's " + capNow + "d and two tickets a bout, champ—earn the next card first.");
       }
       return;
     }
     const wager = spec.wager | 0;
     const trickCost = spec.trickCost | 0;
     const total = wager + trickCost;
-    const cap = window.GS_BETTING ? window.GS_BETTING.HOUSE_WAGER_CAP : 60;
+    const cap = window.GS_BETTING
+      ? (window.GS_BETTING.houseWagerCap ? window.GS_BETTING.houseWagerCap() : window.GS_BETTING.HOUSE_WAGER_CAP)
+      : 60;
     if (wager < 10 || wager > cap || (run.gold | 0) < total) {
       if (window.GS_STORY) window.GS_STORY.showToast("Felix", "Not enough denarii — or over the house max.");
       return;
