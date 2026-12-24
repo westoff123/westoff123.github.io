@@ -215,7 +215,7 @@
           effects: { bond: 1, attitude: { grit: 1 } },
         },
         {
-          text: "Got a joke with that sermon?",
+          text: "You always preach with the tongs?",
           reply: ["“Yeah. You.” He hammers harder."],
           effects: { attitude: { humor: 1 } },
         },
@@ -257,13 +257,13 @@
       ],
       choices: [
         {
-          text: "Maybe the sand remembers.",
+          text: "Maybe the sand keeps a grip.",
           reply: ["“Sand remembers nothing. Smiths do. Shut up.”"],
           effects: { flag: "smith-uneasy", attitude: { grit: 1 } },
         },
         {
           text: "Just a prisoner. Same as last week’s meat.",
-          reply: ["He nods too fast. “That’s the story. Stick to it.”"],
+          reply: ["He nods too fast. “Stick to that.”"],
           effects: { bond: 1 },
         },
       ],
@@ -313,7 +313,7 @@
       choices: [
         {
           text: "Then arm someone who won’t stay meat.",
-          reply: ["He nods once. That’s the whole eulogy."],
+          reply: ["He nods once. Nothing else."],
           effects: { bond: 1, attitude: { grit: 1 } },
         },
         {
@@ -341,8 +341,8 @@
           effects: { attitude: { grit: 1 } },
         },
         {
-          text: "Rome paid for a show. I’m the encore.",
-          reply: ["“Encore means you’re still on stage. Don’t trip.”"],
+          text: "Rome paid for a show. I’m still standing.",
+          reply: ["“Standing means you’re still useful. Don’t trip.”"],
           effects: { bond: 1, attitude: { spite: 1 } },
         },
       ],
@@ -436,7 +436,7 @@
       ],
       choices: [
         {
-          text: "Maybe the pit’s stuck on repeat.",
+          text: "Maybe you’ve closed this cut on someone else.",
           reply: ["“…Don’t say that near Felix. He’ll start a pool.”"],
           effects: { flag: "healer-echo", attitude: { grit: 1 } },
         },
@@ -612,7 +612,7 @@
       ],
       choices: [
         {
-          text: "Weird’s my brand.",
+          text: "Weird’s fine. Keeps the shift interesting.",
           reply: ["“Then brand quieter. The sundial’s loud enough.”"],
           effects: { attitude: { humor: 1 }, bond: 1 },
         },
@@ -712,12 +712,12 @@
       ],
       choices: [
         {
-          text: "Q. Salute. Got it.",
+          text: "Q to salute. I’ll try it when I’m winning.",
           reply: ["“Yes! Do it when you’re winning — or about to. Crowd loves a show-off who lives.”"],
           effects: { bond: 1, attitude: { grit: 1 }, flag: "nix-taught-salute" },
         },
         {
-          text: "Geek out. I’m listening.",
+          text: "Walk me through it. I’m listening.",
           reply: ["He claps. “Okay — Q for the salute, then we’ll talk steel.”"],
           effects: { bond: 1, attitude: { humor: 1 }, flag: "nix-taught-salute" },
         },
@@ -735,14 +735,14 @@
       once: true,
       when: { runMax: 2, requireSeen: ["market-r1-scavenge"] },
       lines: [
-        "“Second free tip, fight-nerd edition: perfect blocks.”",
-        "“Don’t just hold the shield. Press it when the club flares white — stands erupt, foe staggers, you look like a legend.”",
+        "“Second free tip: perfect blocks.”",
+        "“Don’t just hold the shield. Press it when the club flares white — stands erupt, foe staggers, you look like someone worth watching.”",
         "Nix nudges a charm. “Trinkets help. Timing helps more.”",
       ],
       choices: [
         {
-          text: "White flare. Perfect block. Locked in.",
-          reply: ["“That’s my fighter. Metaphorically. Please don’t die.”"],
+          text: "White flare, then press. I’ll remember.",
+          reply: ["“That’s my fighter. Please don’t die.”"],
           effects: { attitude: { grit: 1 }, bond: 1, flag: "nix-taught-block" },
         },
         {
@@ -770,7 +770,7 @@
           effects: { flag: "nix-watching", attitude: { grit: 1 }, bond: 1 },
         },
         {
-          text: "Flattery from the market. Dangerous.",
+          text: "Flattery from the market feels dangerous.",
           reply: ["“Only if you ignore footwork. Don’t ignore footwork.”"],
           effects: { attitude: { humor: 1 }, bond: 1 },
         },
@@ -797,12 +797,12 @@
         },
         {
           text: "Then I’ll finish what they started.",
-          reply: ["“Yes. That. Live long enough to make it a sequel.”"],
+          reply: ["“Yes. That. Live long enough to finish the chant.”"],
           effects: { bond: 1, clue: "first-legend", clue2: "broken-steel", attitude: { spite: 1 }, flag: "legend-seed" },
         },
         {
           text: "Rome scrubbed a name? That’s evil and kind of impressive.",
-          reply: ["“Both. Welcome to the lore. You’re in it now.”"],
+          reply: ["“Both. Pull up a crate. You’re in it now.”"],
           effects: { bond: 1, clue: "first-legend", clue2: "broken-steel", attitude: { humor: 1 }, flag: "legend-seed" },
         },
       ],
@@ -815,8 +815,8 @@
       when: { runMin: 3, requireSeen: ["market-r3-legend"] },
       lines: [
         "He slides you a charcoal rubbing: notches in cell stone.",
-        "“Legend lore, deep cut: someone counted days. Stopped mid-week. Every ‘new’ prisoner finds them.”",
-        "“I collect this stuff because I love the game. You’re the first who might finish the count.”",
+        "“Deep cut: someone counted days. Stopped mid-week. Every ‘new’ prisoner finds them.”",
+        "“I collect this stuff because I love the pit. You’re the first who might finish the count.”",
       ],
       choices: [
         {
@@ -826,7 +826,7 @@
         },
         {
           text: "Thanks for trusting me with it.",
-          reply: ["“Thanks for not dying before chapter two.”"],
+          reply: ["“Thanks for not dying before I showed you.”"],
           effects: { bond: 1, clue: "cell-notches", attitude: { mercy: 1 } },
         },
       ],
@@ -839,13 +839,13 @@
       when: { runMin: 3, requireFlag: "ask-nix-legend" },
       lines: [
         "“Kaeso sent you? Or Bran? Either way — yes. Pull up a crate.”",
-        "“The Legend wore borrowed steel and a borrowed name. Rome liked the show so much they copyrighted the ending.”",
+        "“The Legend wore borrowed steel and a borrowed name. Rome liked the show so much they scrubbed the ending.”",
         "“I’m not selling fear. I’m selling context. And maybe a charm if you’re buying.”",
       ],
       choices: [
         {
           text: "I’ll write a worse ending for them.",
-          reply: ["“That’s my fighter. Metaphorically. Please don’t die.”"],
+          reply: ["“That’s my fighter. Please don’t die.”"],
           effects: { bond: 1, attitude: { spite: 1 }, clue: "first-legend", flag: "legend-seed" },
         },
         {
@@ -863,11 +863,11 @@
       when: { afterWin: true, runMin: 2, cooldown: 1 },
       lines: [
         "“That bout! The feint into the cut — chef’s kiss. I took notes.”",
-        "Nix beams. “Living customers are my favorite genre. Come tell me the frame-by-frame.”",
+        "Nix beams. “Living customers are my favorite. Come tell me how the footwork felt.”",
       ],
       choices: [
         {
-          text: "Later. Save me a seat in the lore.",
+          text: "Later. Save me a seat by the rail.",
           reply: ["“Front row. Fan privileges.”"],
           effects: { bond: 1, attitude: { humor: 1 } },
         },
@@ -903,7 +903,7 @@
           effects: { bond: 1, attitude: { spite: 1 } },
         },
         {
-          text: "Sticky’s my brand.",
+          text: "Sticky’s fine. I’ll live with it.",
           reply: ["“Then sit at the end. Near the mop.”"],
           effects: { attitude: { humor: 1 }, bond: 1 },
         },
@@ -1036,11 +1036,11 @@
       lines: [
         "Quiet corner. Mara’s voice is almost soft.",
         "“Leader of Rome likes long fights. Long fights mean longer bets.”",
-        "“If the high box leans in, you’re not free. You’re product.”",
+        "“If the high box leans in, you’re not free. You’re inventory with a pulse.”",
       ],
       choices: [
         {
-          text: "Product with teeth.",
+          text: "Inventory with teeth.",
           reply: ["“Keep them sharp.”"],
           effects: { clue: "high-box", attitude: { spite: 1 }, bond: 1 },
         },
@@ -1076,7 +1076,7 @@
           effects: { attitude: { humor: 1 } },
         },
         {
-          text: "Laugh now.",
+          text: "Laugh now. I’ll still be here later.",
           reply: ["“I always do. Business model.”"],
           effects: { attitude: { grit: 1 } },
         },
@@ -1296,7 +1296,7 @@
         },
         {
           text: "Edge thanks you with work.",
-          reply: ["He nods. That’s affection."],
+          reply: ["He nods. Goes back to the billet."],
           effects: { bond: 1, attitude: { grit: 1 } },
         },
       ],
@@ -1318,7 +1318,7 @@
           effects: { bond: 1 },
         },
         {
-          text: "I’ll try not to be a rewrite.",
+          text: "I’ll try not to make you erase it.",
           reply: ["“Good plan. Bad poetry. Keep both.”"],
           effects: { bond: 1, attitude: { humor: 1 } },
         },
@@ -1405,7 +1405,7 @@
       ],
       choices: [
         {
-          text: "Street first.",
+          text: "Street first. Always.",
           reply: ["“Dangerous branding. I love it.”"],
           effects: { bond: 1, attitude: { mercy: 1 } },
         },
@@ -1640,12 +1640,12 @@
       lines: [
         "Nix leans in, eyes bright in a way that almost worries you.",
         "“Legend hunt. Real relics: Charcoal Cell Rubbing, Scrubbed Fight-Bill, Broken Iron Cuff.”",
-        "“Bring them back. We’ll stitch the myth. And yes — the blood makes the story better. Don’t look at me like that.”",
+        "“Bring them back. We’ll stitch the story. And yes — the blood makes it better. Don’t look at me like that.”",
       ],
       choices: [
         {
           text: "I’ll find them.",
-          reply: ["“Front row for the sequel.”"],
+          reply: ["“Front row when they land.”"],
           effects: { bond: 1, attitude: { grit: 1 }, flag: "mission-market", clue: "first-legend" },
         },
         {
@@ -1668,7 +1668,7 @@
       ],
       choices: [
         {
-          text: "File it. What’s next?",
+          text: "Keep it. What’s next?",
           reply: ["“Fight-bill. Rome scrubbed a name. We un-scrub.”"],
           effects: { bond: 1, clue: "cell-notches", flag: "gave-charcoal-rubbing", missionReturn: "charcoal-rubbing" },
         },
@@ -1904,7 +1904,7 @@
           effects: { attitude: { mercy: 1 }, reputation: { kind: 1 }, bond: 1, callback: "asked-livia-prev" },
         },
         {
-          text: "Any discount for reincarnation?",
+          text: "Any discount for the last fighter’s tab?",
           tone: "greedy",
           reply: ["“Cute. Rome still taxes the thread.”"],
           effects: { attitude: { humor: 1 }, reputation: { greedy: 1 } },
@@ -1959,25 +1959,25 @@
       lines: [
         "Nix’s grin flickers — fight-nerd grief, half a second.",
         "“Crowd still tries to chant {prevName} sometimes. Rome hates unfinished choruses.”",
-        "“{prevCause} was a bad edit. You’re the remaster. Q when it counts.”",
+        "“{prevCause} cut them short. You’re still here. Q when it counts.”",
       ],
       choices: [
         {
           text: "I’ll make them chant louder.",
           tone: "defiant",
-          reply: ["“That’s the sequel energy. Don’t die in act one.”"],
+          reply: ["“That’s the spirit. Don’t die before the second match.”"],
           effects: { attitude: { spite: 1 }, reputation: { defiant: 1 }, bond: 1 },
         },
         {
           text: "Salute timing. Block flare. Same lessons.",
           tone: "pragmatic",
-          reply: ["“Curriculum never changes. Students do.”"],
+          reply: ["“Tips never change. Fighters do.”"],
           effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, flag: "nix-taught-salute" },
         },
         {
           text: "Tell me their best move.",
           tone: "kind",
-          reply: ["He lights up. “Feint low, cut high — messy, brave. I miss the footage.”"],
+          reply: ["He lights up. “Feint low, cut high — messy, brave. I miss watching it.”"],
           effects: { attitude: { mercy: 1 }, reputation: { kind: 1 }, bond: 1, callback: "nix-lore-prev" },
         },
         {
@@ -2074,7 +2074,7 @@
       when: { lastBet: "won", runMin: 1 },
       lines: [
         "Felix counts with his fingers like it’s theater.",
-        "“You hit. I love when the product cooperates. Don’t get pious — get louder.”",
+        "“You hit. I love when a ticket cooperates. Don’t get pious — get louder.”",
       ],
       choices: [
         {
@@ -2084,7 +2084,7 @@
           effects: { reputation: { greedy: 1 }, attitude: { humor: 1 }, clearBet: true },
         },
         {
-          text: "Luck’s a tool. I’m the craftsman.",
+          text: "Luck’s a tool. I know how to use it.",
           tone: "defiant",
           reply: ["“Write that on a banner. Fan Club eats slogans.”"],
           effects: { reputation: { defiant: 1 }, fan: 0, clearBet: true },
@@ -2167,7 +2167,7 @@
       when: { lastBet: "dive", runMin: 1 },
       lines: [
         "“Dive paid.” Felix straightens a ring that didn’t need straightening.",
-        "“Fall pretty, cash ugly. Act IV will want a bigger lie — this was practice.”",
+        "“Fall pretty, cash ugly. Bigger lie’s coming later — this was practice.”",
       ],
       choices: [
         {
@@ -2222,7 +2222,7 @@
         {
           text: "Do survivors get a loyalty punch card?",
           tone: "greedy",
-          reply: ["“You’re the punchline. Hold still.”"],
+          reply: ["“You’re the joke of the hour. Hold still.”"],
           effects: { reputation: { greedy: 1 }, attitude: { humor: 1 }, clearBout: true },
         },
       ],
@@ -2458,12 +2458,12 @@
       once: false,
       when: { lastBout: "stunt", runMin: 1 },
       lines: [
-        "Nix is vibrating. “Hype peak. Salute landed. That’s Legend-adjacent physics.”",
+        "Nix is vibrating. “Salute landed. Stands nearly lost their minds.”",
         "“If {prevName} taught the cheap seats anything, it’s that choruses hate silence.”",
       ],
       choices: [
         {
-          text: "Frame-by-frame. Let’s geek.",
+          text: "Walk me through the timing again.",
           tone: "kind",
           reply: ["He claps. “I knew you were one of us.”"],
           effects: { reputation: { kind: 1 }, bond: 1, callback: "geeked-with-nix", clearBout: true },
@@ -2477,7 +2477,7 @@
         {
           text: "Any relic theories this week?",
           tone: "pragmatic",
-          reply: ["“Broken cuffs. Scrubbed bills. Same ghost. You’re mid-chapter.”"],
+          reply: ["“Broken cuffs. Scrubbed bills. Same ghost. You’re getting close.”"],
           effects: { reputation: { pragmatic: 1 }, flag: "legend-seed", clearBout: true },
         },
       ],
@@ -2490,18 +2490,18 @@
       when: { afterEcho: true, requireFallen: true, runMin: 3, cooldown: 2 },
       lines: [
         "Nix lowers his voice, then ruins secrecy with enthusiasm.",
-        "“Cross-run deaths. {prevName} to {prevCause}. The district’s writing a serial whether Rome likes it or not.”",
-        "“I’m collecting chapters. You’re living them.”",
+        "“{prevName} went to {prevCause}. Street still argues the last move. I’m keeping notes.”",
+        "“You’re living the next verse. I’m collecting the scraps.”",
       ],
       choices: [
         {
-          text: "Then archive me carefully.",
+          text: "Then keep the notes careful.",
           tone: "pragmatic",
-          reply: ["“Already am. Charm’s optional. Story isn’t.”"],
+          reply: ["“Already am. Charm’s optional. The count isn’t.”"],
           effects: { reputation: { pragmatic: 1 }, bond: 1 },
         },
         {
-          text: "I’ll make the next chapter louder.",
+          text: "I’ll make the next bout louder.",
           tone: "defiant",
           reply: ["“Please. Front row’s getting soft.”"],
           effects: { reputation: { defiant: 1 } },
@@ -2509,7 +2509,7 @@
         {
           text: "Does the crowd ever mourn?",
           tone: "kind",
-          reply: ["“For a verse. Then they want a chorus. That’s the game. I love the game.”"],
+          reply: ["“For a verse. Then they want a chorus. I love that part.”"],
           effects: { reputation: { kind: 1 }, bond: 1 },
         },
       ],
@@ -2611,7 +2611,7 @@
           effects: { bond: 1, reputation: { kind: 1 } },
         },
         {
-          text: "Practical first. Emotion later.",
+          text: "Practical first. Feelings after the edge holds.",
           tone: "pragmatic",
           reply: ["“Emotion’s already here. Hide it under oil.”"],
           effects: { reputation: { pragmatic: 1 } },
@@ -2684,7 +2684,7 @@
       ],
       choices: [
         {
-          text: "Haunted and stubborn.",
+          text: "Haunted and stubborn — I’ll take both.",
           tone: "defiant",
           reply: ["“My favorite diagnosis.”"],
           effects: { reputation: { defiant: 1 }, bond: 1 },
@@ -2769,7 +2769,7 @@
       ],
       choices: [
         {
-          text: "Decent. Stuck. Both.",
+          text: "Decent and stuck. Both fit.",
           tone: "kind",
           reply: ["“Weirdly comforting. Elbows in.”"],
           effects: { reputation: { kind: 1 }, bond: 1 },
@@ -2796,13 +2796,13 @@
       when: { runMin: 1, runMax: 3, requireSeen: ["market-r1-scavenge"] },
       lines: [
         "Nix steeples his fingers like a coach who sells charms.",
-        "“Okay — advanced seminar. What do you actually want from the game?”",
+        "“Okay — serious question. What do you actually want from the pit?”",
       ],
       choices: [
         {
           text: "To make the stands choose me over Rome.",
           tone: "defiant",
-          reply: ["“Correct answer. Q timing. Perfect blocks. Mythology homework.”"],
+          reply: ["“Correct answer. Q timing. Perfect blocks. Relic homework.”"],
           effects: { reputation: { defiant: 1 }, bond: 1, flag: "nix-taught-salute" },
         },
         {
@@ -2823,7 +2823,7 @@
             choices: [
               {
                 text: "Start with the Legend crumbs.",
-                reply: ["“Run 3+ unlocks the deep cuts. You’re warming up right.”"],
+                reply: ["“Come back after a few more bouts. Deep cuts need survivors.”"],
                 effects: { bond: 1, flag: "ask-nix-legend" },
               },
               {
@@ -2856,7 +2856,7 @@
         {
           text: "Call it echo. I’ll wear it.",
           tone: "defiant",
-          reply: ["“Chapter title secured.”"],
+          reply: ["“I’ll chalk that on the crate.”"],
           effects: { reputation: { defiant: 1 }, bond: 1, flag: "legend-seed" },
         },
         {
@@ -2868,7 +2868,7 @@
         {
           text: "Same hunger. Better footwork this time.",
           tone: "pragmatic",
-          reply: ["“That’s my fighter. Metaphorically. Please live.”"],
+          reply: ["“That’s my fighter. Please live.”"],
           effects: { reputation: { pragmatic: 1 }, bond: 1 },
         },
       ],
@@ -2965,17 +2965,17 @@
       once: true,
       when: { runMin: 1, runMax: 3 },
       lines: [
-        "Felix opens his arms like a invoice with charisma.",
-        "“Product! Let’s establish the relationship. Money first. Myth later.”",
+        "Felix opens his arms like an invoice with charisma.",
+        "“Fighter! Let’s establish the relationship. Money first. Myth later.”",
       ],
       choices: [
         {
-          text: "I’m not your product.",
+          text: "I’m not your ticket.",
           tone: "defiant",
           effects: { reputation: { defiant: 1 }, callback: "teased-felix" },
           followUp: {
             lines: [
-              "“Everyone’s product. Some just negotiate better.”",
+              "“Everyone’s a ticket. Some just negotiate better.”",
               "He grins wider. “I like the ones who argue. Odds love drama.”",
             ],
             choices: [
@@ -3001,7 +3001,7 @@
         {
           text: "Don’t get me killed for a coat.",
           tone: "kind",
-          reply: ["“Coats are collateral. You’re the engine. Engines get oil.”"],
+          reply: ["“Coats are collateral. You’re the purse. Purses get oil.”"],
           effects: { reputation: { kind: 1 } },
         },
         {
@@ -3051,17 +3051,17 @@
       when: { runMin: 3, requireCallback: "geeked-with-nix", requireFlag: "legend-seed" },
       lines: [
         "Mara nods toward the market. “Nix won’t shut up about your ‘shared curriculum.’”",
-        "“Across deaths. Across names. The street’s starting to treat you like a serial.”",
+        "“Across deaths. Across names. The street’s starting to treat you like a rumor that won’t quit.”",
       ],
       choices: [
         {
-          text: "Serials need endings. I’ll write one.",
+          text: "Rumors need endings. I’ll write one.",
           tone: "defiant",
           reply: ["“Make it loud enough for the High Box.”"],
           effects: { reputation: { defiant: 1 }, bond: 1, clue: "high-box" },
         },
         {
-          text: "Keep feeding me intel while I draft.",
+          text: "Keep feeding me intel while I climb.",
           tone: "pragmatic",
           reply: ["“Bottles and stunts. You know the rent.”"],
           effects: { reputation: { pragmatic: 1 }, bond: 1 },
@@ -3117,14 +3117,14 @@
       lines: [
         "You set the Heartsteel fragment on the cleared workbench. Dust doesn’t dare settle.",
         "Kaeso’s hands stop shaking. For the first time, he looks at you like a person — not meat with steel.",
-        "“That’s it. That’s my boy’s centerpiece.” His voice cracks into something like hope.",
-        "“I believe you. You’re the one who can end the pit. Change Rome. Don’t make me a fool for saying it.”",
+        "“That’s it. That’s my boy’s centerpiece.”",
+        "He clears space beside the peg. “Bring me a week without auctions and I’ll make plow blades again. Don’t make me a fool for clearing the bench.”",
       ],
       choices: [
         {
           text: "I will end it. For him. For you.",
           tone: "kind",
-          reply: ["He nods too hard. “Then I’ll dream of plow blades again. Dangerous dream.”"],
+          reply: ["He nods too hard. “Then keep the hinge hook empty. I’ll wait.”"],
           effects: {
             bond: 1, reputation: { kind: 1 }, attitude: { mercy: 1 },
             flag: "gave-sons-heartsteel", flag2: "kaeso-hope-peak",
@@ -3132,7 +3132,7 @@
           },
         },
         {
-          text: "Keep hoping. I’ll do the ugly work.",
+          text: "Keep the bench clear. I’ll do the ugly work.",
           tone: "defiant",
           reply: ["“Ugly work’s the only kind that sticks.” His edge on your blade sings sharper."],
           effects: {
@@ -3144,7 +3144,7 @@
         {
           text: "Believe in the steel. Not the speeches.",
           tone: "pragmatic",
-          reply: ["“Steel I understand.” He still smiles. Hope is a bad habit he’s catching."],
+          reply: ["“Steel I understand.” He still almost smiles, wiping his hands on the apron."],
           effects: {
             bond: 1, reputation: { pragmatic: 1 },
             flag: "gave-sons-heartsteel", flag2: "kaeso-hope-peak",
@@ -3154,7 +3154,7 @@
         {
           text: "When Rome pays better, we forge different.",
           tone: "greedy",
-          reply: ["A dry laugh. “Even hope has a purse. Fine. Bring me a world without auctions.”"],
+          reply: ["A dry laugh. “Bring me a world without auctions. I’ll quote you fair.”"],
           effects: {
             bond: 1, reputation: { greedy: 1 }, attitude: { humor: 1 },
             flag: "gave-sons-heartsteel", flag2: "kaeso-hope-peak",
@@ -3172,7 +3172,7 @@
       lines: [
         "Kaeso heard it before you reached the forge — the hush, then the roar.",
         "“{leaderNick} stood up. Mirrored your salute with that gilded left glove.”",
-        "He doesn’t smile. “When the High Box copies you, you’re not free. You’re a product with a sequel.”",
+        "He doesn’t smile. “When the High Box copies you, it owns you. Ask Mara’s drunks about the glove.”",
       ],
       choices: [
         {
@@ -3206,19 +3206,19 @@
         "Livia’s clinic smells like marble blood and cheap linen. Colosseum slate night.",
         "She’s wrapping a battered spare — or restocking with your coin. Either way, her eyes are tired and clear.",
         "“Crowd loves you. Fine. Don’t confuse love with freedom.”",
-        "“The pit doesn’t get broken by its champions. It turns them into its owners.”",
+        "“Champions don’t break the pit. They get the keys. Then the floor still fills.”",
       ],
       choices: [
         {
           text: "Then I’ll break the ownership, not the crowd.",
           tone: "defiant",
-          reply: ["“Cute thesis. Keep bringing me living bodies while you test it.”"],
+          reply: ["“Cute. Keep bringing me living bodies while you test it.”"],
           effects: { bond: 1, reputation: { defiant: 1 }, flag: "livia-too-real", flag2: "mission-healer-act3", attitude: { spite: 1 } },
         },
         {
-          text: "You’re saying winners become the cage.",
+          text: "You’re saying winners end up owning the floor.",
           tone: "pragmatic",
-          reply: ["“I’m saying the job description changes. Not the blood tax.”"],
+          reply: ["“I’m saying the warrants change hands. Not the sand-tax.”"],
           effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "livia-too-real", flag2: "mission-healer-act3" },
         },
         {
@@ -3257,7 +3257,7 @@
           effects: { bond: 1, reputation: { kind: 1 }, attitude: { mercy: 1 } },
         },
         {
-          text: "The system’s still hungry.",
+          text: "Rome’s still taking its cut.",
           tone: "pragmatic",
           reply: ["“Always. We feed it less tonight.”"],
           effects: { bond: 1, reputation: { pragmatic: 1 } },
@@ -3339,31 +3339,31 @@
       lines: [
         "Nix’s stall smells like old slate and fresh blood-rumor.",
         "“Deeper hunt. High Box Rail Etching — scratched under the rail where {leaderNick} leans.”",
-        "“Pull a crowd-pleasing Colosseum feat and pry it free. Also — I’m not torn up about loving this. The roar. The spectacle. That’s me.”",
+        "“Pull a crowd-pleasing Colosseum feat and pry it free.” He taps the crate lid. “Also — I slept great after last night’s slate. Don’t look at me like that’s weird.”",
       ],
       choices: [
         {
-          text: "You’re the stands with a smile.",
+          text: "You really love those Saturday seats.",
           tone: "pragmatic",
-          reply: ["“Finally someone says it without flinching.”"],
+          reply: ["“Front row’s the only honest hobby I’ve got.”"],
           effects: { bond: 1, reputation: { pragmatic: 1 }, flag: "mission-market-act3", flag2: "nix-blood-peace" },
         },
         {
-          text: "I’ll get the etching. Keep the honesty.",
+          text: "I’ll get the etching. Keep talking like that.",
           tone: "kind",
-          reply: ["“Honesty’s free. Relics aren’t. Front row forever.”"],
+          reply: ["“Talk’s free. Relics aren’t. Front row forever.”"],
           effects: { bond: 1, reputation: { kind: 1 }, flag: "mission-market-act3", flag2: "nix-blood-peace" },
         },
         {
-          text: "As long as the feat pays in myth.",
+          text: "As long as the feat pays in tickets.",
           tone: "greedy",
-          reply: ["“Myth is the best currency.”"],
+          reply: ["“Tickets are the best currency.”"],
           effects: { bond: 1, reputation: { greedy: 1 }, flag: "mission-market-act3", attitude: { humor: 1 } },
         },
         {
           text: "Love the roar. Hate the cage.",
           tone: "defiant",
-          reply: ["“Hold both thoughts. That’s the district.”"],
+          reply: ["“Hold both. I do.”"],
           effects: { bond: 1, reputation: { defiant: 1 }, flag: "mission-market-act3", flag2: "nix-blood-peace", attitude: { spite: 1 } },
         },
       ],
@@ -3377,13 +3377,13 @@
       lines: [
         "Nix cradles the High Box Rail Etching like a ticket to heaven.",
         "“Scratch marks under where the gilded glove rests. Same angle every season.”",
-        "He grins too wide. “I know what I am. I’m not sorry. Rome wants blood — and I’m the people.”",
+        "He grins too wide. “Missed the third bout yesterday for this. Worth it. People act like wanting the roar is a problem.”",
       ],
       choices: [
         {
-          text: "File it. We’ll need it later.",
+          text: "Keep it. We’ll need it later.",
           tone: "pragmatic",
-          reply: ["“Archived. Loudly.”"],
+          reply: ["“Already on the crate. Loudly.”"],
           effects: {
             bond: 1, reputation: { pragmatic: 1 }, flag: "gave-rail-etching",
             missionReturn: "rail-etching", clue: "high-box", flag2: "nix-blood-peace",
@@ -3399,7 +3399,7 @@
           },
         },
         {
-          text: "That honesty is going to haunt someone.",
+          text: "That kind of week is going to haunt someone.",
           tone: "kind",
           reply: ["“Hopefully the right someone.” Soft. Then hungry again."],
           effects: {
@@ -3418,19 +3418,19 @@
       lines: [
         "Nix is vibrating. “You saw it. I saw it. The whole cheap seats saw it.”",
         "“{leaderNick} mirrored your Q. Gilded left glove. Silent. Perfect.”",
-        "“That’s not a ghost story anymore. That’s a sequel tease.”",
+        "“That’s not a ghost story anymore. That’s the rail answering.”",
       ],
       choices: [
         {
           text: "Write it down before Rome scrubs it.",
           tone: "pragmatic",
-          reply: ["Already scribbling. “Chapter title: The Rail Answers.”"],
+          reply: ["Already scribbling. “The Rail Answers. Underlined twice.”"],
           effects: { bond: 1, reputation: { pragmatic: 1 }, clue: "gilded-salute" },
         },
         {
           text: "The stands ate it alive.",
           tone: "greedy",
-          reply: ["“We always do.” Zero shame."],
+          reply: ["“We always do.”"],
           effects: { bond: 1, reputation: { greedy: 1 }, flag: "nix-blood-peace", clue: "gilded-salute" },
         },
         {
@@ -3449,7 +3449,7 @@
       once: true,
       when: { requireFlags: ["act3", "mission-tavern"] },
       lines: [
-        "Mara slides a cleaner glass across. “Act III contracts. Palace bait.”",
+        "Mara slides a cleaner glass across. “New contracts. Palace bait.”",
         "“Triple salutes to humiliate a senator’s favorite. Win under 35% HP. Marble fast. Fancy weapons.”",
         "“Bring a rare bottle. Pull the stunt. We lure a drunk palace official into The Crooked Crown.”",
       ],
@@ -3487,7 +3487,7 @@
       ],
       choices: [
         {
-          text: "Log it. Don’t name him.",
+          text: "Write it down. Don’t name him.",
           tone: "pragmatic",
           reply: ["“Nicknames only. House rule.”"],
           effects: { bond: 1, reputation: { pragmatic: 1 }, clue: "gilded-salute" },
@@ -3543,7 +3543,7 @@
                 effects: { reputation: { defiant: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip", attitude: { spite: 1 } },
               },
               {
-                text: "Buy him water. Then log every word.",
+                text: "Buy him water. Then write every word down.",
                 tone: "kind",
                 reply: ["Mara already is. “Street keeps the soft version.”"],
                 effects: { reputation: { kind: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip", attitude: { mercy: 1 } },
@@ -3570,7 +3570,7 @@
             ],
             choices: [
               {
-                text: "Mara — etch that into the Ledger.",
+                text: "Mara — write that down soft.",
                 tone: "pragmatic",
                 reply: ["“Already writing.” Soft. Dangerous."],
                 effects: { reputation: { pragmatic: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
@@ -3602,9 +3602,9 @@
             ],
             choices: [
               {
-                text: "Never comes off. Logged.",
+                text: "Never comes off. Write it.",
                 tone: "pragmatic",
-                reply: ["Mara nods. Ledger gets a new line before he finishes the cup."],
+                reply: ["Mara nods. The soft version lands before he finishes the cup."],
                 effects: { reputation: { pragmatic: 1 }, gloveSlip: true, bond: 1, clue: "left-glove", flag: "glove-slip" },
               },
               {
@@ -3635,9 +3635,9 @@
             ],
             choices: [
               {
-                text: "That’s the clue. We’re done.",
+                text: "We’ve got what we need. We’re done.",
                 tone: "pragmatic",
-                reply: ["“District Ledger updated. Go before he remembers ranks.”"],
+                reply: ["“Soft version’s written. Go before he remembers ranks.”"],
                 effects: { reputation: { pragmatic: 1 }, gloveSlip: true, clue: "left-glove", flag: "glove-slip" },
               },
               {
@@ -3660,14 +3660,14 @@
       when: { requireFlags: ["act3"] },
       lines: [
         "Felix looks richer in a way that should be illegal. Silk that knows senators’ names.",
-        "“Dining with palace officials. Zero shame. They tip in gossip and I tip in odds.”",
+        "“Dining with palace officials. No shame. They tip in gossip and I tip in odds.”",
         "He taps a ring. “Keep climbing. I’m teasing a once-in-a-lifetime payday — the kind that blows the 60d house cap to smithereens.”",
       ],
       choices: [
         {
           text: "I’ll take the payday when it’s real.",
           tone: "greedy",
-          reply: ["“Act IV energy. Patience is a wager.”"],
+          reply: ["“Patience is a wager. The big job’s almost ripe.”"],
           effects: {
             bond: 1, reputation: { greedy: 1 }, felixPaydayTease: true,
             flag: "mission-bookie-act3", attitude: { humor: 1 },

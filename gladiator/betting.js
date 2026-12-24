@@ -178,7 +178,7 @@
   const CALLS = {
     crit: [
       "Felix: “That’s a ledger entry with teeth!”",
-      "Felix: “CRIT! The chalk just blushed.”",
+      "Felix: “Clean through! The chalk just blushed.”",
       "Felix: “Somebody’s ticket just grew a spine.”",
     ],
     block: [
@@ -192,7 +192,7 @@
       "Felix: “Combo tax. Payable in blood.”",
     ],
     comeback: [
-      "Felix: “Comeback arc! Tear up the first ticket!”",
+      "Felix: “From the brink! Tear up the first ticket!”",
       "Felix: “From the brink. The books hate this.”",
       "Felix: “Underdog heartbeat. Feel that?”",
     ],
@@ -207,7 +207,7 @@
     ],
     low: [
       "Felix: “Both on fumes. Somebody finish the math.”",
-      "Felix: “Sudden death energy. Don’t blink.”",
+      "Felix: “Last breath left. Don’t blink.”",
     ],
   };
 
