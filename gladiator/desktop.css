@@ -1,0 +1,135 @@
+/* Desktop arena and career art. The canvas retains its 16:9 field of view. */
+.frame {box-shadow:0 0 32px #000}
+.frame::before {display:none}
+#game,canvas.portrait {image-rendering:auto}
+canvas.portrait {cursor:inherit;background:none;pointer-events:none;object-fit:contain}
+
+@media (min-width:961px) and (min-height:541px) {
+  body:not(.hub-on) #hud {
+    --gutter:clamp(12px,1.2vw,22px);
+    padding:var(--gutter);
+    grid-template-columns:26% 1fr 26%;
+    background:linear-gradient(#050308b8,transparent 22%);
+  }
+  .bars {
+    border:0;
+    border-left:4px solid var(--pink);
+    gap:4px;
+    padding:10px 13px 10px 10px;
+    background:linear-gradient(104deg,#140a11f7,#0a0408eb);
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%);
+  }
+  #hud :is(.hp,.st) {
+    height:clamp(16px,1.36vw,23px);
+    border:0;box-shadow:none;
+    background:#32232b;
+    clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%);
+  }
+  #hud .bar b {font:bold clamp(11px,.94vw,15px) monospace;left:7px}
+  .bar.hp .fill {background:linear-gradient(90deg,#a80938,#ff3059 78%,#ff7a62)}
+  .bar.st:not(.low) .fill {background:linear-gradient(90deg,#04706f,#1ce2d0 78%,#b0fff7)}
+  .bar:not(.hy)::after {
+    content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#0a040866 calc(20% - 1px) 20%);
+  }
+  .hype-info {font:normal clamp(13px,1.13vw,20px)/1.25 var(--display);letter-spacing:.04em}
+  #hype-value {color:var(--acid);margin-left:4px;font-weight:normal}
+  #blood-odds {color:#ff79a2}
+  .bar.hy {border:0;box-shadow:none;height:clamp(9px,.84vw,15px);clip-path:none;background:#553747}
+  .bar.hy .fill {background:linear-gradient(90deg,#ff2f84,#ff9048 68%,#faff3b)}
+  #fight-label {
+    padding:6px 30px 9px;
+    min-width:70%;
+    max-width:100%;
+    background:linear-gradient(90deg,transparent,#090509ed 10% 90%,transparent);
+  }
+  #fight-label strong {font-size:clamp(17px,1.65vw,31px);transform:skew(-4deg)}
+  .pips {gap:6px;margin-top:7px}
+  .pips i {width:23px;height:5px;clip-path:polygon(15% 0,100% 0,85% 100%,0 100%);background:#6a535c}
+  .pips i.now {background:var(--acid)}
+  #fight-label #boss-name {font:bold 13px/1.25 monospace;color:#ffdc78}
+  .boss-track {height:10px;border:1px solid #f64d6b}
+  #frenzy-tag {
+    grid-area:auto;
+    background:var(--acid);color:#120810;
+    text-shadow:none;font:normal clamp(15px,1.2vw,22px) var(--display);
+    border:0;box-shadow:3px 3px var(--pink);
+    top:calc(var(--gutter) + clamp(87px,6vw,116px));
+    animation:none;
+  }
+  body:not(.hub-on) .hud-actions button {
+    font:bold clamp(11px,.92vw,15px) monospace;
+    border:1px solid #a56b7c;
+    box-shadow:0 2px #090407;
+    padding:6px 12px;
+    background:#0b080bec;
+  }
+  body:not(.hub-on) .hud-actions button:hover {border-color:var(--acid)}
+  #special-hint:not(:empty) {
+    display:flex;align-items:center;
+    margin-top:39px;
+    font:bold clamp(11px,.98vw,16px) monospace;
+    color:#72fff2;letter-spacing:.025em;
+    gap:8px;
+    background:#0b060ce8;
+    padding:4px 9px 4px 5px;
+  }
+  #special-hint:not(:empty)::before {
+    content:"F";color:#090509;background:#72fff2;
+    text-shadow:none;padding:1px 5px;
+  }
+  #special-hint.charging:not(:empty) {color:#f0ced8}
+  #special-hint.charging:not(:empty)::before {background:#f0ced8}
+  #dare,#score-tag {
+    right:var(--gutter);top:calc(var(--gutter) + 74px);
+    font-size:clamp(11px,.98vw,16px);
+    background:#0b060cf5;
+  }
+  #score-tag {top:calc(var(--gutter) + 111px);font-size:clamp(12px,1.1vw,18px)}
+  #dare[hidden] + #score-tag {top:calc(var(--gutter) + 74px)}
+  #prompt {
+    bottom:2%;padding:9px 20px;
+    background:#0b060cf2;
+    font:600 clamp(13px,1.03vw,18px)/1.4 Arial,sans-serif;
+    border:none;border-left:4px solid var(--pink);
+    box-shadow:0 3px 8px #0009;
+  }
+  body:not(.hub-on) #banner:not([data-verdict]) {top:2%;border:0;border-bottom:4px solid var(--pink);box-shadow:4px 4px #090509;background:#0b060cf5;padding:10px 22px}
+  body:not(.hub-on) #banner:not([data-verdict]) h2 {font-size:clamp(24px,2.3vw,42px)}
+  #banner .sub {font:normal 14px/1.4 Arial,sans-serif}
+  #banner #banner-kicker {color:var(--acid);font:bold 12px monospace;letter-spacing:.12em}
+  #riot-choices button:has(.portrait) {
+    padding:12px 8px 16px;
+    background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 60%),#160e15;
+  }
+  #riot-choices .portrait {width:96%;height:clamp(85px,17vh,200px);margin-bottom:9px;filter:drop-shadow(1px 4px 3px #000)}
+  #riot-choices button:has(.portrait):hover {box-shadow:0 3px 0 var(--accent)}
+}
+
+@media (min-width:1000px) and (min-height:560px) {
+  .hub-on .stage {padding:0;background:#090609}
+  .hub-on #hud {top:auto;bottom:0;left:auto}
+  .hub-on .hud-actions button {background:#0c070bef;border:1px solid #be7e95}
+  .hub-on #career-strip {position:relative;isolation:isolate;overflow:hidden}
+  #career-strip .portrait {
+    position:absolute;right:2%;top:5%;width:32%;height:80%;
+    z-index:-1;object-position:center top;
+    mask-image:linear-gradient(black 0 38%,transparent 78%);
+    filter:drop-shadow(0 0 20px #ff398344);
+  }
+  #career-strip :is(small,h2,p:not(.objective)) {display:block;max-width:70%;text-shadow:1px 2px 4px black}
+  #hub-dock .fight-card:has(.portrait) {
+    --face:clamp(99px,9.2vw,166px);
+    position:relative;
+    padding-left:calc(var(--face) + 12px);
+    overflow:hidden;
+    background:radial-gradient(ellipse at left,#74233877,transparent 72%),#181016;
+  }
+  #hub-dock .fight-card .portrait {
+    position:absolute;left:0;bottom:0;width:var(--face);height:94%;object-position:center bottom;
+    filter:drop-shadow(2px 3px 3px #070309);
+  }
+  #hub-dock .fight-card:focus-within,#hub-dock .fight-card:hover {border-color:#ff6b9b}
+  #hub-dock .fight-card.grudge {border-color:var(--pink)}
+  #hub-dock .fight-card .offers button {padding:9px 4px}
+}

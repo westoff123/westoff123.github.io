@@ -8,8 +8,9 @@
   const Riot = window.GS_RIOT;
   const W = 320;
   const H = 180;
-  /* Internal render resolution — 3× logical world for crisp art (physics stay in W×H). */
-  const SCALE = 3;
+  // Only the render grid changes. Movement, aim and combat stay in W × H.
+  const fx = window.GS_FX;
+  const SCALE = window.GS_ASSETS?.scale || 3;
   const RW = W * SCALE;
   const RH = H * SCALE;
   /* Pit floor only — keep feet on scarred stone inside the painted walls/gates */
@@ -199,11 +200,11 @@
   const app = $("app");
   const screen = $("game");
   const frameEl = $("frame");
-  const buf = document.createElement("canvas");
+  const buf = fx ? screen : document.createElement("canvas");
   buf.width = RW;
   buf.height = RH;
   const ctx = buf.getContext("2d", { alpha: false });
-  const screenCtx = screen.getContext("2d");
+  const screenCtx = fx ? null : screen.getContext("2d");
   let assetsReady = !(window.GS_ASSETS);
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2942,7 +2943,7 @@
   function drawText(g, text, x, y, color, scale, opt) {
     const str = String(text).toUpperCase();
     const o = opt || {};
-    /* Crisp callouts at 960×540 — vector text under the logical→physical scale */
+    /* Crisp callouts under the logical to physical scale */
     const px = (scale == null ? 5 : (scale <= 1 ? 4.2 : scale >= 2 ? 6.5 : 5.5));
     const size = o.size || px;
     g.save();
@@ -2956,7 +2957,7 @@
     g.fillStyle = color;
     const tx = Math.round(x * 10) / 10;
     const ty = Math.round(y * 10) / 10;
-    g.strokeText(str, tx, ty);
+    if (o.outline !== 0) g.strokeText(str, tx, ty);
     g.fillText(str, tx, ty);
     g.restore();
   }
@@ -3016,7 +3017,8 @@
     return (isPlayer ? player.facing : ent.facing) + 0.5;
   }
 
-  function drawShadow(g, x, y, r) {
+  function drawShadow(g, x, y, r, hero = false) {
+    if (fx) return fx.contact(g,x,y,r,hero);
     const rx = Math.max(6, r * 1.15);
     const ry = Math.max(2.5, r * 0.42);
     const cx = Math.round(x);
@@ -3058,9 +3060,9 @@
     const moving = isPlayer
       ? Math.hypot(player.vx, player.vy) > 8
       : Math.hypot(ent.vx || 0, ent.vy || 0) > 6;
+    const lift = Math.sin(time * (moving ? 14 : 3));
     const bob = (isPlayer && player.action !== "dodge") || (!isPlayer && ent.alive !== false)
-      ? Math.round(Math.sin(time * (moving ? 14 : 3)) * 1)
-      : 0;
+      ? (fx ? lift * (moving ? 0.85 : 0.35) : Math.round(lift)) : 0;
     const face = isPlayer ? player.facing : ent.facing;
     const facingRight = Math.cos(face) >= 0 && !(ph && ph.tag === "spin");
     const flip = !facingRight;
@@ -3085,7 +3087,16 @@
     const hand = originY - (sprite === "hound" || sprite === "lion" ? 8 : sprite === "townHero" ? 22 : 14);
     const holdX = drawX + Math.cos(side) * 7 + Math.cos(face) * 2;
     const holdY = hand + Math.sin(side) * 2;
-    const artKey = artSpriteKey(ent, isPlayer);
+    let artKey = artSpriteKey(ent, isPlayer);
+    // Match the impact pose to the existing damage phase. The grounded
+    // stance continues to determine the position of the health bar.
+    const striking = !isPlayer && !dead && (ph?.tag === "strike" || ph?.tag === "spin");
+    if (fx && striking && window.GS_ASSETS.get(ent.kind + "Strike")) {
+      artKey = ent.kind + "Strike";
+    }
+    const pounce = fx && !reduceMotion && striking && (ent.kind === "hound" || ent.kind === "lion");
+    const air = pounce ? Math.sin(Math.PI * clamp(ent.phaseT / ph.t, 0, 1)) * 7 : 0;
+    const windup = fx && !dead && ph?.tag === "windup" && ph.flare && ph.t - ent.phaseT <= ph.flare;
     const bossScale = (!isPlayer && (ent.kind === "boss" || ent.kind === "aelia" || ent.kind === "varro")) ? 1.18 : 1;
 
     if (isPlayer && player.action === "dodge") {
@@ -3103,7 +3114,7 @@
       });
     }
 
-    drawShadow(g, hx, isPlayer ? player.y : ent.y, (ent.r + 4) * (bossScale > 1 ? 1.15 : 1));
+    drawShadow(g, hx, isPlayer ? player.y : ent.y, (ent.r + 4) * (bossScale > 1 ? 1.15 : 1), isPlayer && !dead);
 
     if (isPlayer && player.look && player.look.cape && !artKey) {
       g.fillStyle = player.look.cape;
@@ -3134,8 +3145,9 @@
         flash,
         tint,
         tintAlpha: tint ? 0.32 : 0,
+        rim: windup ? "#fffcdd" : fx && isPlayer && !dead ? (frenzyT > 0 ? "#ffda5e" : "#84fff5") : null,
         scale: bossScale,
-        bob: 0,
+        bob: -air,
       });
     } else {
       window.GS_SPRITES.draw(g, sprite, drawX, originY, { scale, flip, flash, tint, frame });
@@ -3158,7 +3170,8 @@
       }
     }
 
-    if (isPlayer && player.action === "block") {
+    if (isPlayer && fx) fx.guard(g,player,frenzyT > 0);
+    else if (isPlayer && player.action === "block") {
       g.strokeStyle = frenzyT > 0 ? "#ffe14a" : "#2ef0e0";
       g.lineWidth = 2;
       g.beginPath();
@@ -3908,7 +3921,9 @@
     drawShadow(g, player.x, player.y, 10);
     if (window.GS_ASSETS && window.GS_ASSETS.get("hero")) {
       const pose = attackProfile().id + (recentlyWalked ? Math.floor(time * 8) % 2 : 0);
-      window.GS_ASSETS.drawSprite(g, window.GS_ASSETS.get(pose) ? pose : "hero", player.x, player.y + bob, { facingRight });
+      window.GS_ASSETS.drawSprite(g, window.GS_ASSETS.get(pose) ? pose : "hero", player.x, player.y + bob, {
+        facingRight, rim:fx ? "#88efef" : null,
+      });
     } else {
       const frame = recentlyWalked ? (Math.floor(time * 8) % 2) : 0;
       window.GS_SPRITES.draw(g, "townHero", player.x, player.y + bob, {
@@ -3953,9 +3968,21 @@
     g.restore();
   }
 
+  // Extend the click targets through the signs and counters in the new artwork.
+  function districtAt(x, y) {
+    if (x < 0 || x > W || y < 0 || y > H) return null;
+    if (y >= 4 && y <= 78) {
+      const index = x < 77 ? 0 : x < 153 ? 1 : x < 233 ? 2 : 3;
+      return window.GS_CAREER.STATIONS[index];
+    }
+    return window.GS_CAREER.stationAt(x,y,2);
+  }
+
   function drawHubScene(g) {
-    const townBg = window.GS_ASSETS && window.GS_ASSETS.get("townBg");
-    if (townBg) {
+    const district = fx && window.GS_ASSETS.get("district");
+    const townBg = district || window.GS_ASSETS?.get("townBg");
+    if (district) fx.background(g,district);
+    else if (townBg) {
       g.imageSmoothingEnabled = true;
       g.drawImage(townBg, 0, 0, W, H);
       g.imageSmoothingEnabled = false;
@@ -3965,6 +3992,38 @@
     }
 
     const stations = window.GS_CAREER.STATIONS;
+    if (district) {
+      fx.atmosphere(g, "district", time);
+      const hover = screen.matches(":hover") && districtAt(mouse.wx, mouse.wy);
+      screen.style.cursor = hover ? "pointer" : "default";
+      for (const s of stations) {
+        const active = hubSheet === s.id;
+        const selected = hover === s || active;
+        const color = active ? "#dcff32" : hover === s ? "#5dffed" : "#f8f2e5";
+        const upper = s.y < 90;
+        const x = s.id === "market" ? 187 : s.x + s.w/2;
+        const y = upper ? 22 : s.y + s.h/2;
+        if (!upper) {
+          g.fillStyle = selected ? color : "#10090bef";
+          g.beginPath();
+          g.moveTo(x-15,y-5);
+          g.lineTo(x+17,y-5);
+          g.lineTo(x+15,y+5);
+          g.lineTo(x-17,y+5);
+          g.fill();
+          drawText(g, s.label, x, y+0.4, selected ? "#130913" : color, 1, {size:5.3,outline:0});
+        }
+        if (!selected) continue;
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(x-2.6,y+6);
+        g.lineTo(x+2.6,y+6);
+        g.lineTo(x,y+9);
+        g.fill();
+      }
+      drawTownHero(g);
+      return;
+    }
     /* Painted YARD plaque (SMITH/MARKET/HEAL already have signs in the art) */
     (function drawYardSign() {
       const sx = 28, sy = 58;
@@ -4103,8 +4162,15 @@
       return;
     }
     const eclipse = (riot || venue === "finals") && window.GS_ASSETS?.get("eclipse");
-    const arenaBg = eclipse || window.GS_ASSETS?.get("arenaBg");
-    if (arenaBg) {
+    const scene = eclipse ? "eclipse" : venue;
+    const painted = fx && window.GS_ASSETS.get(scene);
+    const arenaBg = painted || eclipse || window.GS_ASSETS?.get("arenaBg");
+    if (painted) {
+      fx.background(g,painted,ARENA);
+      drawArenaCrowdOverlay(g);
+      fx.atmosphere(g,scene,time,hype,frenzyT > 0);
+      if (frenzyT > 0) fx.boundary(g,ARENA,true);
+    } else if (arenaBg) {
       g.imageSmoothingEnabled = true;
       g.drawImage(arenaBg, 0, 0, W, H);
       g.imageSmoothingEnabled = false;
@@ -4119,13 +4185,13 @@
         drawGate(g);
       } else drawBanners(g);
     }
-    if (venue === "provincial") {
+    if (!painted && venue === "provincial") {
       g.fillStyle = "rgba(255, 225, 74, 0.05)";
       g.fillRect(0, 0, W, H);
-    } else if (venue === "colosseum") {
+    } else if (!painted && venue === "colosseum") {
       g.fillStyle = "rgba(46, 240, 224, 0.04)";
       g.fillRect(0, 0, W, H);
-    } else if (venue === "finals") {
+    } else if (!painted && venue === "finals") {
       g.fillStyle = "rgba(255, 61, 184, 0.07)";
       g.fillRect(0, 0, W, H);
     }
@@ -4133,13 +4199,15 @@
       const pulse = 0.06 + 0.05 * (0.5 + 0.5 * Math.sin(time * 14));
       g.fillStyle = "rgba(255, 61, 184," + pulse + ")";
       g.fillRect(0, 0, W, H);
-      g.strokeStyle = "rgba(255, 225, 74, 0.45)";
-      g.lineWidth = 2;
-      g.setLineDash([5, 4]);
-      g.beginPath();
-      g.ellipse(ARENA.cx, ARENA.cy, ARENA.rx - 4, ARENA.ry - 3, 0, 0, Math.PI * 2);
-      g.stroke();
-      g.setLineDash([]);
+      if (!painted) {
+        g.strokeStyle = "rgba(255, 225, 74, 0.45)";
+        g.lineWidth = 2;
+        g.setLineDash([5, 4]);
+        g.beginPath();
+        g.ellipse(ARENA.cx, ARENA.cy, ARENA.rx - 4, ARENA.ry - 3, 0, 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+      }
     }
     decals.forEach((d) => {
       g.fillStyle = d.color;
@@ -4158,12 +4226,13 @@
       g.save();
       g.beginPath();
       g.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-      g.fillStyle = h.kind === "pillar" ? "#10090acc" : "#ff4c1229";
+      g.fillStyle = h.kind === "pillar" ? (fx ? "#10090a55" : "#10090acc") : "#ff4c1229";
       g.fill();
       g.lineWidth = 0.65;
       g.strokeStyle = h.solid ? "#bfafa575" : h.on ? "#ff3555" : "#ffa23399";
       g.stroke();
       g.restore();
+      if (fx && fx.hazard(g,h,time)) return;
       if (h.kind === "pillar") {
         g.fillStyle = "#1a1820";
         g.fillRect(Math.round(h.x - 7), Math.round(h.y - 22), 14, 26);
@@ -4237,13 +4306,14 @@
         g.stroke();
         g.restore();
       }
+      if (fx) return fx.gift(g,gf,0);
       g.fillStyle = gf.kind === "heal" ? "#b8ff3a" : gf.kind === "stam" ? "#2ef0e0" : gf.kind === "buff" ? "#ff2d4a" : "#ffe14a";
       g.beginPath();
       g.arc(gf.x, gf.y, 3, 0, Math.PI * 2);
       g.fill();
     });
 
-    swingArcs.forEach((arc) => {
+    if (!fx) swingArcs.forEach((arc) => {
       const life = Math.max(0, arc.life / arc.max);
       g.save();
       g.lineCap = "round";
@@ -4316,6 +4386,7 @@
             g.stroke();
             g.restore();
           }
+          if (fx) return fx.gift(g,gf,bob);
           g.fillStyle = gf.kind === "heal" ? "#b8ff3a" : gf.kind === "stam" ? "#2ef0e0" : gf.kind === "buff" ? "#ff2d4a" : "#ffe14a";
           g.beginPath();
           g.arc(gf.x, gf.y + bob, 3.2, 0, Math.PI * 2);
@@ -4327,6 +4398,10 @@
     });
     actors.sort((a, b) => a.y - b.y);
     actors.forEach((a) => a.draw());
+    if (fx && swingArcs.length) {
+      const style = attackProfile().id;
+      swingArcs.forEach(arc => fx.trail(g,arc,style));
+    }
 
     particles.forEach((p) => {
       g.globalAlpha = Math.max(0, p.life / p.max);
@@ -4335,7 +4410,7 @@
       g.globalAlpha = 1;
     });
 
-    drawLightingFast(g);
+    if (!painted) drawLightingFast(g);
 
     livingFoes().forEach((foe) => {
       const ph = currentPhase(foe);
@@ -4345,8 +4420,12 @@
       const headH = Math.ceil((spec?.h || 32) * (boss && foe.kind !== "vesper" ? 1.18 : 1)) + 6;
       const bx = Math.round(foe.x - barW / 2);
       const by = Math.round(foe.y - headH);
-      g.fillStyle = "rgba(5,3,8,0.75)";
-      g.fillRect(bx - 2, by - 2, barW + 4, 6);
+      g.fillStyle = "#0a0409";
+      if (fx) {
+        g.fillRect(bx-0.7,by-0.7,barW+1.4,4.4);
+        g.fillStyle = boss ? "#ffe082" : "#ff7799";
+        g.fillRect(bx,by+3.2,barW,0.2);
+      } else g.fillRect(bx - 2, by - 2, barW + 4, 6);
       g.fillStyle = "#2a1018";
       g.fillRect(bx, by, barW, 3);
       g.fillStyle = (foe.kind === "boss" || foe.kind === "aelia") ? "#ffe14a" : "#ff2d4a";
@@ -4376,7 +4455,7 @@
     numbers.forEach((n) => {
       const life = n.big ? 0.95 : 0.75;
       g.globalAlpha = Math.max(0, n.life / life);
-      drawText(g, n.text, n.x, n.y, n.color, n.big ? 2 : 1, { size: n.big ? 6.8 : 5 });
+      drawText(g, n.text, n.x, n.y, n.color, n.big ? 2 : 1, { size: n.big ? 6.8 : 5, outline:fx ? 1.5 : 1.15 });
       g.globalAlpha = 1;
     });
 
@@ -4412,6 +4491,7 @@
     drawWorld(ctx);
     ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (fx) return;
     if (screen.width !== RW || screen.height !== RH) {
       screen.width = RW;
       screen.height = RH;
@@ -4422,6 +4502,7 @@
   }
 
   function syncHud() {
+    if (app.dataset.mode === "hub" && mode !== "hub") screen.style.cursor = "";
     app.dataset.mode = mode;
     updateDareHud();
     $("hp-num").textContent = "HP " + Math.ceil(player.hp);
@@ -4478,6 +4559,7 @@
     if (hint) {
       const ap = attackProfile();
       const ready = specialCd <= 0;
+      if (fx) hint.classList.toggle("charging", !ready);
       hint.textContent = (mode === "fight" || mode === "intro")
         ? ((ap.specialName || "Special") + (ready ? " ready" : (" " + specialCd.toFixed(1) + "s")))
         : "";
@@ -4493,9 +4575,11 @@
   function layout() {
     const stage = document.querySelector(".stage");
     const rect = stage.getBoundingClientRect();
-    // Use the available width on phones and integer scales on larger screens.
+    // Fit the whole arena to the desktop window, including intermediate sizes.
     const scale = Math.floor(Math.min(rect.width / W, rect.height / H));
-    const fit = scale >= 2 && !document.body.classList.contains("hub-on") ? scale : Math.min((rect.width - 8) / W, (rect.height - 6) / H);
+    const fit = fx
+      ? Math.min(rect.width / W, rect.height / H)
+      : scale >= 2 && !document.body.classList.contains("hub-on") ? scale : Math.min((rect.width - 8) / W, (rect.height - 6) / H);
     const cssW = Math.max(1, Math.floor(W * fit));
     const cssH = Math.max(1, Math.floor(H * fit));
     screen.width = RW;
@@ -4626,7 +4710,8 @@
     screen.addEventListener("pointerdown", (e) => {
       if (mode !== "hub") return;
       const p = toWorld(e.clientX, e.clientY);
-      const st = window.GS_CAREER.stationAt(p.x, p.y, 2);
+      const st = fx && window.GS_ASSETS.get("district") ? districtAt(p.x,p.y)
+        : window.GS_CAREER.stationAt(p.x, p.y, 2);
       if (!st) return;
       hubSheet = st.id;
       refreshHub();

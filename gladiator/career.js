@@ -847,6 +847,8 @@
     const board = document.getElementById("career-strip");
     const r = route(run);
     board.replaceChildren();
+    const portrait = window.GS_ASSETS?.portrait(WEAPONS[run.weapon].style + "0");
+    if (portrait) board.appendChild(portrait);
     board.append(el("small",null,"Season " + run.season + "   /   " + run.wins + " wins   /   " + run.titles + " titles   /   " + run.fans + " fans"),
       el("h2",null,run.name),el("p",null,WEAPONS[run.weapon].name + " · " + mods.specialName + " · " + ARMORS[run.armor].name));
     const track = el("div","route");
@@ -866,6 +868,8 @@
     sheet.appendChild(el("p",null,"Choose a purse in denarii. Under Fire adds firebombs and 50% of the base purse."));
     offers.forEach(f=>{
       const box = el("div","fight-card" + (f.booked ? " booked" : ""));
+      const portrait = window.GS_ASSETS?.portrait(f.kind);
+      if (portrait) box.appendChild(portrait);
       const badge = el("small","risk",f.kicker + " / " + f.risk);
       box.append(badge,el("b",null,f.title),el("span",null,f.tagline));
       if (run.grudge === f.id) {

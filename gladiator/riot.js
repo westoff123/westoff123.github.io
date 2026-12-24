@@ -164,6 +164,10 @@
       button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' +
         (icons[icon] || icons.arena) + '"/></svg><b>' + name + '</b>' +
         (desc ? '<span>' + desc + '</span>' : '') + (pick ? '<small>' + detail + '</small>' : '');
+      if (pick) {
+        const art = window.GS_ASSETS?.portrait((key === "arena" ? "gladius" : key) + "0");
+        if (art) button.firstElementChild.replaceWith(art);
+      }
       choices.appendChild(button);
     });
     el("riot-build").textContent = pick ? board + "  ·  Refreshes at midnight UTC" :

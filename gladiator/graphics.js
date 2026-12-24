@@ -1,0 +1,317 @@
+/* Desktop arena painting. All coordinates use the same 320 × 180 space as combat.
+   Decorative animation is a function of the clock, independent of game rolls. */
+(function () {
+  "use strict";
+  const assets = window.GS_ASSETS;
+  if (!assets?.desktop) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tau = 2 * Math.PI;
+  const firelight = {
+    pit: [[36,69], [285,69]],
+    provincial: [[4,64], [56,59], [115,58], [205,58], [265,59], [316,64]],
+    eclipse: [[38,142], [55,80], [115,67], [200,67], [264,80], [280,142]],
+    district: [[7,55], [74,55], [119,48], [84,140], [236,140]],
+  };
+
+  // Cache only the current location. Resizing the art and painting the vignette
+  // on every frame costs more than all of the small animated lights together.
+  const backdrop = document.createElement("canvas");
+  let locationArt;
+  function background(g, image, arena) {
+    if (locationArt !== image) {
+      backdrop.width = g.canvas.width;
+      backdrop.height = g.canvas.height;
+      const layer = backdrop.getContext("2d",{alpha:false});
+      layer.scale(assets.scale,assets.scale);
+      layer.imageSmoothingQuality = "high";
+      layer.drawImage(image,0,0,320,180);
+      if (arena) {
+        const shade = layer.createRadialGradient(arena.cx,arena.cy,40,arena.cx,arena.cy,158);
+        shade.addColorStop(0,"#04020800");
+        shade.addColorStop(1,"#04020842");
+        layer.fillStyle = shade;
+        layer.fillRect(0,0,320,180);
+        boundary(layer,arena,false);
+      }
+      locationArt = image;
+    }
+    g.drawImage(backdrop,0,0,320,180);
+  }
+
+  function light(g, x, y, r, color, power) {
+    const gradient = g.createRadialGradient(x, y, 0, x, y, r);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, color + "00");
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = power;
+    g.fillStyle = gradient;
+    g.fillRect(x-r, y-r, r*2, r*2);
+    g.restore();
+  }
+
+  function flame(g, x, y, t) {
+    const pulse = Math.sin(t*11 + x) + 0.5*Math.sin(t*23 + y);
+    light(g, x, y, 14 + pulse, "#ff630c", 0.32 + pulse*0.09);
+    if (still) return;
+    g.save();
+    for (let i=1; i<=10; i++) {
+      const age = (t*(0.6 + i%4*0.15) + i*0.39 + x) % 1;
+      const drift = 2*Math.sin(i*7 + 4*age) + 5*Math.cos(i)*age;
+      g.globalAlpha = 1-age;
+      g.fillStyle = i%2 ? "#ffb337" : "#fff4b6";
+      g.fillRect(x + drift, y - age*(12 + i), 0.4, 1);
+    }
+    g.restore();
+  }
+
+  function rain(g, t, harbor) {
+    if (still) return;
+    g.save();
+    g.lineWidth = 0.23;
+    g.strokeStyle = "#d4fdff4d";
+    g.beginPath();
+    for (let i=0; i<(harbor ? 166 : 46); i++) {
+      const y = (t*(86 + i%5*17) + i*37.7) % 190 - 6;
+      const x = (i*117.4 + 330 - y*0.24) % 330;
+      const length = 2 + (i%4);
+      g.moveTo(x, y);
+      g.lineTo(x - length*0.24, y + length);
+    }
+    g.stroke();
+    // Tiny rings appear where the rain meets the planks or cobbles.
+    for (let i=0; i<32; i++) {
+      const age = (t*1.3 + i*0.67) % 1;
+      const x = (i*114 + 41*Math.floor(t*1.3 + i*0.67))%309 + 5;
+      const y = 92 + (i*37.6)%61;
+      g.beginPath();
+      g.globalAlpha = 1 - age;
+      g.ellipse(x,y,0.4 + 3*age,0.24 + age,0,0,tau);
+      g.stroke();
+    }
+    if (harbor) {
+      const storm = Math.max(0, 1 - Math.abs(t%8 - 4)*2);
+      if (storm) light(g, 286, 14, 116, "#a0faff", storm*0.5);
+    }
+    g.restore();
+  }
+
+  function atmosphere(g, scene, time, hype, frenzy) {
+    const t = still ? 0 : time;
+    if (firelight[scene]) {
+      for (const [x,y] of firelight[scene]) flame(g,x,y,t);
+    }
+    if (scene === "district" || scene === "provincial") rain(g,t,scene === "provincial");
+    if (scene === "district") {
+      light(g,199,48,28,"#ff128a",0.14+Math.sin(t*2)*0.04);
+      light(g,278,48,26,"#0dffe0",0.14+Math.cos(t*2)*0.04);
+      return;
+    }
+    if (scene === "pit") {
+      const eyes = 0.12 + hype/260 + 0.06*Math.cos(t*4);
+      light(g,151,29,7,"#ff2418",eyes);
+      light(g,168,29,7,"#ff2418",eyes);
+    }
+    if (scene === "colosseum") light(g,265,15,76,"#ffac56",0.18);
+    // Rose petals fall from the galleries. More spill over the rail as Hype rises.
+    if (still) return;
+    const count = (scene === "colosseum" ? 28 : 0) + Math.floor(hype*0.38) + (frenzy ? 34 : 0);
+    g.save();
+    for (let i=0; i<count; i++) {
+      const age = (t*(0.12 + i%7*0.013) + i*0.37)%1;
+      const x = (i*73.43 + 20 + 13*Math.sin(age*6+i))%320;
+      const y = 24 + age*(60 + (i%6)*18);
+      g.fillStyle = ["#ff3277","#ffc359","#ff597b"][i%3];
+      g.globalAlpha = Math.sin(Math.PI*age)*0.85;
+      g.fillRect(x,y,Math.sin(i+t*4)*1.75,0.7);
+    }
+    g.restore();
+  }
+
+  // A scuffed double line marks the true edge of the playable ellipse.
+  function boundary(g, arena, frenzy) {
+    const {cx,cy,rx,ry} = arena;
+    g.save();
+    g.translate(cx,cy);
+    g.strokeStyle = "#1f090996";
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.ellipse(0,0,rx,ry,0,0,tau);
+    g.stroke();
+    g.strokeStyle = frenzy ? "#ffda4b" : "#ffde9887";
+    g.lineWidth = 0.42;
+    g.stroke();
+    g.setLineDash([9,1,3,0.6,0.6,0.5,6,0.4]);
+    g.lineWidth = 0.23;
+    g.beginPath();
+    g.ellipse(0,0,rx+2.4,ry+1.4,0,0,tau);
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = g.strokeStyle;
+    for (let i=0; i<32; i++) {
+      const a = i*tau/32;
+      const x = Math.cos(a)*(rx+1.2), y = Math.sin(a)*(ry+0.7);
+      const s = i%4 === 0 ? 1.25 : 0.58;
+      g.beginPath();
+      g.moveTo(x-1.6*s,y);
+      g.lineTo(x,y-s);
+      g.lineTo(x+1.6*s,y);
+      g.lineTo(x,y+s);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  function hazard(g, h, t) {
+    if (!assets.get(h.kind)) return false;
+    const spikes = h.kind === "spikes";
+    const warn = spikes && h.phase%2.4 > 1.1;
+    g.save();
+    contact(g,h.x,h.y+2,h.r,false);
+    if (warn) light(g,h.x,h.y,18,"#ff3314",h.on ? 0.95 : 0.4);
+    assets.drawSprite(g,h.kind,h.x,h.y + (spikes ? 8 : 4),{
+      facingRight:false,
+      h:spikes && !h.on ? 14 : undefined,
+      tint:warn ? "#ff3015" : null,
+      tintAlpha:h.on ? 0.5 : 0.23,
+    });
+    if (h.kind === "brazier") flame(g,h.x,h.y-14,still ? 0 : t);
+    g.restore();
+    return true;
+  }
+
+  function gift(g, item, bob) {
+    const color = {heal:"#bbff36",stam:"#41faff",buff:"#ff3771",gold:"#ffe456"}[item.kind];
+    const x = item.x, y = item.y + bob;
+    light(g,x,y,10,color,0.55);
+    if (item.kind === "gold" && assets.drawSprite(g,"gold",x,y+4)) return;
+    g.save();
+    g.translate(x,y);
+    g.fillStyle = "#190f20";
+    g.fillRect(-2,-6,4,5);
+    g.beginPath();
+    g.arc(0,0,4,0,tau);
+    g.fill();
+    g.fillStyle = "#f6ac54";
+    g.fillRect(-1.45,-5.6,2.9,1.3);
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(0,0,3.4,0,tau);
+    g.fill();
+    g.fillStyle = "#fff";
+    g.fillRect(-2,-2,1,1.4);
+    g.fillRect(-1.4,-3.9,2.8,0.6);
+    g.fillStyle = "#291427";
+    if (item.kind === "heal") {
+      g.fillRect(-1.75,-0.25,3.5,1.2);
+      g.fillRect(-0.6,-1.4,1.2,3.5);
+    } else {
+      g.fillRect(-0.6,-1.4,1.2,3);
+    }
+    g.restore();
+  }
+
+  function contact(g,x,y,r,hero) {
+    g.save();
+    g.translate(x,y+0.7);
+    g.scale(r*1.48,r*0.42);
+    const fade = g.createRadialGradient(0,0,0.1,0,0,1);
+    fade.addColorStop(0,"#090308ed");
+    fade.addColorStop(0.58,"#090308b3");
+    fade.addColorStop(1,"#09030800");
+    g.fillStyle = fade;
+    g.fillRect(-1,-1,2,2);
+    g.restore();
+    if (!hero) return;
+    g.save();
+    g.lineWidth = 0.55;
+    g.strokeStyle = "#66fff0d6";
+    g.beginPath();
+    g.ellipse(x,y,r*1.03,r*0.27,0,0.15,Math.PI-0.15);
+    g.stroke();
+    g.restore();
+  }
+
+  function trail(g, arc, style) {
+    const life = arc.life/arc.max;
+    const sweep = arc.arc;
+    const r = arc.range*(0.94 - 0.19*life);
+    const color = {hammer:"#ff9935",dual:"#ff3383",spear:"#58fff0",gladius:"#ff448a"}[style];
+    g.save();
+    g.translate(arc.x, arc.y-9);
+    g.rotate(arc.facing);
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = Math.sqrt(life);
+    if (style === "spear") {
+      for (const y of [-2.5,0,2.5]) {
+        g.fillStyle = y === 0 ? "#fff" : color;
+        g.beginPath();
+        g.moveTo(6,y);
+        g.lineTo(r-5,y-0.65);
+        g.lineTo(r + (y === 0 ? 3 : 0),y);
+        g.lineTo(r-5,y+0.65);
+        g.fill();
+      }
+    } else {
+      const head = sweep*(0.5-0.48*life*life);
+      const tail = sweep*(-0.5+0.45*(1-life)**3);
+      const stroke = (radius,thickness,ink) => {
+        g.fillStyle = ink;
+        g.beginPath();
+        g.arc(0,0,radius,tail,head);
+        for (let i=16; i>=0; i--) {
+          const a = tail + (head-tail)*i/16;
+          const inner = radius - thickness*Math.sin(i*Math.PI/16);
+          g.lineTo(inner*Math.cos(a),inner*Math.sin(a));
+        }
+        g.fill();
+      };
+      stroke(r,style === "hammer" ? 9 : 6,color+"80");
+      stroke(r,2.9,color);
+      stroke(r,0.92,"#fff8dc");
+      stroke(r+1.45,0.35,color);
+      light(g,r*Math.cos(head),r*Math.sin(head),5,color,0.85*life);
+    }
+    g.restore();
+  }
+
+  function guard(g,p,frenzy) {
+    const bash = p.action === "special" && p.specialKind === "bash";
+    const strike = p.action === "special" && p.specialKind === "lunge";
+    if (strike) {
+      trail(g,{x:p.x,y:p.y,facing:p.facing,range:43,life:1-p.actionT/0.28,max:1},"spear");
+      return;
+    }
+    if (p.action !== "block" && !bash) return;
+    const color = frenzy || bash ? "#ffcf51" : "#52fff5";
+    const strength = bash ? Math.max(0, 1-p.actionT/0.32) : 1;
+    g.save();
+    g.translate(p.x,p.y-11);
+    g.rotate(p.facing);
+    g.globalAlpha = strength;
+    const reach = bash ? 14 + 23*(1-strength) : 15;
+    const shield = g.createRadialGradient(0,0,reach-7,0,0,reach);
+    shield.addColorStop(0,color+"00");
+    shield.addColorStop(1,color+"82");
+    g.fillStyle = shield;
+    g.beginPath();
+    g.arc(0,0,reach,-1.12,1.12);
+    g.fill();
+    g.strokeStyle = color;
+    g.lineWidth = 0.6;
+    g.stroke();
+    g.beginPath();
+    g.arc(0,0,reach+1.5,-0.8,0.8);
+    g.stroke();
+    g.translate(reach,0);
+    g.rotate(Math.PI/4);
+    g.fillStyle = "#08222c";
+    g.fillRect(-2,-2,4,4);
+    g.strokeRect(-2,-2,4,4);
+    g.fillStyle = "#fff";
+    g.fillRect(-0.85,-0.85,1.7,1.7);
+    g.restore();
+  }
+
+  window.GS_FX = { background, atmosphere, boundary, hazard, gift, contact, trail, guard };
+})();
