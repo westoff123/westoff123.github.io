@@ -1,4 +1,4 @@
-/* Gladiator Secret — pit combat plus the career that starts when the gate opens.
+/* Rome Wants Blood — pit combat plus the career that starts when the gate opens.
    Top-down fights. No external assets.
    Desktop: WASD, mouse aim, left click attack, right click block, Space dodge.
    Touch: joystick, Attack / Block / Dodge. Aim follows the stick, or the enemy when you stand still. */
@@ -212,7 +212,8 @@
   let introT = 0;
   let bannerT = 0;
   let victoryT = 0;
-  let downT = 0;
+  let verdict = null;
+  let verdictT = 0;
   let shake = 0;
   let shakeX = 0;
   let shakeY = 0;
@@ -261,6 +262,8 @@
   const mouse = { wx: 160, wy: 90, aimOk: false, left: false, right: false };
   const joy = { x: 0, y: 0, active: false };
   const btn = { attack: false, block: false, dodge: false, special: false };
+  // A quick tap can begin and end between frames, especially during hitstop.
+  const taps = new Set();
   let prevSpecial = false;
   let prevDodge = false;
   let attackWas = false;
@@ -584,6 +587,7 @@
   }
 
   function addHype(amount, reason) {
+    if (mode !== "fight" && mode !== "intro") return;
     const mul = (run && window.GS_CAREER.combatMods(run, meta).hypeMul) || 1;
     const before = hype;
     hype = Math.min(100, hype + amount * mul);
@@ -616,14 +620,12 @@
     floater(ARENA.cx, 42, "BOOS", "#9a9088");
   }
 
-  function crowdVerdict(fallen, bossy) {
+  function crowdReward(fallen, bossy) {
     if (hype < 55 && !bossy) return;
-    const thumbs = hype >= 70 || bossy;
     slowMoT = Math.max(slowMoT, bossy ? 0.9 : 0.45);
     timeScale = bossy ? 0.32 : 0.4;
-    if (thumbs) {
+    if (hype >= 70 || bossy) {
       floater(fallen.x, fallen.y - 40, "THE PIT ROARS", "#ffe14a");
-      showBanner("Crowd Verdict", "THE PIT ROARS!", "Favor and coin rain from the stands.", 1.35);
       sfx("crowd", 1);
       if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
       if (run) {
@@ -635,8 +637,6 @@
       maybeDropGift();
       if (hype >= 80) maybeDropGift();
     } else {
-      floater(fallen.x, fallen.y - 36, "THUMBS DOWN", "#ff2d4a");
-      showBanner("Crowd Verdict", "THUMBS DOWN", "They came for blood. You delivered.", 1.2);
       sfx("crowd", 0.7);
     }
     worldFlash = Math.max(worldFlash, 0.85);
@@ -760,6 +760,7 @@
     throwArcs.length = 0;
     afterimages.length = 0;
     hype = 0;
+    verdict = null;
     frenzyT = 0;
     crowdMood = 0;
     stallT = 0;
@@ -921,13 +922,13 @@
       slowMoT = 0.85;
       timeScale = 0.35;
       sfx("horn");
-      crowdVerdict(fallen, true);
+      crowdReward(fallen, true);
     } else if (hype >= 55 || comboHits >= 4) {
       if (comboHits >= 4) {
         slowMoT = Math.max(slowMoT, 0.35);
         timeScale = 0.45;
       }
-      crowdVerdict(fallen, false);
+      crowdReward(fallen, false);
     }
     if (fallen === partner) {
       corpses.push(fallen);
@@ -950,35 +951,85 @@
       spawnWaveEnemy();
       return;
     }
-    if (run && run.endless) {
-      corpses.push(fallen);
-      run.endlessWave = (run.endlessWave | 0) + 1;
-      stats.cleared += 1;
-      const best = meta.endlessBest | 0;
-      if (run.endlessWave > best) {
-        meta.endlessBest = run.endlessWave;
-        window.GS_CAREER.save(meta);
+    stats.cleared += 1;
+    if (act === 1) {
+      banked += [8, 12, 14, 40][fightIndex] || 0;
+      if (fightIndex === FIGHTS.length - 1) gateOpen = true;
+    }
+    judgeBout(true);
+  }
+
+  // The HUD and the single roll at knockout use the same whole percentages.
+  function bloodChance() {
+    return act === 1 ? 100 : Math.round(95 - Math.round(hype) * 35 / 100);
+  }
+
+  function judgeBout(won) {
+    const odds = bloodChance();
+    const blood = odds === 100 || Math.random() * 100 < odds;
+    const card = currentCard();
+    const wave = run && run.endless ? run.endlessWave + 1 : 0;
+    verdict = {
+      won, blood, wave,
+      odds: "Hype " + Math.round(hype) + " · Blood " + odds + "% · Mercy " + (100 - odds) + "%",
+    };
+    mode = "judging";
+    taps.clear();
+    verdictT = wave ? 0.45 : 0.8;
+    hidePrompt();
+    const subject = won ? (wave ? "Wave " + wave + " cleared" : card.title + " down") : "You fell";
+    showBanner(subject, "Rome decides…", verdict.odds, verdictT);
+    announce(subject + ". Rome decides. " + verdict.odds);
+
+    // Commit the loss now, before the reveal, so a reload cannot reroll it.
+    if (!won) {
+      if (blood) bankDeath();
+      else {
+        window.GS_CAREER.onMercy(run, player.hpMax);
+        $("mercy-blurb").textContent = (wave ? "You fell in wave " + wave + ". " : "") + run.note;
       }
-      beginEndlessWave();
+    }
+  }
+
+  function revealVerdict() {
+    const { won, blood, wave, odds } = verdict;
+    hideBanner();
+    if (!won) {
+      mode = blood ? "dead" : "mercy";
+      $(mode + "-odds").textContent = odds;
+      showOverlay(mode);
+      announce("Crowd verdict. " + (blood ? "Blood. " : "Mercy. ") + $(mode + "-blurb").textContent);
+      if (blood) sfx("die");
       return;
     }
-    stats.cleared += 1;
+
     mode = "victory";
-    victoryT = bossy ? 1.55 : 1.2;
-    hidePrompt();
-    if (act === 1) banked += [8, 12, 14, 40][fightIndex] || 0;
-    if (act === 2) {
-      const card = currentCareerFight();
-      showBanner("Down", card ? card.title : "Down", "The street is through the gate.", 1.05);
-      announce((card ? card.title : "The fighter") + " defeated.");
-    } else if (fightIndex >= FIGHTS.length - 1) {
-      gateOpen = true;
-      showBanner("The gate", "It opens", "You are still standing.", 1.15);
-      announce("The Pit Boss falls. The gate opens.");
+    victoryT = wave ? 1.45 : 2.35;
+    const call = blood ? "Blood!" : "Mercy!";
+    let result;
+    if (act === 1) {
+      result = gateOpen ? "The Pit Boss falls. You are free." : "No mercy in the pit. You advance.";
+    } else if (blood) {
+      run.gold += 10;
+      result = "Rome pays for blood. +10 denarii.";
     } else {
-      showBanner("Down", FIGHTS[fightIndex].title, "The next fighter is already walking out.", 1.05);
-      announce(FIGHTS[fightIndex].title + " defeated.");
+      run.fans += 2;
+      result = "Your rival lives. +2 fans.";
     }
+    showBanner("Crowd verdict · " + (wave ? "Wave " + wave : "Victory"), call, result, victoryT);
+    $("banner").dataset.verdict = blood ? "blood" : "mercy";
+    announce("Crowd verdict. " + call + " " + result);
+    crowdReact(1);
+  }
+
+  function finishWave() {
+    corpses.push(enemy);
+    run.endlessWave += 1;
+    if (run.endlessWave > (meta.endlessBest | 0)) {
+      meta.endlessBest = run.endlessWave;
+      window.GS_CAREER.save(meta);
+    }
+    beginEndlessWave();
   }
 
   function triggerRivalRage(e) {
@@ -997,12 +1048,8 @@
     player.alive = false;
     player.hp = 0;
     player.action = "dead";
-    mode = "downed";
-    downT = 0.85;
-    sfx("die");
     bump(0.12, 0.9);
-    hidePrompt();
-    announce("You have been cut down.");
+    judgeBout(false);
   }
 
   function triggerEnrage(e) {
@@ -1105,7 +1152,7 @@
   }
 
   function resolveEnemyHit(e, hit) {
-    if (!player.alive || (mode !== "fight" && mode !== "victory")) return;
+    if (!player.alive || mode !== "fight") return;
     if (!hitOverlaps(e, hit)) return;
     if (player.iFrames > 0) {
       if (player.action === "dodge") {
@@ -1775,18 +1822,20 @@
 
   function gather() {
     const src = readHuman();
-    const dodge = !!src.dodge && !prevDodge;
+    const dodge = taps.has("dodge") || (src.dodge && !prevDodge);
     prevDodge = !!src.dodge;
-    const special = !!src.special && !prevSpecial;
+    const special = taps.has("special") || (src.special && !prevSpecial);
     prevSpecial = !!src.special;
-    const attack = !!src.attack;
+    const attack = src.attack || taps.has("attack");
+    const block = src.block || taps.has("block");
+    taps.clear();
     if (attack && !attackWas) attackBuffer = 0.14;
     attackWas = attack;
     return {
       mx: src.mx || 0,
       my: src.my || 0,
       attack,
-      block: !!src.block,
+      block,
       dodge,
       special,
       aimOk: !!src.aimOk,
@@ -1867,6 +1916,7 @@
 
   function hideBanner() {
     $("banner").hidden = true;
+    delete $("banner").dataset.verdict;
     app.classList.remove("banner-on");
     bannerT = 0;
     if (mode === "fight") refreshLesson();
@@ -1887,7 +1937,7 @@
 
   function showOverlay(which) {
     $("overlay").hidden = false;
-    ["title", "pause", "dead", "champion", "hall", "legend"].forEach((name) => {
+    ["title", "pause", "dead", "mercy", "champion", "hall", "legend"].forEach((name) => {
       $("panel-" + name).hidden = name !== which;
     });
     if (which === "dead") fillStats($("dead-stats"));
@@ -2008,23 +2058,9 @@
     act = 2;
     careerIndex = 0;
     run._index = 0;
-    venue = "street";
-    enemy = null;
-    partner = null;
-    corpses = [];
-    hubSheet = "gate";
-    hubNear = null;
-    mode = "hub";
-    player.x = 160;
-    player.y = 128;
-    player.action = "none";
-    player.alive = true;
-    player.vx = player.vy = 0;
-    syncStreetLook();
-    hideOverlay();
-    showBanner("You are free", run.name, "Two names on the card. You cannot do all of it.", 2.4);
+    returnToTown();
+    showBanner("You are free", run.name, "Build Hype for a shot at Mercy. Even at full Hype, Blood is 60% likely.", 3.2);
     announce("You are free. The career begins.");
-    refreshHub();
     sfx("win");
   }
 
@@ -2041,6 +2077,8 @@
   }
 
   function beginEndlessWave() {
+    verdict = null;
+    lastFightActionT = time;
     const card = window.GS_CAREER.endlessCard(run.endlessWave | 0);
     venue = card.venue;
     buildHazards(venue);
@@ -2068,6 +2106,8 @@
     const f = currentCareerFight();
     if ((!f || !run) && !(run && run.endless)) return;
     if (run.endless) {
+      corpses = [];
+      waveQueue = null;
       window.GS_CAREER.saveRun(run);
       applyCareerCombat(player);
       player.x = 160;
@@ -2165,11 +2205,19 @@
     const f = currentCareerFight();
     if (!f) return;
     const result = window.GS_CAREER.onWin(run, f, player.hp, player.hpMax);
-    syncStreetLook();
     if (f.final) {
       finishChampion();
       return;
     }
+    run.note = result.note;
+    returnToTown();
+    showBanner("Purse +" + result.purse, f.title, run.hp + " health left on you.", 1.8);
+  }
+
+  function returnToTown() {
+    resetArenaFx();
+    hideBanner();
+    hideOverlay();
     enemy = null;
     partner = null;
     corpses = [];
@@ -2178,11 +2226,11 @@
     hubSheet = "gate";
     hubNear = null;
     player.x = 160;
-    player.y = 96;
+    player.y = 128;
+    player.vx = player.vy = 0;
+    player.flash = player.hitstun = 0;
     player.action = "none";
     player.alive = true;
-    run.note = result.note;
-    showBanner("Purse +" + result.purse, f.title, run.hp + " health left on you.", 1.8);
     refreshHub();
   }
 
@@ -2207,6 +2255,10 @@
 
   function advance() {
     hideBanner();
+    if (run && run.endless) {
+      finishWave();
+      return;
+    }
     if (act === 2) {
       concludeCareerFight();
       return;
@@ -2215,11 +2267,11 @@
     else beginFight(fightIndex + 1);
   }
 
-  function finishDeath() {
+  function bankDeath() {
     const foe = currentCard();
     const endlessWave = run && run.endless ? (run.endlessWave | 0) : 0;
     const where = run && run.endless
-      ? "fell in Arena Challenge at wave " + Math.max(1, endlessWave)
+      ? "fell in Arena Challenge at wave " + (endlessWave + 1)
       : run
         ? "fell to " + (foe ? foe.title : "the sand")
         : "fell in the pit" + (foe ? " to " + foe.title : "");
@@ -2241,17 +2293,14 @@
     });
     meta = window.GS_CAREER.load();
     window.GS_CAREER.clearRun();
-    mode = "dead";
-    leaveHubChrome();
-    showOverlay("dead");
-    $("dead-blurb").textContent = endlessWave
-      ? ("Wave " + endlessWave + " claimed you. +" + pts + " Legend. Best wave " + (meta.endlessBest | 0) + ".")
-      : ("The sand keeps the body. The yard keeps the name. +" + pts + " Legend. The next prisoner starts at the first fight.");
-    announce("Run over. Legend plus " + pts + ".");
+    $("dead-blurb").textContent = run && run.endless
+      ? ("Wave " + (endlessWave + 1) + " claimed you. +" + pts + " Legend. Best wave " + (meta.endlessBest | 0) + ".")
+      : ("Rome took your life. +" + pts + " Legend. The next prisoner starts at the first fight.");
   }
 
   function pause() {
-    if (mode === "title" || mode === "dead" || mode === "free" || mode === "paused" || mode === "champion" || mode === "codex") return;
+    if (mode !== "fight" && mode !== "intro" && mode !== "hub") return;
+    taps.clear();
     pausedFrom = mode;
     mode = "paused";
     showOverlay("pause");
@@ -2266,6 +2315,7 @@
   }
 
   function bootTitle() {
+    resetArenaFx();
     mode = "title";
     act = 1;
     run = null;
@@ -2302,7 +2352,7 @@
         ? "A career is still on the street. Enter the pit starts a new prisoner and leaves that one behind."
         : "";
     }
-    announce("Gladiator Secret. A prisoner, then a career, if the gate opens.");
+    announce("Rome Wants Blood. A prisoner, then a career, if the gate opens.");
   }
 
   function resumeCareer() {
@@ -2313,22 +2363,11 @@
     run = saved;
     careerIndex = 0;
     banked = 0;
-    partner = null;
-    corpses = [];
-    venue = "street";
-    hubSheet = "gate";
-    hubNear = null;
     prisonerName = saved.name;
     meta = window.GS_CAREER.load();
     player = makePlayer();
-    player.x = 160;
-    player.y = 96;
-    enemy = null;
-    mode = "hub";
-    syncStreetLook();
-    hideOverlay();
+    returnToTown();
     showBanner("The street", run.name, run.days + (run.days === 1 ? " day" : " days") + " before the gate.", 1.6);
-    refreshHub();
     announce("Career resumed.");
   }
 
@@ -2359,14 +2398,13 @@
   function updateHub(inp, dt) {
     player.flash = Math.max(0, player.flash - dt * 7);
     const mag = Math.hypot(inp.mx, inp.my);
-    if (mag > 0.12 && player.alive) {
-      const sp = 68;
-      player.x = clamp(player.x + (inp.mx / mag) * sp * dt, 22, 298);
-      /* Keep walk line on the wet cobblestone street */
-      player.y = clamp(player.y + (inp.my / mag) * sp * dt, 108, 152);
-      player.facing = Math.atan2(inp.my, inp.mx);
-      player.lastDir = player.facing;
-    }
+    // Keep the chosen sheet open until the player actually moves to a shop.
+    if (mag <= 0.12 || !player.alive) return;
+    const sp = 68;
+    player.x = clamp(player.x + (inp.mx / mag) * sp * dt, 22, 298);
+    player.y = clamp(player.y + (inp.my / mag) * sp * dt, 108, 152);
+    player.facing = Math.atan2(inp.my, inp.mx);
+    player.lastDir = player.facing;
     let st = window.GS_CAREER.stationAt(player.x, player.y, 10);
     if (!st) {
       /* Street proximity: upper shops by X, lower row by full box */
@@ -2474,7 +2512,7 @@
     shakeX *= Math.exp(-8 * dt);
     shakeY *= Math.exp(-8 * dt);
     worldFlash = Math.max(0, worldFlash - dt * 3.2);
-    if (frenzyT > 0) {
+    if (frenzyT > 0 && (mode === "fight" || mode === "intro")) {
       frenzyT -= dt;
       if (frenzyT <= 0) hype = Math.max(0, hype - 35);
     } else if (mode === "fight") {
@@ -2528,7 +2566,7 @@
       player.y = 112 + Math.cos(time * 0.4) * 5;
       return;
     }
-    if (mode === "paused" || mode === "dead" || mode === "free" || mode === "champion" || mode === "codex") return;
+    if (mode === "paused" || mode === "dead" || mode === "mercy" || mode === "free" || mode === "champion" || mode === "codex") return;
 
     if (mode === "hub") {
       if (bannerT > 0) {
@@ -2539,14 +2577,22 @@
       return;
     }
 
-    if (mode === "downed") {
-      downT -= dt;
-      if (player) {
+    if (mode === "judging") {
+      verdictT -= dt;
+      player.flash = Math.max(0, player.flash - step * 8);
+      if (enemy) enemy.flash = Math.max(0, enemy.flash - step * 8);
+      if (!player.alive) {
         player.vx = damp(player.vx, step);
         player.vy = damp(player.vy, step);
         tryMove(player, player.vx * step, player.vy * step);
       }
-      if (downT <= 0) finishDeath();
+      if (verdictT <= 0) revealVerdict();
+      return;
+    }
+
+    if (mode === "victory") {
+      victoryT -= dt;
+      if (victoryT <= 0) advance();
       return;
     }
 
@@ -2555,6 +2601,7 @@
       introT -= step;
       if (bannerT > 0) bannerT -= step;
       stepPlayer(inp, step);
+      if (mode !== "intro") return;
       updateEnemy(step);
       separate();
       updateHazards(step);
@@ -2568,29 +2615,18 @@
       return;
     }
 
-    if (mode === "victory") {
-      victoryT -= step;
-      if (bannerT > 0) { bannerT -= step; if (bannerT <= 0) hideBanner(); }
-      stepPlayer(inp, step);
-      if (enemy) {
-        enemy.vx = damp(enemy.vx, step);
-        enemy.vy = damp(enemy.vy, step);
-        enemy.flash = Math.max(0, enemy.flash - step * 8);
-      }
-      if (victoryT <= 0) advance();
-      return;
-    }
-
     fightTime += step;
     if (bannerT > 0) {
       bannerT -= step;
       if (bannerT <= 0) hideBanner();
     }
     stepPlayer(inp, step);
-    if (!player.alive) return;
+    if (mode !== "fight") return;
     updateEnemy(step);
+    if (mode !== "fight") return;
     separate();
     updateHazards(step);
+    if (mode !== "fight") return;
     collectGifts(step);
     checkLesson();
   }
@@ -3673,6 +3709,8 @@
   function drawArenaCrowdOverlay(g) {
     const hypeN = hype / 100;
     const frenzy = frenzyT > 0;
+    const verdictColor = verdict && mode === "victory"
+      ? (verdict.blood ? "rgba(255,32,50," : "rgba(46,240,224,") : null;
     /* Soft torch glows over the painted upper stands — no chunky silhouette bars */
     g.save();
     g.globalCompositeOperation = "lighter";
@@ -3681,11 +3719,11 @@
       { x: 188, y: 12 }, { x: 228, y: 16 }, { x: 264, y: 14 }, { x: 296, y: 18 },
     ];
     torches.forEach((t, i) => {
-      const cyan = i % 2 === 0;
-      const a = (0.14 + hypeN * 0.22 + (frenzy ? 0.16 : 0)) * (0.65 + 0.35 * Math.sin(time * 7.5 + i * 0.9));
+      const glow = verdictColor || (i % 2 === 0 ? "rgba(46,240,224," : "rgba(255,61,184,");
+      const a = (verdictColor ? 0.85 : 0.14 + hypeN * 0.22 + (frenzy ? 0.16 : 0)) * (0.65 + 0.35 * Math.sin(time * 7.5 + i * 0.9));
       const r = 11 + hypeN * 6 + (frenzy ? 4 : 0);
       const rad = g.createRadialGradient(t.x, t.y, 1, t.x, t.y, r);
-      rad.addColorStop(0, (cyan ? "rgba(46,240,224," : "rgba(255,61,184,") + a.toFixed(2) + ")");
+      rad.addColorStop(0, glow + a.toFixed(2) + ")");
       rad.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = rad;
       g.beginPath();
@@ -4062,22 +4100,27 @@
     app.dataset.ehp = enemy && enemy.alive ? String(Math.ceil(enemy.hp)) : "0";
     app.dataset.pattern = enemy && enemy.pattern ? enemy.pattern.id : "";
     app.dataset.lesson = lessonId() || "";
-    app.dataset.hype = String(Math.round(hype));
+    const level = String(Math.round(hype));
+    const odds = "Blood " + bloodChance() + "%";
+    if (app.dataset.hype !== level || $("blood-odds").textContent !== odds) {
+      app.dataset.hype = level;
+      $("hype-value").textContent = level;
+      $("blood-odds").textContent = odds;
+      $("hy-bar").setAttribute("aria-valuenow", level);
+      $("hy-bar").setAttribute("aria-valuetext", level + " Hype. " + odds);
+    }
     app.dataset.frenzy = frenzyT > 0 ? "1" : "0";
     const hpP = player.hpMax ? player.hp / player.hpMax : 0;
     const stP = player.stamMax ? player.stam / player.stamMax : 0;
     const hyP = hype / 100;
     $("hp-fill").style.transform = "scaleX(" + Math.max(0, hpP) + ")";
     $("st-fill").style.transform = "scaleX(" + Math.max(0, stP) + ")";
-    if ($("hy-fill")) $("hy-fill").style.transform = "scaleX(" + Math.max(0, hyP) + ")";
+    $("hy-fill").style.transform = "scaleX(" + hyP + ")";
     $("hp-bar").setAttribute("aria-valuenow", String(Math.ceil(player.hp)));
     $("hp-bar").setAttribute("aria-valuemax", String(player.hpMax));
     $("st-bar").setAttribute("aria-valuenow", String(Math.ceil(player.stam)));
     $("st-bar").classList.toggle("low", stP < 0.22 && mode === "fight");
-    if ($("hy-bar")) {
-      $("hy-bar").setAttribute("aria-valuenow", String(Math.round(hype)));
-      $("hy-bar").classList.toggle("hot", hype >= 70 || frenzyT > 0);
-    }
+    $("hy-bar").classList.toggle("hot", hype >= 70);
     const f = currentCard();
     if (mode === "hub" && run) $("fight-name").textContent = window.GS_CAREER.fameTitle(run.fame) + " — " + run.name;
     else if (f) $("fight-name").textContent = f.kicker + " — " + f.title;
@@ -4116,27 +4159,17 @@
   function layout() {
     const stage = document.querySelector(".stage");
     const rect = stage.getBoundingClientRect();
-    const controls = $("touch");
-    const controlsH = controls.hidden ? 0 : 0;
-    const fit = Math.min(rect.width / W, rect.height / H);
-    /* Prefer integer multiples of logical size for crisp pixels; CSS sizes the hi-res buffer */
-    const integer = Math.max(1, Math.floor(fit));
-    let cssW;
-    let cssH;
-    if (integer >= 1 && W * integer <= rect.width + 1 && H * integer <= rect.height + 1) {
-      cssW = W * integer;
-      cssH = H * integer;
-    } else {
-      cssW = Math.max(1, Math.floor(W * fit));
-      cssH = Math.max(1, Math.floor(H * fit));
-    }
+    // Use the available width on phones and integer scales on larger screens.
+    const scale = Math.floor(Math.min(rect.width / W, rect.height / H));
+    const fit = scale >= 2 ? scale : Math.min((rect.width - 8) / W, (rect.height - 6) / H);
+    const cssW = Math.max(1, Math.floor(W * fit));
+    const cssH = Math.max(1, Math.floor(H * fit));
     screen.width = RW;
     screen.height = RH;
     screen.style.width = cssW + "px";
     screen.style.height = cssH + "px";
     frameEl.style.width = cssW + "px";
     frameEl.style.height = cssH + "px";
-    void controlsH;
   }
 
   function toWorld(clientX, clientY) {
@@ -4158,10 +4191,11 @@
 
   function bindHold(el, name) {
     el.addEventListener("pointerdown", (e) => {
-      if (mode === "title" || mode === "dead" || mode === "free" || mode === "paused") return;
+      if (mode !== "fight" && mode !== "intro") return;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       btn[name] = true;
+      taps.add(name);
       el.classList.add("is-down");
     });
     const up = () => {
@@ -4169,14 +4203,17 @@
       el.classList.remove("is-down");
     };
     el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointercancel", () => {
+      taps.delete(name);
+      up();
+    });
   }
 
   function bind() {
     detectTouch();
     matchMedia("(pointer: coarse)").addEventListener("change", detectTouch);
     window.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "touch") {
+      if (e.pointerType === "touch" && !forcedTouch) {
         forcedTouch = true;
         detectTouch();
       }
@@ -4184,6 +4221,11 @@
     }, true);
 
     window.addEventListener("keydown", (e) => {
+      if (mode === "mercy" && (e.code === "Space" || e.code === "Enter")) {
+        e.preventDefault();
+        if (!e.repeat) returnToTown();
+        return;
+      }
       const onHubButton = mode === "hub" && e.target && e.target.closest && e.target.closest("#hub-dock button");
       if (onHubButton && (e.code === "Space" || e.code === "Enter")) return;
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
@@ -4224,6 +4266,7 @@
       mouse.left = false;
       mouse.right = false;
       btn.attack = btn.block = btn.dodge = btn.special = false;
+      taps.clear();
       joy.active = false;
       joy.x = joy.y = 0;
       $("knob").style.transform = "translate(-50%, -50%)";
@@ -4295,6 +4338,7 @@
     $("btn-resume-career").addEventListener("click", () => { sfx("ui"); resumeCareer(); });
     $("btn-resume").addEventListener("click", () => { sfx("ui"); resume(); });
     $("btn-restart").addEventListener("click", () => { sfx("ui"); startRun(); });
+    $("btn-town").addEventListener("click", returnToTown);
     $("btn-again").addEventListener("click", () => { sfx("ui"); startRun(); });
     $("btn-dead-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-pause").addEventListener("click", () => { sfx("ui"); pause(); });
@@ -4320,6 +4364,7 @@
     $("btn-mute-title").addEventListener("click", toggleMute);
 
     window.addEventListener("resize", layout);
+    if (window.ResizeObserver) new ResizeObserver(layout).observe(document.querySelector(".stage"));
   }
 
   function frame(now) {

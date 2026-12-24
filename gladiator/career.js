@@ -1,4 +1,4 @@
-/* Gladiator Secret — career, Act II, legend.
+/* Rome Wants Blood — career, Act II, legend.
    Plain data and rules. Combat stays in game.js. */
 (function () {
   "use strict";
@@ -818,8 +818,9 @@
     run.cosmetic = LOOKS[run.cosmetic] ? run.cosmetic : "none";
     run.relics = Array.isArray(run.relics) ? run.relics.filter((id) => !!RELICS[id]) : [];
     run.frenzyStacks = Math.max(0, Math.min(4, run.frenzyStacks | 0));
-    run.endless = !!run.endless;
-    run.endlessWave = run.endlessWave | 0;
+    // Saves resume in town. A previous challenge must not override the next card.
+    run.endless = false;
+    run.endlessWave = 0;
     run.currentId = null;
     if (!run.note) run.note = "The gate still has your name.";
     return run;
@@ -1013,6 +1014,17 @@
       return { ok: true, fight: true, endless: true, msg: "Arena Challenge" };
     }
     return { ok: false, msg: "Nothing happens." };
+  }
+
+  function onMercy(run, fightMax) {
+    run.currentId = null;
+    run.endless = false;
+    run.endlessWave = 0;
+    run.lastTaken = fightMax;
+    run.hp = 25;
+    freshness(run);
+    run.note = "The crowd spared you. No purse. You have " + run.hp + " HP and three days to recover.";
+    saveRun(run);
   }
 
   function onWin(run, fight, hp, fightMax) {
@@ -1418,6 +1430,7 @@
     clearRun: clearRun,
     perform: perform,
     onWin: onWin,
+    onMercy: onMercy,
     combatMods: combatMods,
     legendBody: legendBody,
     stationAt: stationAt,

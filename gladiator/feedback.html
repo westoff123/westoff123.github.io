@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<meta name="description" content="Playtest feedback for Easton's game Gladiator Secret. About 2–3 minutes.">
-<title>Gladiator Secret — Playtest Feedback</title>
+<meta name="description" content="Playtest feedback for Easton's game Rome Wants Blood. About 2–3 minutes.">
+<title>Rome Wants Blood — Playtest Feedback</title>
 <link rel="stylesheet" href="../site.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
 <main class="wrap">
   <header class="hero">
     <p class="eyebrow">Playtest survey</p>
-    <h1>Gladiator Secret — Playtest Feedback</h1>
+    <h1>Rome Wants Blood — Playtest Feedback</h1>
     <p class="lede">Thanks for playtesting Easton's gladiator game! This takes about 2–3 minutes. Honest answers help way more than polite ones — there are no wrong answers.</p>
     <p class="played">Haven't played yet? <a href="./">Start a run</a> first.</p>
   </header>
@@ -29,7 +29,7 @@
   <section id="confirm" class="confirm" hidden aria-labelledby="confirm-title">
     <p class="eyebrow">Received</p>
     <h2 id="confirm-title" tabindex="-1">Thank you — Easton will read this.</h2>
-    <p id="confirm-text">Honest answers are how the next version of Gladiator Secret gets better.</p>
+    <p id="confirm-text">Honest answers are how the next version of Rome Wants Blood gets better.</p>
     <a class="again" href="./">Play another run</a>
   </section>
 
@@ -74,7 +74,7 @@
       <legend>
         <span class="q-title">
           <span class="num" aria-hidden="true">3</span>
-          <span class="ask" id="q3-ask">Overall, how enjoyable or unenjoyable was Gladiator Secret? <span class="tag req">Required</span></span>
+          <span class="ask" id="q3-ask">Overall, how enjoyable or unenjoyable was Rome Wants Blood? <span class="tag req">Required</span></span>
         </span>
       </legend>
       <div class="scale-block">
@@ -250,10 +250,10 @@
       <legend>
         <span class="q-title">
           <span class="num" aria-hidden="true">10</span>
-          <span class="ask" id="q10-ask">Got an idea for an official title? The working title is Gladiator Secret. <span class="tag opt">Optional</span></span>
+          <span class="ask" id="q10-ask">How did the crowd’s Blood or Mercy verdict affect the way you fought? <span class="tag opt">Optional</span></span>
         </span>
       </legend>
-      <input id="title-idea" name="title-idea" type="text" maxlength="200" aria-labelledby="q10-ask" autocomplete="off" placeholder="Pitch a name, or write &quot;Keep Gladiator Secret.&quot;">
+      <input id="crowd-verdict" name="crowd-verdict" type="text" maxlength="200" aria-labelledby="q10-ask" autocomplete="off" placeholder="Tell us about a moment in the pit.">
     </fieldset>
 
     <fieldset class="q" id="q11">
@@ -275,7 +275,7 @@
     <noscript><p class="banner error">Sending feedback needs JavaScript enabled.</p></noscript>
   </form>
 
-  <footer>Easton · Gladiator Secret</footer>
+  <footer>Easton · Rome Wants Blood</footer>
 </main>
 
 <script>
@@ -289,7 +289,7 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
     { name: "progress", label: "In your best run, how far did you get?", required: true },
     {
       name: "enjoyment",
-      label: "Overall, how enjoyable or unenjoyable was Gladiator Secret? (1 = Very unenjoyable, 3 = Mixed, 5 = Very enjoyable)",
+      label: "Overall, how enjoyable or unenjoyable was Rome Wants Blood? (1 = Very unenjoyable, 3 = Mixed, 5 = Very enjoyable)",
       required: true,
       scale: true
     },
@@ -317,7 +317,7 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
     },
     { name: "favorite", label: "What was your favorite moment, or what hooked you?", required: true, text: true },
     { name: "frustration", label: "What was the biggest frustration, confusing part, or bug you hit?", required: true, text: true },
-    { name: "title-idea", label: "Got an idea for an official title? The working title is Gladiator Secret.", text: true },
+    { name: "crowd-verdict", label: "How did the crowd’s Blood or Mercy verdict affect the way you fought?", text: true },
     { name: "handle", label: "Your name or handle, so Easton knows who submitted this", text: true }
   ];
 
@@ -428,8 +428,8 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
     form.hidden = true;
     confirmEl.hidden = false;
     confirmText.textContent = handle
-      ? "Thanks, " + handle + ". Honest answers are how the next version of Gladiator Secret gets better."
-      : "Honest answers are how the next version of Gladiator Secret gets better.";
+      ? "Thanks, " + handle + ". Honest answers are how the next version of Rome Wants Blood gets better."
+      : "Honest answers are how the next version of Rome Wants Blood gets better.";
     announce("Feedback sent. Thank you.");
     confirmTitle.focus({ preventScroll: true });
     confirmEl.scrollIntoView({ behavior: "auto", block: "start" });
@@ -440,7 +440,7 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
     if (sending) return;
     clearError();
 
-    ["favorite", "frustration", "title-idea", "handle"].forEach(function (name) {
+    ["favorite", "frustration", "crowd-verdict", "handle"].forEach(function (name) {
       if (form.elements[name]) form.elements[name].value = textValue(name);
     });
 
@@ -466,7 +466,7 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
       if (!value) return;
       payload[question.label] = question.scale ? value + " / 5" : value;
     });
-    payload._subject = "Gladiator Secret Playtest Feedback";
+    payload._subject = "Rome Wants Blood Playtest Feedback";
     payload._template = "table";
     payload._captcha = "false";
     payload._honey = "";

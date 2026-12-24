@@ -43,8 +43,8 @@ nav a[aria-current]::after{content:'';position:absolute;inset:auto -6px 4px;heig
 .tag{gap:12px}
 .tag::before,.bulletin i{content:'';display:block;width:38px;height:15px;background:repeating-linear-gradient(90deg,var(--pink) 0 6px,transparent 6px 10px);transform:skew(-23deg);margin-left:3px}
 h1{margin:17px 0 12px;transform:rotate(-2deg);transform-origin:left center}
-h1 span{display:block;font:normal min(8.7vw,121px)/1.05 var(--title);letter-spacing:-.02em;text-transform:uppercase;transform:skew(-5deg);mask-image:var(--distress)}
-h1 img{display:block;width:86%;margin:-1% 0 0 -1%;transform:rotate(-3deg);mask-image:var(--distress)}
+h1 span{display:block;font:normal min(7.3vw,103px)/1.05 var(--title);white-space:nowrap;letter-spacing:-.02em;text-transform:uppercase;transform:skew(-5deg);mask-image:var(--distress)}
+h1 img{display:block;height:auto;width:86%;margin:-1% 0 0 -1%;transform:rotate(-3deg);mask-image:var(--distress)}
 .lead p,.invite p{max-width:43ch;font-size:clamp(16px,1.38vw,19px);text-wrap:pretty}
 .lead p{color:#e1dfda}
 .actions{gap:clamp(22px,2.4vw,36px);margin-top:26px}
@@ -139,7 +139,7 @@ footer span{margin-right:auto}
  .sticker strong{font-size:clamp(15px,4vw,20px);margin:1px 0}.rating{font-size:13px}
  .tag{font-size:12px;gap:8px}.tag::before{width:30px;height:12px}
  h1{margin:15px 0 12px;transform:rotate(-1.5deg);display:flex;gap:1.5%;align-items:center}
- h1 span{font-size:min(11.8vw,73px)}
+ h1 span{font-size:min(9.6vw,60px)}
  h1 img{width:48%;margin:2.8% 0 0;transform:rotate(-4deg)}
  .lead p,.invite p{max-width:100%;font-size:16px}
  .actions{gap:25px;margin-top:18px}
