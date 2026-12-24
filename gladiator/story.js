@@ -264,6 +264,7 @@
     if (effects.flag) state.flags[effects.flag] = true;
     if (effects.flag2) state.flags[effects.flag2] = true;
     if (effects.clue && Data().CLUES[effects.clue]) state.clues[effects.clue] = true;
+    if (effects.clue2 && Data().CLUES[effects.clue2]) state.clues[effects.clue2] = true;
   }
 
   function consumeBeat(beat) {
