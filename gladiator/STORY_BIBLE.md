@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Act I dialogue exists in code; Acts II–V and finale systems are planned.  
+**Status:** Act I dialogue + Act II character missions exist in code; Acts III–V and finale systems are planned.  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---
@@ -276,12 +276,12 @@ Tie this to Felix’s Act V choice (leash vs replacement bookie).
 
 ### Act I minor cleanup notes
 
-Tracked for a future dialogue pass (do **not** treat as done until code lands):
+Landed in code (Act I alignment + Act II missions pass):
 
-1. **Kaeso:** Update Act I line from **“brother”** → **“son”** (current beat still says brother).
-2. **Livia:** Soften Act I lines to match grounded / normal personality (less cartoon-edgy).
-3. **Nix:** Add real gameplay tips in Act I — **`Q` salute**, **perfect blocks**.
-4. **District Ledger:** Remove the spoiler text **“Run 3+ wakes the echoes”** from the empty-clues copy.
+1. **Kaeso:** Act I line uses **son** (not brother); auctioned Kaeso-forged kit called out.
+2. **Livia:** Act I lines softened to grounded / normal personality.
+3. **Nix:** Act I tips cover **`Q` salute** and **perfect blocks**.
+4. **District Ledger:** Empty-clues copy is spoiler-free (*“Just street noise so far…”*).
 
 ---
 
