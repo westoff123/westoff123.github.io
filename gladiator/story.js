@@ -122,6 +122,10 @@
       previousCrownName: "",
       endings: {},
       crownComplete: false,
+      /* VERSION 7+ — district street events (once per cycle, act-gated) */
+      streetSeen: {},
+      streetLog: [],
+      pendingStreetCheck: false,
     };
   }
 
@@ -227,7 +231,8 @@
       };
     }
     base.missions = migrateMissions(raw.missions);
-    /* VERSION 5 → 6: preserve Act I–IV progress; add cycle fields with safe defaults. */
+    /* VERSION 5 → 6: preserve Act I–IV progress; add cycle fields with safe defaults.
+       VERSION 6 → 7: street events (seen/log) default empty; never wipe Act I–V / NG+ progress. */
     base.cycleCount = Math.max(0, raw.cycleCount | 0);
     base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
       ? raw.bookieIdentity
@@ -259,6 +264,20 @@
     base.fallenRunners = fallen;
     base.runHistory = fallen.slice();
     base.lastEvent = migrateLastEvent(raw.lastEvent);
+    base.streetSeen = {};
+    if (raw.streetSeen && typeof raw.streetSeen === "object") {
+      Object.keys(raw.streetSeen).forEach((k) => { if (raw.streetSeen[k]) base.streetSeen[k] = true; });
+    }
+    base.streetLog = Array.isArray(raw.streetLog)
+      ? raw.streetLog.slice(-24).map((row) => ({
+          id: String((row && row.id) || "").slice(0, 64),
+          title: String((row && row.title) || "").slice(0, 80),
+          act: String((row && row.act) || "").slice(0, 8),
+          choice: String((row && row.choice) || "").slice(0, 120),
+          at: Math.max(0, (row && row.at) | 0),
+        })).filter((row) => row.id)
+      : [];
+    base.pendingStreetCheck = !!raw.pendingStreetCheck;
     base.version = Data().VERSION;
     return base;
   }
@@ -1340,6 +1359,8 @@
       unlockActIV(bout);
       unlockActV(bout);
     }
+    /* At most one street event queued per bout return. */
+    state.pendingStreetCheck = true;
     save(state);
   }
 
@@ -1704,6 +1725,23 @@
     if (effects.clearBout) {
       if (state.lastEvent) state.lastEvent.bout = null;
     }
+    if (effects.gold) {
+      const run = activeRun();
+      if (run) {
+        run.gold = Math.max(0, (run.gold | 0) + (effects.gold | 0));
+        if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+      }
+    }
+    if (effects.heal) {
+      const run = activeRun();
+      if (run) {
+        const max = (window.GS_CAREER && window.GS_CAREER.hpMax)
+          ? window.GS_CAREER.hpMax(run)
+          : Math.max(run.hp | 0, 100);
+        run.hp = Math.max(1, Math.min(max, (run.hp | 0) + (effects.heal | 0)));
+        if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+      }
+    }
   }
 
   function consumeBeat(beat) {
@@ -1778,6 +1816,9 @@
     state.attitude = attitude;
     state.reputation = reputation;
     state.clues = cluesKeep;
+    state.streetSeen = {};
+    state.streetLog = [];
+    state.pendingStreetCheck = false;
     state.flags["ng-plus"] = true;
     state.flags["leader-named"] = true;
     state.flags["cycle-" + cycleCount] = true;
@@ -1837,13 +1878,15 @@
 
     const card = el("div", "story-card accent-" + accentFor(beat.character) +
       (beat.character === "leader" ? " crown-card" : ""));
-    const kicker = beat.character === "leader"
-      ? ("High Box · Act " + actNumber() + " · " + actTitle())
-      : beat.reactive
-        ? "Street reaction · Act " + actNumber()
-        : beat.echo
-          ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
-          : "District talk · Act " + actNumber();
+    const kicker = beat.streetEvent
+      ? ("STREET EVENT · ACT " + (beat.act || actNumber()))
+      : beat.character === "leader"
+        ? ("High Box · Act " + actNumber() + " · " + actTitle())
+        : beat.reactive
+          ? "Street reaction · Act " + actNumber()
+          : beat.echo
+            ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
+            : "District talk · Act " + actNumber();
     card.appendChild(el("p", "story-kicker", kicker));
 
     const nameplate = el("div", "story-nameplate");
@@ -1955,6 +1998,135 @@
     return true;
   }
 
+  function streetEventList() {
+    return (Data().STREET_EVENTS || []).slice().sort((a, b) => {
+      const ao = (a.order | 0) + (String(a.act || "").charCodeAt(0) | 0) * 1000;
+      const bo = (b.order | 0) + (String(b.act || "").charCodeAt(0) | 0) * 1000;
+      return ao - bo;
+    });
+  }
+
+  function streetActMatches(ev) {
+    if (!ev || !ev.act) return false;
+    return String(ev.act) === String(actNumber());
+  }
+
+  function streetEligible(ev) {
+    if (!ev || !ev.id) return false;
+    if (ev.once !== false && state.streetSeen && state.streetSeen[ev.id]) return false;
+    if (!streetActMatches(ev)) return false;
+    if (ev.requireFlag && !state.flags[ev.requireFlag]) return false;
+    if (ev.forbidFlag && state.flags[ev.forbidFlag]) return false;
+    return true;
+  }
+
+  function pickStreetEvent() {
+    const pool = streetEventList().filter(streetEligible);
+    if (!pool.length) return null;
+    pool.sort((a, b) => (a.order | 0) - (b.order | 0));
+    return pool[0];
+  }
+
+  function consumeStreetEvent(ev, choiceText) {
+    if (!ev || !ev.id) return;
+    state.streetSeen = state.streetSeen || {};
+    state.streetSeen[ev.id] = true;
+    state.seenIds[ev.id] = true;
+    state.flags["street-" + ev.id] = true;
+    state.streetLog = state.streetLog || [];
+    state.streetLog.push({
+      id: ev.id,
+      title: ev.title || ev.id,
+      act: ev.act || actNumber(),
+      choice: String(choiceText || "").slice(0, 120),
+      at: Math.max(1, state.runNumber | 0),
+    });
+    if (state.streetLog.length > 24) state.streetLog = state.streetLog.slice(-24);
+  }
+
+  function materializeStreetEvent(ev) {
+    if (!ev) return null;
+    return Object.assign({}, ev, {
+      streetEvent: true,
+      lines: fillLines(ev.lines),
+      choices: (ev.choices || []).map((c) => Object.assign({}, c, {
+        text: fillRaw(c.text),
+        reply: c.reply ? fillLines(c.reply) : c.reply,
+      })),
+    });
+  }
+
+  function openStreetEvent(ev) {
+    if (!ev) return false;
+    if (!characterWho(ev.character)) return false;
+    session.beat = materializeStreetEvent(ev);
+    session.lineIndex = 0;
+    session.choiceMade = false;
+    session.showingReply = false;
+    session.streetChoiceLogged = false;
+    /* Mark seen on open so Skip still counts as lived-through once. */
+    if (!(state.streetSeen && state.streetSeen[ev.id])) {
+      consumeStreetEvent(ev, "");
+      save(state);
+    }
+    paintDialogue();
+    return true;
+  }
+
+  /** Queue a street-event check for the next hub paint (mercy return, debug). */
+  function armStreetCheck() {
+    state.pendingStreetCheck = true;
+    save(state);
+    return true;
+  }
+
+  /** After a bout return: at most one eligible street event for the current act. */
+  function tryStreetEvent(opts) {
+    opts = opts || {};
+    if (!opts.force) {
+      if (!state.pendingStreetCheck) return null;
+      state.pendingStreetCheck = false;
+      save(state);
+    } else {
+      state.pendingStreetCheck = false;
+    }
+    if (isOpen() && !opts.force) return null;
+    const ev = opts.id
+      ? streetEventList().find((e) => e.id === opts.id)
+      : pickStreetEvent();
+    if (!ev) return null;
+    if (opts.force) {
+      /* Debug force: allow replay without wiping cycle progress permanently — temp clear seen. */
+      if (state.streetSeen) delete state.streetSeen[ev.id];
+    }
+    openStreetEvent(ev);
+    return ev;
+  }
+
+  function triggerStreetEvent(id) {
+    if (!id) return false;
+    const ev = streetEventList().find((e) => e.id === id);
+    if (!ev) return false;
+    state.pendingStreetCheck = false;
+    if (state.streetSeen) delete state.streetSeen[ev.id];
+    return openStreetEvent(ev);
+  }
+
+  function listStreetEvents() {
+    const act = actNumber();
+    return streetEventList().map((ev) => ({
+      id: ev.id,
+      act: ev.act,
+      title: ev.title || ev.id,
+      character: ev.character,
+      scene: ev.scene || "district",
+      once: ev.once !== false,
+      seen: !!(state.streetSeen && state.streetSeen[ev.id]),
+      eligibleNow: streetEligible(ev),
+      currentAct: act,
+    }));
+  }
+
   function advanceLine() {
     if (!session.beat || session.choiceMade) return;
     if (session.lineIndex < session.beat.lines.length - 1) {
@@ -1969,6 +2141,14 @@
     if (!choice) return;
     if (choice.tone) bumpReputation(choice.tone, 1);
     applyEffects(choice.effects);
+    if (session.beat.streetEvent && !session.streetChoiceLogged) {
+      session.streetChoiceLogged = true;
+      const log = state.streetLog || [];
+      const last = log.length ? log[log.length - 1] : null;
+      if (last && last.id === session.beat.id) {
+        last.choice = String(choice.text || "").slice(0, 120);
+      }
+    }
     save(state);
     if (choice.followUp && (choice.followUp.lines || choice.followUp.choices)) {
       const fu = choice.followUp;
@@ -2293,6 +2473,28 @@
     }
     card.appendChild(fallen);
 
+    const street = el("div", "ledger-block ledger-street");
+    const streetTotal = (Data().STREET_EVENTS || []).length;
+    const streetSeenN = Object.keys(state.streetSeen || {}).filter((id) => state.streetSeen[id]).length;
+    street.appendChild(el("h3", null, "Street Events · " + streetSeenN + " / " + streetTotal));
+    const streetLog = state.streetLog || [];
+    if (!streetLog.length) {
+      street.appendChild(el("p", "dim", "No street moments logged yet. Win a bout and come back to the district."));
+    } else {
+      const ul = el("ul", "ledger-list street-list");
+      streetLog.slice().reverse().forEach((row) => {
+        const meta = (Data().STREET_EVENTS || []).find((e) => e.id === row.id);
+        const li = el("li", "street-row");
+        li.appendChild(el("b", null, (row.title || row.id) + " · Act " + (row.act || "?")));
+        li.appendChild(document.createTextNode(
+          " — " + ((meta && meta.ledger) || "A street moment.") +
+          (row.choice ? (" Choice: “" + row.choice + "”") : "")));
+        ul.appendChild(li);
+      });
+      street.appendChild(ul);
+    }
+    card.appendChild(street);
+
     const clues = el("div", "ledger-block");
     clues.appendChild(el("h3", null, "Legend clues"));
     const found = Object.keys(state.clues).filter((id) => state.clues[id] && Data().CLUES[id]);
@@ -2421,11 +2623,65 @@
     root.appendChild(stage);
   }
 
+  function streetOverheardKey() {
+    const map = [
+      ["street-paid-livia-debt", "street-collector"],
+      ["street-stalled-collector", "street-collector"],
+      ["street-partial-livia-debt", "street-collector"],
+      ["street-collector-hustle", "street-collector"],
+      ["street-helped-grain-cart", "street-grain"],
+      ["street-yelled-grain-guards", "street-grain"],
+      ["street-watched-grain-riot", "street-grain"],
+      ["street-bet-grain-riot", "street-grain"],
+      ["street-schooled-magistrate", "street-magistrate"],
+      ["street-plied-magistrate", "street-magistrate"],
+      ["street-ejected-magistrate", "street-magistrate"],
+      ["street-taught-magistrate-paid", "street-magistrate"],
+      ["street-paid-kaeso-fine", "street-bad-iron"],
+      ["street-argued-iron-fine", "street-bad-iron"],
+      ["street-learned-iron-route", "street-bad-iron"],
+      ["street-bought-bad-scrap", "street-bad-iron"],
+      ["street-guarded-funeral-cart", "street-funeral"],
+      ["street-let-greaves-go", "street-funeral"],
+      ["street-walked-funeral-cart", "street-funeral"],
+      ["street-asked-funeral-count", "street-funeral"],
+      ["street-spared-chalk-boy", "street-forged"],
+      ["street-let-felix-collect", "street-forged"],
+      ["street-exposed-forged-slips", "street-forged"],
+      ["street-bought-blank-slips", "street-forged"],
+      ["street-paid-festival-levy", "street-levy"],
+      ["street-dared-levy-clerks", "street-levy"],
+      ["street-negotiated-levy", "street-levy"],
+      ["street-sold-levy-story", "street-levy"],
+      ["street-veteran-met", "street-veteran"],
+      ["street-sent-yard-kid-away", "street-yard-kid"],
+      ["street-told-yard-kid-truth", "street-yard-kid"],
+      ["street-sent-yard-kid-forge", "street-yard-kid"],
+      ["street-bought-yard-kid-sword", "street-yard-kid"],
+    ];
+    const hits = [];
+    for (let i = 0; i < map.length; i++) {
+      const flag = map[i][0];
+      const key = map[i][1];
+      if (state.flags[flag] || (state.callbacks && state.callbacks[flag])) hits.push(key);
+    }
+    if (!hits.length) return null;
+    return hits[(state.lifetimeWins + state.deaths) % hits.length];
+  }
+
   function overheardLine() {
     const pool = Data().OVERHEARD || {};
     const ev = state.lastEvent || emptyLastEvent();
     const prev = lastFallen();
     let key = "idle";
+    const streetKey = streetOverheardKey();
+    if (streetKey && pool[streetKey] && pool[streetKey].length &&
+        ((state.lifetimeWins + state.deaths) % 3 === 0 || (state.streetLog && state.streetLog.length))) {
+      if ((state.lifetimeWins + state.deaths) % 2 === 0) {
+        const pick = pool[streetKey][(state.lifetimeWins + state.deaths) % pool[streetKey].length];
+        return fillRaw(pick);
+      }
+    }
     if (state.flags["ng-plus"] && (state.cycleCount | 0) > 0 && pool.ng && pool.ng.length) {
       if (state.flags["bookie-cassius"] && pool["ng-cassius"] && ((state.lifetimeWins + state.deaths) % 3 === 0)) {
         const pick = pool["ng-cassius"][(state.lifetimeWins + state.deaths) % pool["ng-cassius"].length];
@@ -2815,6 +3071,19 @@
     dismissHighBoxFlash(true);
     dismissToast();
     ensureOverheard(dock);
+    if (state.pendingStreetCheck && !isOpen()) {
+      /* Defer so hub chrome paints under the dialogue stage. */
+      const pending = true;
+      state.pendingStreetCheck = false;
+      save(state);
+      if (pending) {
+        setTimeout(() => {
+          if (isOpen()) return;
+          const ev = pickStreetEvent();
+          if (ev) openStreetEvent(ev);
+        }, 40);
+      }
+    }
     const row = dock.querySelector(".hub-row");
     ensureBookieAndLedgerTabs(row);
     decorateHubTabs(row);
@@ -3046,6 +3315,11 @@
     hubToChar: hubToChar,
     openTalk: openTalk,
     forceBeat: forceBeat,
+    triggerStreetEvent: triggerStreetEvent,
+    listStreetEvents: listStreetEvents,
+    tryStreetEvent: tryStreetEvent,
+    armStreetCheck: armStreetCheck,
+    pickStreetEvent: pickStreetEvent,
     paintLedger: paintLedger,
     paintCrownEpilogue: paintCrownEpilogue,
     decorateHub: decorateHub,

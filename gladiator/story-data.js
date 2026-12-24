@@ -5407,6 +5407,500 @@
     ],
   };
 
+  /* Street events: fire at most once per bout return, act-gated, once per cycle.
+     Engine: story.js · STREET_EVENTS. Do not fold into BEATS talk picks. */
+  const STREET_EVENTS = [
+    {
+      id: "event-act1-collector",
+      act: "I",
+      order: 10,
+      once: true,
+      character: "healer",
+      scene: "district",
+      title: "Debt at Livia’s door",
+      ledger: "A sweaty collector leaned on the clinic counter over unpaid linen while Livia stitched a dockworker’s forearm.",
+      lines: [
+        "The clinic smells like vinegar and wet linen.",
+        "A man in a damp tunic leans his elbows on Livia’s counter, thumb pressing a wax tablet like it owes him rent. Sweat darkens the collar. Coin-pouch fat.",
+        "Livia doesn’t look up. She’s mid-stitch on a dockworker’s forearm — needle, wipe, pull. The dockworker stares at the ceiling and pretends this is someone else’s arm.",
+        "“Interest compounds,” the collector says. “Linen doesn’t. Pay the bill or I inventory the thread.”",
+      ],
+      choices: [
+        {
+          text: "Put it on my tab. Clinic stays open.",
+          tone: "kind",
+          reply: [
+            "You drop denarii on the counter. The tablet snaps shut.",
+            "Livia ties the knot, finally looks at you. “That was stupid. Come back if the stitch pulls.”",
+          ],
+          effects: { gold: -18, bond: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-paid-livia-debt", flag: "street-collector-paid" },
+        },
+        {
+          text: "Tell him the needle’s busy. Bill waits.",
+          tone: "defiant",
+          reply: [
+            "The collector’s mouth goes thin. “Rome remembers the ones who stall.”",
+            "Livia snorts without smiling. “Rome also remembers unpaid wards. Get out before you drip on my floor.”",
+          ],
+          effects: { bond: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-stalled-collector", flag: "street-collector-stalled" },
+        },
+        {
+          text: "How many denarii, exactly — no poetry.",
+          tone: "pragmatic",
+          reply: [
+            "He names a number that makes the dockworker flinch. You count out half. The tablet gets a fresh mark, not a clean wipe.",
+            "“Partial,” he says. “Cute.” Livia keeps stitching. “Cute keeps patients breathing.”",
+          ],
+          effects: { gold: -9, bond: 1, attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-partial-livia-debt" },
+        },
+        {
+          text: "Got change for a fighter’s purse? I’ll take a cut of the drama.",
+          tone: "greedy",
+          reply: [
+            "The collector laughs once — dry. “You want a finder’s fee for my own collection route?”",
+            "Livia points the needle at the door. “Out. Both of you. My floor isn’t a betting board.”",
+          ],
+          effects: { attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-collector-hustle" },
+        },
+      ],
+    },
+    {
+      id: "event-act1-grain-riot",
+      act: "I",
+      order: 20,
+      once: true,
+      character: "yard",
+      scene: "district",
+      title: "Grain cart riot",
+      ledger: "Bread wagons stalled at the south arch. Dockworkers threw crusts and paving stones while guards held the gate.",
+      lines: [
+        "South of the Yard, bread wagons sit crooked against the arch. Axle stuck. Canvas flaps. Flies doing honest work.",
+        "Dockworkers fill the alley — empty hands, loud mouths. Someone lobs a crust. Someone else finds a paving stone with better aim.",
+        "Guards hold the gate like furniture. Spears horizontal. Faces bored in the expensive way.",
+        "Bran leans on the sundial post and watches without watching. “Don’t pick a side unless you like both kinds of bruise.”",
+      ],
+      choices: [
+        {
+          text: "Help shove the cart. Bread moves, rocks stop.",
+          tone: "kind",
+          reply: [
+            "Shoulder to axle. Mud, flour, a curse that invents new gods. The wagon lurches. The alley exhales.",
+            "Bran nods at the sundial like it did the work. “Smart. Still got blood left for the sand.”",
+          ],
+          effects: { heal: -6, bond: 1, fan: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-helped-grain-cart", flag: "street-grain-helped" },
+        },
+        {
+          text: "Yell at the guards to open before someone dies cute.",
+          tone: "defiant",
+          reply: [
+            "Your voice cuts the alley. A guard blinks. The line softens half a spear-width — enough for a sack to squeeze.",
+            "A stone clips your shoulder anyway. Bran doesn’t move. “Told you. Both kinds.”",
+          ],
+          effects: { heal: -8, bond: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-yelled-grain-guards" },
+        },
+        {
+          text: "Stay by the sundial. Count the rocks. Leave.",
+          tone: "pragmatic",
+          reply: [
+            "You count. Seventeen stones. Two crusts. One sandal that will never find its twin.",
+            "Bran almost smiles. “Career advice. Free.”",
+          ],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-watched-grain-riot" },
+        },
+        {
+          text: "Bet a chalk boy which wagon tips first.",
+          tone: "greedy",
+          reply: [
+            "The chalk boy takes your denarii with religious speed. The wrong wagon tips. He vanishes into flour dust.",
+            "Bran: “Congrats. You funded education.”",
+          ],
+          effects: { gold: -5, attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-bet-grain-riot" },
+        },
+      ],
+    },
+    {
+      id: "event-act2-magistrate",
+      act: "II",
+      order: 10,
+      once: true,
+      character: "tavern",
+      scene: "tavern",
+      title: "Drunk magistrate at Mara’s",
+      ledger: "A red-striped magistrate waved his signet at The Crooked Crown and explained net work to people who bleed for a living.",
+      lines: [
+        "The Crooked Crown is thick with lamp smoke and wet wool.",
+        "A magistrate in a red-striped toga owns a corner stool like it’s a throne he rented by the hour. Heavy signet ring. Wine breath. Finger pointing at nothing that asked.",
+        "He’s explaining — loudly — how to throw a net. Footwork. Timing. “Like fishing, but with men.”",
+        "The room full of people who actually bleed for a living goes quiet in the polite way that means someone is about to get a new scar.",
+        "Mara wipes a cup that doesn’t need wiping. “He’s paying. That’s the tragedy.”",
+      ],
+      choices: [
+        {
+          text: "Show him a real grip. Make the ring look decorative.",
+          tone: "defiant",
+          reply: [
+            "You take the practice net off the wall hook. One twist. The magistrate’s lecture dies mid-syllable.",
+            "Mara pours you something that isn’t watered. “Education tax. On the house.”",
+          ],
+          effects: { bond: 1, fan: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-schooled-magistrate", flag: "street-magistrate-schooled" },
+        },
+        {
+          text: "Buy his next cup. Keep him talking about palace doors.",
+          tone: "pragmatic",
+          reply: [
+            "Coin hits wood. He beams. Names spill — not useful yet, but warm.",
+            "Mara murmurs, “Drunk tongues are my favorite inventory.”",
+          ],
+          effects: { gold: -8, bond: 1, attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-plied-magistrate" },
+        },
+        {
+          text: "Steer him outside before someone nets his teeth.",
+          tone: "kind",
+          reply: [
+            "You and Mara frog-march silk and ego into the alley air. He thanks you for “security.”",
+            "Inside, the room remembers how to breathe. Mara: “Saint of soft landings.”",
+          ],
+          effects: { bond: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-ejected-magistrate" },
+        },
+        {
+          text: "Charge him for a private lesson. Cash up front.",
+          tone: "greedy",
+          reply: [
+            "He pays with the wounded pride of a man who thinks gold buys competence. You demonstrate one knot. He applauds wrong.",
+            "Mara pockets a cut without asking. “House percentage. Sacred.”",
+          ],
+          effects: { gold: 12, bond: 1, attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-taught-magistrate-paid" },
+        },
+      ],
+    },
+    {
+      id: "event-act2-bad-iron",
+      act: "II",
+      order: 20,
+      once: true,
+      character: "smith",
+      scene: "district",
+      title: "Bad iron & the forge inspector",
+      ledger: "Imperial iron split under Kaeso’s hammer. A treasury clerk fined him for “spoiled quota” while sparks cooled on the bench.",
+      lines: [
+        "Kaeso’s hammer comes down. The billet doesn’t sing — it coughs.",
+        "Iron splits wrong. Sparks spray the bench, the floor, the front of your shins. The smell is wet metal and somebody’s quota dying.",
+        "A clipped treasury clerk steps through the doorway already writing. Stylus. Tablet. Smile that never reaches anything.",
+        "“Spoiled imperial allotment,” he says. “Fine assessed. Pay or I padlock the quench.”",
+        "Kaeso’s tongs flex once. He doesn’t look at you. He looks at the crack in the iron like it insulted his dead.",
+      ],
+      choices: [
+        {
+          text: "Cover the fine. Keep the forge lit.",
+          tone: "kind",
+          reply: [
+            "Denarii change hands. The clerk’s stylus pauses, disappointed it didn’t get to padlock something.",
+            "Kaeso sets the ruined billet aside. “Debt’s a tool. You just bought one. Don’t romanticize it.”",
+          ],
+          effects: { gold: -22, bond: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-paid-kaeso-fine", flag: "street-bad-iron-paid" },
+        },
+        {
+          text: "Argue the batch. Make him write the crack.",
+          tone: "defiant",
+          reply: [
+            "You hold the split face up. The clerk’s eyes tick. He writes smaller. Fine halves. Pride doesn’t.",
+            "Kaeso grunts. “Spite with paperwork. Rare.”",
+          ],
+          effects: { gold: -11, bond: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-argued-iron-fine" },
+        },
+        {
+          text: "Ask what “good” iron costs if this is the official kind.",
+          tone: "pragmatic",
+          reply: [
+            "The clerk names a supplier three alleys over who somehow isn’t on the tablet. Kaeso already knew. You didn’t.",
+            "“Next time,” Kaeso says, “bring ears before coin.”",
+          ],
+          effects: { bond: 1, attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-learned-iron-route" },
+        },
+        {
+          text: "Offer to buy the scrap cheap. Melts are still metal.",
+          tone: "greedy",
+          reply: [
+            "Kaeso almost laughs. Sells you a cooled shard for less than the clerk’s ink.",
+            "“Don’t swing it. Display it. Reminds Rome it ships garbage.”",
+          ],
+          effects: { gold: -4, attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-bought-bad-scrap" },
+        },
+      ],
+    },
+    {
+      id: "event-act3-funeral-cart",
+      act: "III",
+      order: 10,
+      once: true,
+      character: "yard",
+      scene: "district",
+      title: "Rain-soaked funeral cart",
+      ledger: "A wooden cart hauled a dead fighter past the Yard in the drizzle. Alley kids tried the greaves. Bran stared at the sundial.",
+      lines: [
+        "Drizzle turns the Yard stones the color of old knives.",
+        "A quiet wooden cart rolls past the gate. Canvas over a shape that used to argue. Bronze greaves still buckled — someone forgot, or someone didn’t care.",
+        "Two alley kids keep pace, fingers already working a strap. Soft clicks. Soft greed.",
+        "Bran stares at the sundial like it’s a report he has to finish. Doesn’t look at the cart. Doesn’t look at the kids. Jaw set for weather.",
+      ],
+      choices: [
+        {
+          text: "Shoo the kids. Leave the dead their bronze.",
+          tone: "kind",
+          reply: [
+            "You clap once. The kids scatter, greaves still on the body. Rain keeps inventing new ways to be cold.",
+            "Bran’s eyes flick off the sundial for half a heartbeat. “Shift’s ugly enough.”",
+          ],
+          effects: { bond: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-guarded-funeral-cart", flag: "street-funeral-guarded" },
+        },
+        {
+          text: "Let them take the greaves. Dead don’t march.",
+          tone: "pragmatic",
+          reply: [
+            "A strap comes free. One kid runs with a greave hugged like bread. The cart doesn’t complain.",
+            "Bran: “Rome auctions the rest tomorrow. At least this went to ankles that still grow.”",
+          ],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-let-greaves-go" },
+        },
+        {
+          text: "Walk the cart to the tip. Someone should.",
+          tone: "defiant",
+          reply: [
+            "Mud to the ankles. The cart’s axle complains. You don’t. At the tip, the rain sounds louder without an audience.",
+            "Back at the gate, Bran pretends he needed the sundial the whole time. “You’re late for nothing. Good.”",
+          ],
+          effects: { heal: -4, bond: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-walked-funeral-cart" },
+        },
+        {
+          text: "Ask Bran what the sundial costs in funerals this month.",
+          tone: "greedy",
+          reply: [
+            "He names a number without blinking. Then: “Don’t put that on a slate. Some counts stay unpaid.”",
+          ],
+          effects: { attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-asked-funeral-count" },
+        },
+      ],
+    },
+    {
+      id: "event-act3-forged-slips",
+      act: "III",
+      order: 20,
+      once: true,
+      character: "bookie",
+      scene: "district",
+      title: "Forged slips behind Nix’s stall",
+      ledger: "A chalk-boy ran counterfeit betting slips behind Nix’s crate. Felix’s enforcers pinned him. Nix watched like a side match.",
+      lines: [
+        "Behind Nix’s crate: brick, chalk dust, and a boy who chose the wrong afternoon to get clever.",
+        "Two of Felix’s enforcers have him pinned — forearm, throat, the polite violence of men on salary. Counterfeit slips flutter from a dropped satchel. Odds written in a hand that almost matches Felix’s. Almost.",
+        "Nix watches from the stall lip like it’s a side match with no purse. Chin on fist. Interested.",
+        "Felix arrives late enough to look important. Silk cuff. Soft voice. “Counterfeit chalk. Cute. Expensive cute.”",
+      ],
+      choices: [
+        {
+          text: "Vouch soft. Kid walks. Slips burn.",
+          tone: "kind",
+          reply: [
+            "You talk. Felix listens with his teeth. The satchel burns in a clay bowl. The boy runs like his ankles owe rent.",
+            "Felix: “Mercy’s a loan. I collect.” Nix chalks nothing, which means everything.",
+          ],
+          effects: { bond: 1, gold: -10, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-spared-chalk-boy", flag: "street-forged-spared" },
+        },
+        {
+          text: "Let Felix collect. Keep my name off the slate.",
+          tone: "pragmatic",
+          reply: [
+            "The boy’s satchel empties into Felix’s coat. Enforcers ease up just enough for walking.",
+            "Felix nods at you like you paid a bill. “Professional.” Nix: “Boring finish. Still a finish.”",
+          ],
+          effects: { bond: 1, attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-let-felix-collect" },
+        },
+        {
+          text: "Call the slips out loud. Ruin the market for fakes.",
+          tone: "defiant",
+          reply: [
+            "Your voice carries. Porters lean in. Felix’s smile thins to a line that costs someone later.",
+            "He still takes the satchel. “Loud integrity. Charming. Don’t make a habit.”",
+          ],
+          effects: { fan: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-exposed-forged-slips", flag: "street-forged-exposed" },
+        },
+        {
+          text: "Buy the blank stock off Felix. Resell cleaner odds later.",
+          tone: "greedy",
+          reply: [
+            "Felix laughs for real. Sells you the unwritten scraps. “Entrepreneurship. Disgusting. I respect it.”",
+            "Nix finally chalks a mark. “Side match goes to the purse.”",
+          ],
+          effects: { gold: -7, bond: 1, attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-bought-blank-slips" },
+        },
+      ],
+    },
+    {
+      id: "event-act4-tax-sweep",
+      act: "IV",
+      order: 10,
+      once: true,
+      character: "tavern",
+      scene: "district",
+      title: "Festival levy sweep",
+      ledger: "Treasury clerks slapped wax seals on shutters for an “extraordinary festival levy” before the big card. Livia, Mara, and Kaeso watched from their doors.",
+      lines: [
+        "Armored treasury clerks roll the street in a line — tablet, wax, torch, the choreography of official theft.",
+        "Shutters get slapped with seals. “Extraordinary festival levy.” The word extraordinary always means ordinary hunger with better stationery.",
+        "Livia stands in her clinic doorway, arms folded over a stained apron. Kaeso’s tongs hang forgotten at his side. Mara leans on The Crooked Crown’s frame like she might hinge it shut forever.",
+        "A clerk’s eyes catch on you — pit fame is a kind of address. “Fighter. Contribute. Or we seal the places that keep you standing.”",
+      ],
+      choices: [
+        {
+          text: "Pay enough to keep three doors unsealed.",
+          tone: "kind",
+          reply: [
+            "Coin hits the tablet. Three seals stay in the pot instead of on wood. Livia’s shoulders drop a finger-width. Kaeso goes back inside without thanks — which is thanks.",
+            "Mara: “You’re going to die broke and loved. Worst combination.”",
+          ],
+          effects: { gold: -35, bond: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-paid-festival-levy", flag: "street-levy-paid", flag2: "street-levy-doors-open" },
+        },
+        {
+          text: "Dare them to seal the Yard gate. Watch them blink.",
+          tone: "defiant",
+          reply: [
+            "You point at the gate Rome needs for tickets. The clerk’s stylus hesitates. Seals land on emptier doors instead.",
+            "Mara’s laugh is short. “Weaponized bureaucracy. Learn from the best.”",
+          ],
+          effects: { bond: 1, fan: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-dared-levy-clerks", flag: "street-levy-bluffed" },
+        },
+        {
+          text: "Negotiate: half now, half after the card pays.",
+          tone: "pragmatic",
+          reply: [
+            "They hate it. They take it. Wax cools unused on two shutters.",
+            "Kaeso, from the forge dark: “Paper cuts deeper than steel. Remember which bled.”",
+          ],
+          effects: { gold: -16, bond: 1, attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-negotiated-levy" },
+        },
+        {
+          text: "Ask for a receipt. Sell the story to Felix’s chalk.",
+          tone: "greedy",
+          reply: [
+            "You get a stamped scrap. Felix will pay for “levy panic” odds by sundown.",
+            "Mara: “Hustle during a seizure. Classic district romance.”",
+          ],
+          effects: { gold: 8, attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-sold-levy-story" },
+        },
+      ],
+    },
+    {
+      id: "event-act4-veteran",
+      act: "IV",
+      order: 20,
+      once: true,
+      character: "market",
+      scene: "grandstand",
+      title: "One-eyed veteran on the steps",
+      ledger: "An older one-eyed ex-gladiator sat on warm grandstand stone, tapping his knee with a willow switch, measuring your shoulders before the Fix.",
+      lines: [
+        "The grandstand steps hold the day’s heat like a grudge.",
+        "An older man sits with one eye and a lot of calendar. Willow switch tapping his knee — tick, tick — measuring something that isn’t time. Scar through the brow where the other eye used to argue.",
+        "He looks at your shoulders the way smiths look at stock. Not hungry. Professional.",
+        "Nix’s chalk dust still ghosts the rail above. Somewhere a porter practices a cheer for a fall that hasn’t been scheduled out loud yet.",
+        "“Before the pretty dive,” the veteran says. “Or after. Either way, keep your knees soft. Rome loves a stiff corpse.”",
+      ],
+      choices: [
+        {
+          text: "Ask what the switch taught him that steel didn’t.",
+          tone: "kind",
+          reply: [
+            "He taps your shin once — light. “Timing. Steel’s loud. Timing’s the thing that sends you home.”",
+            "He tosses you a strip of linen wrapped around a salve tin. “Old clinic habit. Don’t thank me in public.”",
+          ],
+          effects: { heal: 14, bond: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-veteran-salve", flag: "street-veteran-met" },
+        },
+        {
+          text: "Tell him I’m not diving. Watch him not believe you.",
+          tone: "defiant",
+          reply: [
+            "He smiles with the half that still can. “Belief’s optional. Soft knees aren’t.”",
+            "The switch stops. “If the Chair stands up, don’t bow with your neck. Bow with your eyes. Survives longer.”",
+          ],
+          effects: { attitude: { spite: 1 }, reputation: { defiant: 1 }, fan: 1, callback: "street-veteran-warned", flag: "street-veteran-met" },
+        },
+        {
+          text: "Ask which shoulder drops first when the fix is in.",
+          tone: "pragmatic",
+          reply: [
+            "He demonstrates on empty air — a fall that looks like courage from the cheap seats.",
+            "“Left if you’re right-handed. Crowd reads narrative. Give them one that doesn’t snap a hip.”",
+          ],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-veteran-dive-tip", flag: "street-veteran-met" },
+        },
+        {
+          text: "Offer denarii for the switch. Souvenir market loves props.",
+          tone: "greedy",
+          reply: [
+            "He sells you a shorter twig from his belt instead. “The real one’s working. This one’s theater.”",
+            "Nix would approve. You can already hear the markup.",
+          ],
+          effects: { gold: -6, attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "street-bought-veteran-switch", flag: "street-veteran-met" },
+        },
+      ],
+    },
+    {
+      id: "event-act5-yard-kid",
+      act: "V",
+      order: 10,
+      once: true,
+      character: "yard",
+      scene: "district",
+      title: "Kid at the Yard gate",
+      ledger: "A skinny runaway clutched a bent practice sword at the Yard gate and asked who signs the chalk list — while the Crown’s weight sat on your shoulders.",
+      lines: [
+        "The Yard gate is the same height it always was. You are not.",
+        "A skinny runaway stands just off the chalk line, clutching a practice sword bent near the tip like it lost an argument with a cart wheel. Wrists raw. Eyes too awake.",
+        "“Who signs the list for the sand?” The question is small. It isn’t.",
+        "Bran’s sundial shadow cuts the kid’s feet in half. Somewhere above, the High Box is a shape you now understand too well.",
+        "The sword tip ticks against stone. Tick. Tick. Waiting for a name that isn’t mercy and isn’t a recruitment speech.",
+      ],
+      choices: [
+        {
+          text: "Point him to the coast road. Not the chalk.",
+          tone: "kind",
+          reply: [
+            "You press a few denarii into a palm that flinches then closes. “Food first. Lists later — if ever.”",
+            "Bran doesn’t stop you. The sundial keeps its opinions to itself.",
+          ],
+          effects: { gold: -12, bond: 1, attitude: { mercy: 1 }, reputation: { kind: 1 }, callback: "street-sent-yard-kid-away", flag: "street-yard-kid-sent" },
+        },
+        {
+          text: "Tell him the truth: the list signs you back.",
+          tone: "defiant",
+          reply: [
+            "No speech. Just the scar on your wrist turned to the light, and the gate, and the sound the crowd makes when it gets what it paid for.",
+            "The kid’s grip loosens. He doesn’t drop the sword. He also doesn’t step over the chalk.",
+          ],
+          effects: { bond: 1, attitude: { spite: 1 }, reputation: { defiant: 1 }, callback: "street-told-yard-kid-truth", flag: "street-yard-kid-warned" },
+        },
+        {
+          text: "Send him to Kaeso for honest work that isn’t sand.",
+          tone: "pragmatic",
+          reply: [
+            "“Forge needs lungs more than the pit needs meat.” You walk him as far as the spark-light. Kaeso takes one look and points at the bellows.",
+            "Bran: “That’s one less name on my headache.”",
+          ],
+          effects: { bond: 1, attitude: { grit: 1 }, reputation: { pragmatic: 1 }, callback: "street-sent-yard-kid-forge", flag: "street-yard-kid-forge" },
+        },
+        {
+          text: "Buy the bent sword. Nix’ll call it a relic by morning.",
+          tone: "greedy",
+          reply: [
+            "The kid sells too fast. You get a bent practice blade and a look that says he knows you won the trade.",
+            "Bran: “Crown or not — still a hustler.”",
+          ],
+          effects: { gold: -5, attitude: { humor: 1 }, reputation: { greedy: 1 }, fan: 1, callback: "street-bought-yard-kid-sword" },
+        },
+      ],
+    },
+  ];
+
   const OVERHEARD = {
     idle: [
       "Two porters argue whether the next prisoner will last a lunch.",
@@ -5555,10 +6049,46 @@
       "Yard’s got Bran’s kid on the post. Rufus. Same lean. Better knees. Sundial still evil.",
       "“Dad got the soft guard job,” Rufus told a porter. “I’m the new post. Same sundial.”",
     ],
+    "street-collector": [
+      "Clinic counter still sticky with wax. Someone paid a linen bill with pit money.",
+      "A collector left Livia’s door lighter and louder. Interest doesn’t applaud — it just compounds.",
+    ],
+    "street-grain": [
+      "South arch still smells like flour and temper. Bread wagons move when rocks stop winning.",
+      "Bran counted paving stones like shifts. Dockworkers called it a riot. Guards called it Tuesday.",
+    ],
+    "street-magistrate": [
+      "Crooked Crown’s still laughing about a magistrate who taught nets to people with scars.",
+      "Mara’s cup-wipe got overtime. Red stripe, heavy ring, soft lesson.",
+    ],
+    "street-bad-iron": [
+      "Forge sparks settled in the cracks. Imperial iron sang wrong; the fine sang on key.",
+      "Kaeso’s quench almost got a padlock. Somebody’s denarii kept the fire legal.",
+    ],
+    "street-funeral": [
+      "Rain made the Yard stones look expensive. A funeral cart didn’t. Kids still know bronze when they see it.",
+      "Bran’s sundial got a long stare. The greaves got a short debate.",
+    ],
+    "street-forged": [
+      "Behind Nix’s crate: chalk dust and a satchel that almost matched Felix’s hand.",
+      "Counterfeit odds burn faster than real ones. Felix smiled like a receipt.",
+    ],
+    "street-levy": [
+      "Wax seals on shutters. “Festival levy.” Extraordinary stationery for ordinary hunger.",
+      "Livia, Mara, and Kaeso watched the clerks from three doorways. The street took attendance.",
+    ],
+    "street-veteran": [
+      "Warm grandstand stone. One eye. Willow switch. Soft knees advice before a pretty fall.",
+      "An old fighter measured shoulders on the steps. Nix’s chalk dust still haunted the rail.",
+    ],
+    "street-yard-kid": [
+      "Skinny kid at the Yard gate with a bent practice sword. Asked who signs the chalk.",
+      "The list doesn’t just take names. Sometimes it sends them to the forge — or the coast road.",
+    ],
   };
 
   window.GS_STORY_DATA = {
-    VERSION: 6,
+    VERSION: 7,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
@@ -5587,6 +6117,7 @@
     FELIX_WEALTH_LEASHED: FELIX_WEALTH_LEASHED,
     LEADER_NICKNAMES: LEADER_NICKNAMES,
     EPITAPHS: EPITAPHS,
+    STREET_EVENTS: STREET_EVENTS,
     OVERHEARD: OVERHEARD,
     CLINIC_DONATE: 20,
     YARD_LEAVE_COST: 25,
