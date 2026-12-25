@@ -6,12 +6,14 @@
   const TOWN_IDS = ["smith", "healer", "yard", "market", "tavern", "bookie"];
   const RIVAL_IDS = ["sabina", "titus", "decimus", "quintus", "drusus", "aurelius"];
 
+  // Separate from rivals, successors, and the town cast, even when the
+  // Fallen Wall has exhausted the pool and we have to reuse a name.
   const NAMES = [
-    "Gaius", "Lucius", "Marcus", "Publius", "Quintus", "Sextus", "Titus", "Aulus",
-    "Decimus", "Gnaeus", "Spurius", "Manius", "Numerius", "Servius", "Appius",
-    "Flavia", "Livia", "Julia", "Claudia", "Aurelia", "Cornelia", "Octavia", "Valeria",
-    "Prisca", "Drusa", "Antonia", "Sabina", "Helena", "Lucia", "Marcia",
-    "Varro", "Cato", "Nero", "Remus", "Bruno", "Cassia", "Silva", "Piso",
+    "Gaius", "Tiberius", "Marcus", "Publius", "Tullus", "Sextus", "Tertius", "Aulus",
+    "Faustus", "Gnaeus", "Spurius", "Manius", "Numerius", "Servius", "Appius", "Numa",
+    "Fabia", "Laelia", "Julia", "Caecilia", "Aurelia", "Cornelia", "Vibia", "Junia",
+    "Fulvia", "Drusa", "Pomponia", "Flora", "Hortensia", "Aemilia", "Terentia", "Tullia",
+    "Dama", "Bato", "Musa", "Rhea", "Tiro", "Daphne", "Zeno", "Diodorus",
   ];
 
   const ORIGINS = [

@@ -40,6 +40,7 @@ const check = await page.evaluate(() => {
 
 - **Clone Real Save → Sandbox**: `RWBDev.cloneRealSaveToSandbox()` (read-only copy of real keys into sandbox)
 - **Reset Sandbox**: `RWBDev.resetSandbox()` (wipes sandbox keys + checkpoints only)
+- **Quick Save / Quick Load** use the named checkpoint `quick`. Checkpoints restore the saved career in town, or the title if there is no career. They do not capture a running combat frame. Use a preset to jump into a specific fight.
 
 ## Playwright cheat sheet
 
@@ -192,7 +193,8 @@ my_preset: {
   apply: function () {
     resetCampaignBase({ name: "Dev", gold: 200 });
     setActFlags("IV", "IV");
-    // mutate GS_STORY / spawnFight(...)
+    // Set up the story and save any run edits. For a fight, return
+    // { fight: "act5-varro", phase: 2 } to activate it after setup.
     return { arenaAct: "IV" };
   },
 },
@@ -221,3 +223,5 @@ node --test tests/*.cjs
 ```
 
 `tests/dev-tools.test.cjs` covers sandbox isolation, clone, every preset’s smoke check, checkpoints, deaths, NG+, and seat/relationship mutations.
+
+For a browser pass, run `node --test tests/gladiator.browser.js` from the repository root with Playwright and Chromium installed. Set `CHROMIUM_PATH` if using a system Chromium. The test loads repository files into a disposable browser context, seeds a normal save, and verifies that it survives sandbox reloads and resets unchanged. It exercises the actual drawer, checkpoints, Hall navigation, all ten scenarios, the direct Phase 2 URL, Blood Games choices, both Rigged Dive outcomes and the Act V combat sequence through accession.

@@ -54,24 +54,34 @@
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
   function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
-  function ensureRun(opts) {
-    opts = opts || {};
+  function createDevRun(opts) {
     var C = career();
-    var S = story();
-    var h = hooks();
-    if (h && h.ensureCareer) return h.ensureCareer(opts.name || "Dev");
-    if (!C) return null;
-    var run = C.loadRun && C.loadRun();
-    if (!run) {
-      run = C.createRun({
-        name: opts.name || "Dev",
-        hp: opts.hp != null ? opts.hp : 100,
-        gold: opts.gold != null ? opts.gold : 500,
-      });
-      if (C.saveRun) C.saveRun(run);
-      if (S && S.beginCareer) S.beginCareer(run);
-    }
+    var run = C.createRun({
+      name: opts.name || "Dev",
+      hp: opts.hp != null ? opts.hp : 100,
+      gold: opts.gold != null ? opts.gold : 500,
+    });
+    C.saveRun(run);
+    story().beginCareer(run);
     return run;
+  }
+
+  function ensureRun() {
+    var h = hooks();
+    if (h && h.ensureCareer) return h.ensureCareer("Dev");
+    return career().loadRun() || createDevRun({});
+  }
+
+  function reloadGame() {
+    var h = hooks();
+    if (h && h.reloadFromStorage) h.reloadFromStorage();
+    if (root.__RWB_DEV_UI__) root.__RWB_DEV_UI__.onReload();
+  }
+
+  function saveMeta(meta) {
+    career().save(meta);
+    var h = hooks();
+    if (h && h.refreshMeta) h.refreshMeta();
   }
 
   function setActFlags(arenaAct, worldAct) {
@@ -194,13 +204,10 @@
       }
     }
 
-    if (storage) {
-      var real = storage.snapshotReal();
-      /* Soft warning only — real saves may exist from the player's machine. */
-      if (root.__RWB_DEV_ACTIVE__ && !root.__RWB_DEV_FORCE__) {
-        /* Isolation is structural via proxy; nothing to flag here. */
-      }
-      void real;
+    if (!storage) errors.push("Sandbox storage unavailable");
+    var h = hooks();
+    if (h && h.snapshot && C && h.snapshot().meta.points !== C.load().points) {
+      errors.push("Live Legend points disagree with the sandbox save");
     }
 
     var summary = errors.length
@@ -227,23 +234,17 @@
       label: "Fight 5 · Drusus",
       blurb: "Mandatory Drusus kill encounter ready.",
       apply: function () {
-        resetCampaignBase({ name: "Dev Peacock", gold: 180, hp: 100 });
+        var run = resetCampaignBase({ name: "Dev Peacock", gold: 180, hp: 100 });
         setActFlags("II", "II");
         unlockMissionsThrough("II");
-        var run = ensureRun({ name: "Dev Peacock", gold: 180 });
-        if (run) {
-          run.wins = Math.max(run.wins | 0, 4);
-          run.beaten = run.beaten || {};
-          ["sabina", "titus", "decimus", "quintus"].forEach(function (id) { run.beaten[id] = true; });
-          run.currentId = "drusus";
-          career().saveRun(run);
-        }
+        run.wins = 4;
+        ["sabina", "titus", "decimus", "quintus"].forEach(function (id) { run.beaten[id] = true; });
+        career().saveRun(run);
         var state = st();
         state.prisonerWins = Math.max(state.prisonerWins | 0, 4);
         state.runNumber = Math.max(state.runNumber | 0, 5);
         ensureRivalMet("drusus");
         saveStory(state);
-        spawnFight("drusus");
         return { fight: "drusus" };
       },
     },
@@ -272,17 +273,15 @@
       label: "Act IV · Blood Games",
       blurb: "Blood Games unlocked; rival rematches ready.",
       apply: function () {
-        resetCampaignBase({ name: "Dev Games", gold: 320, hp: 100 });
+        var run = resetCampaignBase({ name: "Dev Games", gold: 320, hp: 100 });
         setActFlags("IV", "IV");
         unlockMissionsThrough("IV");
         var S = story();
         if (S.announceBloodGames) S.announceBloodGames();
         FATE_ORIGINALS.forEach(function (id) { ensureRivalMet(id); });
-        var run = ensureRun({ name: "Dev Games", gold: 320 });
-        if (run) {
-          run.wins = Math.max(run.wins | 0, 6);
-          career().saveRun(run);
-        }
+        saveStory(st());
+        run.wins = 6;
+        career().saveRun(run);
         return { arenaAct: "IV", bloodGames: true };
       },
     },
@@ -302,7 +301,7 @@
         delete state.flags["act4-fix-done"];
         delete state.flags["felix-betrayed"];
         saveStory(state);
-        var run = ensureRun({ name: "Dev Fix", gold: 320 });
+        var run = career().loadRun();
         if (run && root.GS_BETTING && root.GS_BETTING.placeDive && career().card) {
           var card = career().card(run);
           var target = card && card[0];
@@ -327,7 +326,6 @@
         resolveDrusus();
         resolveFate("decimus", true);
         prepAct5Flags();
-        spawnFight("act5-executioner");
         return { fight: "act5-executioner", allies: true };
       },
     },
@@ -343,7 +341,6 @@
         FATE_ORIGINALS.forEach(function (id) { resolveFate(id, true); });
         resolveDrusus();
         prepAct5Flags();
-        spawnFight("act5-executioner");
         return { fight: "act5-executioner", allies: false };
       },
     },
@@ -356,7 +353,6 @@
         var state = st();
         state.flags["act5-executioner-done"] = true;
         saveStory(state);
-        spawnFight("act5-varro");
         return { fight: "act5-varro", phase: 1 };
       },
     },
@@ -366,19 +362,6 @@
       blurb: "0%-HP reveal complete; Phase 2 unleashed.",
       apply: function () {
         PRESETS.varro_phase1.apply();
-        var h = hooks();
-        if (h && h.forceVarroPhase2) h.forceVarroPhase2();
-        else if (h && h.finishVarroReveal) {
-          if (h.forceVarroReveal) h.forceVarroReveal();
-          h.finishVarroReveal();
-        } else {
-          var state = st();
-          state.flags["act5-varro-phase2"] = true;
-          state.flags["crown-scar-revealed"] = true;
-          state.hasSeenVarroReveal = true;
-          state.leaderName = "Varro";
-          saveStory(state);
-        }
         return { fight: "act5-varro", phase: 2 };
       },
     },
@@ -415,7 +398,7 @@
         saveStory(state);
         var C = career();
         if (C && C.clearRun) C.clearRun();
-        ensureRun({ name: "Dev Cycle2", gold: 80, hp: 100 });
+        createDevRun({ name: "Dev Cycle2", gold: 80 });
         return {
           cycle: (st().cycleCount | 0) + 1,
           bookie: st().bookieIdentity,
@@ -444,6 +427,9 @@
 
   function prepAct5Flags() {
     var state = st();
+    // These fates are backstory. Their queued Act IV dialogue would otherwise
+    // open over the new fight on the next town tick and freeze combat.
+    state.pendingRivalBeat = null;
     state.flags = state.flags || {};
     state.flags.act4 = true;
     state.flags.act5 = true;
@@ -458,64 +444,12 @@
   }
 
   function resetCampaignBase(opts) {
-    opts = opts || {};
-    var S = story();
-    var C = career();
-    var T = seats();
-    var B = brotherhood();
-    /* Fresh story domains without wiping Legend meta in a destructive way —
-       sandbox isolation already protects real saves. */
-    if (S && S.debugSet && S.getState) {
-      /* Prefer rebuilding via empty domains rather than shallow debugSet. */
-    }
-    if (storage) {
-      storage.rawRemove(storage.sandboxKey("gs-story-v1"));
-      storage.rawRemove(storage.sandboxKey("gs-run-v2"));
-      storage.rawRemove(storage.sandboxKey("gs-run-v1"));
-    }
-    /* Force story reload by calling load if available, else beginCareer seeds state. */
-    if (S && S.load) {
-      try { S.load(); } catch (err) { /* ignore */ }
-    }
-    var run = null;
-    if (C) {
-      if (C.clearRun) C.clearRun();
-      run = C.createRun({
-        name: opts.name || "Dev",
-        hp: opts.hp != null ? opts.hp : 100,
-        gold: opts.gold != null ? opts.gold : 200,
-      });
-      if (C.saveRun) C.saveRun(run);
-      if (S && S.beginCareer) S.beginCareer(run);
-    }
-    var state = st();
-    if (state && T) {
-      state.seats = T.emptySeatsState();
-      state.champions = T.emptyChampionsRegistry();
-      state.rivalOutcomes = T.emptyOutcomes();
-      if (T.validateSeats) {
-        var fixed = T.validateSeats(state.seats, state.champions, state.rivalOutcomes);
-        state.seats = fixed.seats;
-        state.champions = fixed.champions;
-        state.rivalOutcomes = fixed.outcomes;
-      }
-    }
-    if (state && B) {
-      state.brotherhood = state.brotherhood || B.emptyBrotherhood();
-      state.brotherhoodTrust = state.brotherhoodTrust || B.emptyTrust();
-      state.personalBonds = state.personalBonds || B.emptyPersonalBonds();
-    }
-    if (state) {
-      state.flags = {};
-      state.worldAct = "I";
-      state.worldFlags = {};
-      state.bloodGames = { announced: false, districtAck: false };
-      state.prisonerWins = 0;
-      state.runNumber = 1;
-      state.cycleCount = state.cycleCount | 0;
-      saveStory(state);
-    }
-    return run;
+    /* Build in sandbox saves first, keeping Legend and checkpoints. The story
+       loader creates fresh campaign domains when there is no story save. */
+    storage.rawRemove(storage.sandboxKey("gs-story-v1"));
+    career().clearRun();
+    story().load();
+    return createDevRun(opts);
   }
 
   function spawnFight(fightId) {
@@ -595,7 +529,7 @@
       var meta = career() && career().load && career().load();
       if (patch.legend != null && meta) {
         meta.points = Math.max(0, patch.legend | 0);
-        if (career().save) career().save(meta);
+        saveMeta(meta);
       }
       return api.getState();
     },
@@ -616,8 +550,17 @@
     },
     loadPreset: function (presetId) {
       var p = PRESETS[presetId];
-      if (!p) return { ok: false, reason: "unknown-preset", id: presetId };
+      if (!Object.prototype.hasOwnProperty.call(PRESETS, presetId)) return { ok: false, reason: "unknown-preset", id: presetId };
+      if (!storage) return { ok: false, reason: "no-storage" };
       var result = p.apply();
+      /* Nested presets share setup, but only the requested bout should start. */
+      reloadGame();
+      var h = hooks();
+      if (result.fight && !spawnFight(result.fight)) return { ok: false, reason: "fight-not-started" };
+      if (result.phase === 2) {
+        if (!h) story().markVarroRevealSeen();
+        else if (!h.forceVarroPhase2()) return { ok: false, reason: "phase-not-started" };
+      }
       var smoke = runSmokeCheck();
       return { ok: smoke.ok, preset: presetId, result: result, smoke: smoke };
     },
@@ -856,6 +799,7 @@
           if (story().beginCareer) story().beginCareer(run);
         }
       }
+      reloadGame();
       return { ok: true, count: count, last: results[results.length - 1], fallen: (st().fallenPrisoners || []).length };
     },
 
@@ -878,7 +822,8 @@
       saveStory(st());
       var C = career();
       if (C && C.clearRun) C.clearRun();
-      ensureRun({ name: options.newName || "NG+ Dev", gold: 80 });
+      createDevRun({ name: options.newName || "NG+ Dev", gold: 80 });
+      reloadGame();
       return { ok: !!ok, cycle: (st().cycleCount | 0) + 1, state: api.getState() };
     },
 
@@ -942,17 +887,18 @@
       if (!raw) return { ok: false, reason: "missing" };
       try {
         var payload = JSON.parse(raw);
-        var keys = payload.keys || {};
-        Object.keys(keys).forEach(function (key) {
+        var keys = payload.keys;
+        if (!keys || typeof keys !== "object") return { ok: false, reason: "bad-payload" };
+        storage.gameKeys.forEach(function (key) {
           var sk = storage.sandboxKey(key);
           if (keys[key] == null) storage.rawRemove(sk);
           else storage.rawSet(sk, keys[key]);
         });
         /* Reload in-memory modules from sandbox. */
         if (story() && story().load) story().load();
-        var h = hooks();
-        if (h && h.reloadFromStorage) h.reloadFromStorage();
-        return { ok: true, name: name, smoke: runSmokeCheck() };
+        reloadGame();
+        var smoke = runSmokeCheck();
+        return { ok: smoke.ok, name: name, smoke: smoke };
       } catch (err) {
         return { ok: false, reason: String(err && err.message || err) };
       }
@@ -1008,8 +954,7 @@
       var before = storage.snapshotReal();
       var copied = storage.cloneRealToSandbox();
       if (story() && story().load) story().load();
-      var h = hooks();
-      if (h && h.reloadFromStorage) h.reloadFromStorage();
+      reloadGame();
       var untouched = storage.realUntouched(before);
       return { ok: untouched.ok, copied: copied, realUntouched: untouched, smoke: runSmokeCheck() };
     },
@@ -1018,8 +963,7 @@
       var before = storage.snapshotReal();
       var removed = storage.resetSandbox();
       if (story() && story().load) story().load();
-      var h = hooks();
-      if (h && h.reloadFromStorage) h.reloadFromStorage();
+      reloadGame();
       var untouched = storage.realUntouched(before);
       return { ok: untouched.ok, removed: removed, realUntouched: untouched };
     },
@@ -1080,7 +1024,7 @@
         if (partialObject.bookieIdentity != null) state.bookieIdentity = String(partialObject.bookieIdentity);
         if (partialObject.yardIdentity != null) state.yardIdentity = String(partialObject.yardIdentity);
         if (partialObject.hasSeenVarroReveal != null) state.hasSeenVarroReveal = !!partialObject.hasSeenVarroReveal;
-        career().save(meta);
+        saveMeta(meta);
         saveStory(state);
       } else if (domain === "campaign") {
         if (partialObject.worldAct || partialObject.arenaAct) {
@@ -1282,6 +1226,13 @@
     root.__RWB_DEV_UI__ = {
       toggle: toggle,
       setOpen: setOpen,
+      onReload: function () {
+        // Discard old edits so Apply cannot silently undo a checkpoint load.
+        drawer.querySelectorAll("[data-stat]").forEach(function (input) { input.value = ""; });
+        drawer.querySelector('[data-stat="legend"]').placeholder = String(career().load().points);
+        var inspector = $("rwb-dev-state-json");
+        if (inspector.value) inspector.value = JSON.stringify(api.getState()[$("rwb-dev-domain").value], null, 2);
+      },
       onAction: function (action, result) {
         var log = $("rwb-dev-log");
         if (log) status(log, action + " → " + (result && result.summary ? result.summary : JSON.stringify(result)), result && result.ok === false ? "err" : "ok");
@@ -1612,39 +1563,16 @@
     });
   }
 
-  function bootFromUrl() {
-    try {
-      var params = new URLSearchParams(root.location && root.location.search || "");
-      var preset = params.get("preset");
-      if (preset && PRESETS[preset]) {
-        /* Wait a tick so game loop / hooks finish binding. */
-        setTimeout(function () {
-          try { api.loadPreset(preset); } catch (err) { console.error("[RWBDev] preset boot", err); }
-        }, 120);
-      }
-    } catch (err) { /* ignore */ }
-  }
-
+  /* game.js loads this script once its assets, title and hooks are ready. */
   function start() {
-    if (!storage && root.__RWB_INSTALL_SANDBOX__ && root.localStorage) {
-      storage = root.__RWB_INSTALL_SANDBOX__(root.localStorage);
-      api._storage = storage;
-    }
-    if (root.document && root.document.body) {
-      buildUI();
-      bootFromUrl();
-    } else if (root.document) {
-      root.document.addEventListener("DOMContentLoaded", function () {
-        buildUI();
-        bootFromUrl();
-      });
+    buildUI();
+    var params = new URLSearchParams(root.location.search);
+    var preset = params.get("preset");
+    if (preset) {
+      var result = api.loadPreset(preset);
+      root.__RWB_DEV_UI__.onAction("preset:" + preset, result);
     }
   }
 
-  /* Delay UI until after game.js hooks exist. */
-  if (root.document && root.document.readyState === "loading") {
-    root.document.addEventListener("DOMContentLoaded", function () { setTimeout(start, 0); });
-  } else {
-    setTimeout(start, 0);
-  }
+  if (root.document && hooks()) start();
 })(typeof window !== "undefined" ? window : globalThis);

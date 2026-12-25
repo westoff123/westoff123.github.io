@@ -443,12 +443,19 @@ test("rewards are idempotent", () => {
   assert.equal((story.getState().brotherhood.armory.blueprints || []).length, bp);
 });
 
-test("prisoner identities are unique and modest", () => {
-  const { brotherhood } = loadStory();
+test("prisoner identities are distinct from the cast and have modest traits", () => {
+  const { brotherhood, seats, data } = loadStory();
+  const reserved = new Set([
+    ...Object.values(seats.ORIGINALS).map(c => c.name),
+    ...Object.values(seats.HANDCRAFTED).map(c => c.name),
+    data.LEADER.realName, "Livia", "Cassia", "Marcia",
+  ]);
   const names = new Set();
-  for (let i = 1; i <= 40; i++) {
+  for (let i = 1; i <= 41; i++) {
     const p = brotherhood.generatePrisoner(i, [...names], "t" + i);
     assert.ok(p.name);
+    assert.equal(reserved.has(p.name), false, p.name);
+    if (i <= 40) assert.equal(names.has(p.name), false);
     assert.ok(p.trait);
     assert.ok(p.age >= 17 && p.age <= 60);
     names.add(p.name);

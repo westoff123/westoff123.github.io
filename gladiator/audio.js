@@ -37,7 +37,7 @@
   let lastImpactT = 0;
 
   try {
-    muted = sessionStorage.getItem("gs-mute") === "1";
+    muted = (window.__RWB_DEV_ACTIVE__ ? localStorage : sessionStorage).getItem("gs-mute") === "1";
   } catch (err) {
     muted = false;
   }
@@ -1122,7 +1122,7 @@
   function setMuted(v) {
     muted = !!v;
     try {
-      sessionStorage.setItem("gs-mute", muted ? "1" : "0");
+      (window.__RWB_DEV_ACTIVE__ ? localStorage : sessionStorage).setItem("gs-mute", muted ? "1" : "0");
     } catch (err) { /* private mode */ }
   }
 

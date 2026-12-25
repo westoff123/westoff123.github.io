@@ -72,7 +72,6 @@ function sandboxCampaign(opts = {}) {
   const realSeed = opts.realSeed || null;
 
   const context = vm.createContext({
-    window: { __RWB_DEV_FORCE__: true },
     document: {
       getElementById: () => null,
       querySelector: () => null,
@@ -91,19 +90,14 @@ function sandboxCampaign(opts = {}) {
     console,
     URLSearchParams,
   });
-  context.window = context.window || {};
-  context.window.__RWB_DEV_FORCE__ = true;
-  context.window.location = context.location;
-  context.window.document = context.document;
-  context.window.localStorage = storage;
-  context.globalThis = context;
-
+  // In a browser the window and the global scope share one localStorage binding.
+  context.window = context;
   loadSandbox(context);
   const install = context.window.__RWB_INSTALL_SANDBOX__;
   assert.equal(typeof install, "function", "dev-sandbox should export install");
-  const handle = context.window.__RWB_DEV_STORAGE__ || install(storage);
-  context.window.__RWB_DEV_STORAGE__ = handle;
-  context.window.__RWB_DEV_ACTIVE__ = true;
+  const handle = context.window.__RWB_DEV_STORAGE__;
+  assert.equal(typeof handle.snapshotReal, "function");
+  assert.equal(install(context.localStorage), handle);
 
   if (realSeed) {
     Object.keys(realSeed).forEach((k) => {
@@ -143,6 +137,30 @@ test("sandbox writes never touch real save keys", () => {
   assert.equal(check.ok, true, check.errors.join("; "));
   assert.equal(handle.rawGet("gs-run-v2").includes("REAL_PLAYER"), true);
   assert.ok(handle.rawGet(handle.sandboxKey("gs-run-v2")));
+});
+
+test("a fresh page ignores stringified legacy sandbox handles and keeps checkpoints isolated", () => {
+  const { storage } = makeStorage();
+  storage.setItem("__rwbSandboxInstalled", "true");
+  storage.setItem("__rwbSandboxHandle", "[object Object]");
+  storage.setItem("gs-legend-v2", "normal");
+  storage.setItem("other-game", "untouched");
+  function open() {
+    const ctx = vm.createContext({ localStorage: storage, location: { search: "?devtools=1" }, URLSearchParams });
+    ctx.window = ctx;
+    loadSandbox(ctx);
+    return ctx;
+  }
+  const first = open();
+  first.localStorage.setItem("gs-legend-v2", "sandbox");
+  first.localStorage.setItem("rwb_dev_sandbox_cp_quick", "checkpoint");
+  const second = open();
+  assert.equal(second.localStorage.getItem("gs-legend-v2"), "sandbox");
+  assert.equal(second.__RWB_DEV_STORAGE__.snapshotReal()["gs-legend-v2"], "normal");
+  second.localStorage.clear();
+  assert.equal(storage.getItem("rwb_dev_sandbox_cp_quick"), null);
+  assert.equal(storage.getItem("gs-legend-v2"), "normal");
+  assert.equal(storage.getItem("other-game"), "untouched");
 });
 
 test("Clone Real Save → Sandbox is non-destructive", () => {

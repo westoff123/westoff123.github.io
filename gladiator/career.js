@@ -11,7 +11,7 @@
   const PHYSICIAN = 20;
   const DAYS = 3;
 
-  const PRAE = ["Marcus", "Titus", "Gaius", "Quintus", "Servius", "Appius", "Sextus", "Numerius"];
+  const PRAE = ["Marcus", "Tiberius", "Gaius", "Publius", "Servius", "Appius", "Sextus", "Numerius"];
   const COG = ["Sura", "Pullo", "Cotta", "Flaccus", "Nasica", "Strabo", "Cursor", "Pavo", "Corvus", "Falco"];
 
   /* style drives attack cadence + special: bash / lunge / flurry / cleave */

@@ -199,6 +199,7 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let mode = "title";
+  let hallFromDeath = false;
   let pausedFrom = "fight";
   let time = 0;
   let fightIndex = 0;
@@ -3180,7 +3181,7 @@
   }
 
   function finishVarroReveal(e) {
-    if (!e || (e.legendPhase | 0) >= 2) return;
+    if (!e || e !== enemy || (e.legendPhase | 0) >= 2) return;
     e.revealPending = false;
     e.legendPhase = 2;
     e.stage = 2;
@@ -3214,9 +3215,7 @@
         }
       }
       /* Restore default hub-refresh close hook after the reveal. */
-      window.GS_STORY.onClose(() => {
-        if (mode === "hub") refreshHub();
-      });
+      window.GS_STORY.onClose(onStoryClose);
     }
     hideBanner();
     showBanner(
@@ -3560,6 +3559,10 @@
     $("hub-dock").hidden = true;
   }
 
+  function onStoryClose() {
+    if (mode === "hub") refreshHub();
+  }
+
   function refreshHub() {
     const on = mode === "hub";
     document.body.classList.toggle("hub-on", on);
@@ -3814,6 +3817,7 @@
       crowdBoo(0.35);
     }
     if (f.act5Bout === "executioner") {
+      const executioner = enemy;
       const perks = act5RivalPerks();
       if (perks.arenaSaboteur) {
         floater(ARENA.cx, 40, "QUINTUS · GATE MATH", "#3ecfcf");
@@ -3827,6 +3831,7 @@
       }
       if (perks.streetCaptain) {
         setTimeout(() => {
+          if (enemy !== executioner) return;
           floater(ARENA.cx, 52, "TITUS · BLIND SPOT", "#ff3db8");
           if (window.GS_STORY && window.GS_STORY.showToast) {
             window.GS_STORY.showToast(
@@ -3840,6 +3845,7 @@
       }
       if (perks.throneCompanion) {
         setTimeout(() => {
+          if (enemy !== executioner) return;
           floater(ARENA.cx, 64, "SABINA · STEADY", "#7ef0f0");
           if (window.GS_STORY && window.GS_STORY.showToast) {
             window.GS_STORY.showToast(
@@ -3931,6 +3937,7 @@
         if (run) run.hp = Math.ceil(player.hp);
       }
       setTimeout(() => {
+        if (run !== winner || mode !== "victory") return;
         spawnAct5Fight("act5-varro");
       }, 2400);
       return;
@@ -3956,6 +3963,7 @@
       sfx("horn");
       if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.7);
       setTimeout(() => {
+        if (run !== winner || mode !== "victory") return;
         resetArenaFx();
         hideBanner();
         enemy = null;
@@ -4181,6 +4189,7 @@
   }
 
   function bootTitle() {
+    hallFromDeath = false;
     exhibition = null;
     riot = null;
     resetArenaFx();
@@ -4203,6 +4212,11 @@
     showOverlay("title");
     if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(false);
     syncMusicScene(true);
+    paintTitleSave();
+    announce("Rome Wants Blood. A prisoner, then a career, if the gate opens.");
+  }
+
+  function paintTitleSave() {
     const line = $("title-legend");
     if (line) {
       const owned = Object.keys(meta.owned).filter((k) => meta.owned[k]).length;
@@ -4226,7 +4240,6 @@
         ? "Riot Run and Exhibition keep your career safe."
         : "";
     }
-    announce("Rome Wants Blood. A prisoner, then a career, if the gate opens.");
   }
 
   function resumeCareer() {
@@ -4248,11 +4261,21 @@
   }
 
   function openCodex(which) {
+    hallFromDeath = which === "hall" && mode === "dead";
     mode = "codex";
     showOverlay(which);
     if (which === "hall") window.GS_CAREER.paintHall($("hall-body"), meta);
     if (which === "legend") window.GS_CAREER.paintLegend($("legend-body"), meta);
     syncMusicScene(false);
+  }
+
+  function closeCodex() {
+    if (!hallFromDeath) return bootTitle();
+    hallFromDeath = false;
+    mode = "dead";
+    showOverlay("dead");
+    syncMusicScene(false);
+    $("btn-dead-hall").focus();
   }
 
   function onHubClick(e) {
@@ -4561,8 +4584,8 @@
     }
 
     if (mode === "victory") {
-      victoryT -= dt;
-      if (victoryT <= 0) advance();
+      // Act V keeps the victory screen up during the handoff to the next bout.
+      if (victoryT > 0 && (victoryT -= dt) <= 0) advance();
       return;
     }
 
@@ -6227,7 +6250,7 @@
         return;
       }
       if (mode === "title" && e.code === "KeyR" && !e.repeat) { openRiot(); return; }
-      if (mode === "codex" && e.code === "Escape") { bootTitle(); return; }
+      if (mode === "codex" && e.code === "Escape") { closeCodex(); return; }
       if (e.target.closest?.("#overlay button") && (e.code === "Space" || e.code === "Enter")) return;
       if (mode === "mercy" && (e.code === "Space" || e.code === "Enter")) {
         e.preventDefault();
@@ -6351,9 +6374,7 @@
         if (window.GS_STORY && window.GS_STORY.handleClick(e)) sfx("ui");
       });
       if (window.GS_STORY) {
-        window.GS_STORY.onClose(() => {
-          if (mode === "hub") refreshHub();
-        });
+        window.GS_STORY.onClose(onStoryClose);
       }
     }
     $("hub-dock").addEventListener("submit", e => {
@@ -6367,7 +6388,7 @@
     });
     $("btn-hall").addEventListener("click", () => { sfx("ui"); openCodex("hall"); });
     $("btn-legend").addEventListener("click", () => { sfx("ui"); openCodex("legend"); });
-    $("btn-hall-back").addEventListener("click", () => { sfx("ui"); bootTitle(); });
+    $("btn-hall-back").addEventListener("click", () => { sfx("ui"); closeCodex(); });
     $("btn-legend-back").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-dead-hall").addEventListener("click", () => { sfx("ui"); openCodex("hall"); });
     $("btn-defend").addEventListener("click", () => {
@@ -6430,6 +6451,12 @@
     layout();
     last = performance.now();
     requestAnimationFrame(frame);
+    // Direct preset links must run after bootTitle, even on a slow asset load.
+    if (rwbDev) {
+      const tools = document.createElement("script");
+      tools.src = "dev-tools.js?v=sandbox2";
+      document.body.appendChild(tools);
+    }
   }
 
   /* Debug: GS_STORY.spawnRivalFight → beginCareerFight for a named rival card. */
@@ -6639,9 +6666,9 @@
         return true;
       },
       ensureCareer: (name) => {
-        if (run && act === 2) return true;
+        if (run && act === 2) return run;
         const saved = window.GS_CAREER.loadRun && window.GS_CAREER.loadRun();
-        if (saved) { resumeCareer(); return true; }
+        if (saved) { resumeCareer(); return run; }
         run = window.GS_CAREER.createRun({ name: name || "Dev", hp: 100, gold: 500 });
         prisonerName = run.name;
         act = 2;
@@ -6649,13 +6676,13 @@
         if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
         if (window.GS_STORY && window.GS_STORY.beginCareer) window.GS_STORY.beginCareer(run);
         returnToTown();
-        return true;
+        return run;
       },
       startFight: (id) => {
         if (!window.GS_CAREER || !window.GS_CAREER.fightById(id)) return false;
         if (!run) window.__RWB_DEV_HOOKS__.ensureCareer();
         if (!run) return false;
-        if (window.GS_STORY && window.GS_STORY.close) window.GS_STORY.close();
+        if (window.GS_STORY?.isOpen()) window.GS_STORY.close();
         exhibition = null;
         riot = null;
         spectator = null;
@@ -6708,21 +6735,26 @@
         if ((enemy.legendPhase | 0) < 2) finishVarroReveal(enemy);
         return true;
       },
-      reloadFromStorage: () => {
+      refreshMeta: () => {
         meta = window.GS_CAREER.load();
-        const saved = window.GS_CAREER.loadRun && window.GS_CAREER.loadRun();
-        if (saved) {
-          run = saved;
-          prisonerName = saved.name;
-          act = 2;
-          player = makePlayer();
-          if (mode === "hub" || mode === "title") {
-            if (mode === "title") resumeCareer();
-            else refreshHub();
-          }
-        } else if (mode === "hub") {
-          bootTitle();
-        }
+        paintTitleSave();
+        if (mode === "codex" && !$("panel-legend").hidden) window.GS_CAREER.paintLegend($("legend-body"), meta);
+        if (mode === "codex" && !$("panel-hall").hidden) window.GS_CAREER.paintHall($("hall-body"), meta);
+      },
+      reloadFromStorage: () => {
+        // Discard the previous scene without committing its run or reveal.
+        mode = "title";
+        window.GS_STORY.onClose(onStoryClose);
+        window.GS_STORY.close();
+        window.GS_STORY.dismissToast();
+        window.GS_STORY.setRun(null);
+        spectator = null;
+        document.body.classList.remove("spectator-on");
+        const specHud = $("spectator-hud");
+        if (specHud) specHud.hidden = true;
+        meta = window.GS_CAREER.load();
+        bootTitle();
+        if (window.GS_CAREER.loadRun()) resumeCareer();
         return true;
       },
       hub: () => { if (run) returnToTown(); },

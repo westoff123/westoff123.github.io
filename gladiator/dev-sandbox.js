@@ -29,10 +29,7 @@
   }
 
   function isGameKey(key) {
-    if (!key || typeof key !== "string") return false;
-    if (GAME_KEYS.indexOf(key) >= 0) return true;
-    if (key.indexOf(PREFIX) === 0) return false;
-    return false;
+    return GAME_KEYS.indexOf(key) >= 0;
   }
 
   function sandboxKey(key) {
@@ -46,9 +43,8 @@
    * Returns a handle with raw (real) accessors for Clone / Reset / verification.
    */
   function installSandbox(storage) {
-    if (!storage || storage.__rwbSandboxInstalled) {
-      return storage && storage.__rwbSandboxHandle;
-    }
+    if (!storage) return null;
+    if (root.__RWB_DEV_STORAGE__) return root.__RWB_DEV_STORAGE__;
 
     var rawGet = storage.getItem.bind(storage);
     var rawSet = storage.setItem.bind(storage);
@@ -56,19 +52,10 @@
     var rawKey = storage.key ? storage.key.bind(storage) : null;
     var rawClear = storage.clear ? storage.clear.bind(storage) : null;
 
-    function mapRead(key) {
+    function mapKey(key) {
+      key = String(key);
       return isGameKey(key) ? sandboxKey(key) : key;
     }
-
-    storage.getItem = function (key) {
-      return rawGet(mapRead(key));
-    };
-    storage.setItem = function (key, value) {
-      return rawSet(mapRead(key), value);
-    };
-    storage.removeItem = function (key) {
-      return rawRemove(mapRead(key));
-    };
 
     var handle = {
       prefix: PREFIX,
@@ -159,8 +146,30 @@
       },
     };
 
-    storage.__rwbSandboxInstalled = true;
-    storage.__rwbSandboxHandle = handle;
+    /* Storage turns property assignments (including functions and installation
+       flags) into persistent strings. Keep the redirect on this window only.
+       Ignore any stale __rwbSandbox* keys left by the previous bootstrap. */
+    Object.defineProperty(root, "localStorage", {
+      configurable: true,
+      value: new Proxy(storage, {
+        get: function (target, prop) {
+          if (prop === "getItem") return function (key) { return rawGet(mapKey(key)); };
+          if (prop === "setItem") return function (key, value) { rawSet(mapKey(key), value); };
+          if (prop === "removeItem") return function (key) { rawRemove(mapKey(key)); };
+          if (prop === "clear") return handle.resetSandbox;
+          if (prop === "key") return rawKey;
+          return target[mapKey(prop)];
+        },
+        set: function (target, prop, value) {
+          rawSet(mapKey(prop), value);
+          return true;
+        },
+        deleteProperty: function (target, prop) {
+          rawRemove(mapKey(prop));
+          return true;
+        },
+      }),
+    });
     root.__RWB_DEV_STORAGE__ = handle;
     return handle;
   }
@@ -178,7 +187,13 @@
 
   try {
     if (root.localStorage) installSandbox(root.localStorage);
-  } catch (err) { /* private mode */ }
+  } catch (err) {
+    console.error("[RWBDev] Storage isolation unavailable", err);
+  }
+  if (!root.__RWB_DEV_STORAGE__) {
+    root.__RWB_DEV_ACTIVE__ = false;
+    return;
+  }
 
   /* Inject stylesheet early so the badge/panel paint cleanly. */
   try {
