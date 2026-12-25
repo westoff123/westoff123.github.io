@@ -75,6 +75,8 @@
 #hub-dock .crown-goals .hub-btn {flex:1 1 auto;background:var(--acid);color:#20151b;border:0}
 #hub-dock .crown-goals .hub-btn:is(:hover,:focus-visible) {background:var(--paper)}
 #hub-dock .optional-bouts summary {padding:10px 0;cursor:pointer;font-weight:bold}
+#story-overlay[data-open="epilogue"] .ledger-block p {margin:0 0 12px;line-height:1.4}
+#story-overlay[data-open="epilogue"] .crown-cta {margin:0 10px 6px 0}
 #hub-dock .hub-line {border-bottom:1px solid var(--edge);padding:7px 0;gap:10px;flex-wrap:nowrap}
 #hub-dock .hub-line span {min-width:0}
 #hub-dock .hub-line button {max-width:40%}

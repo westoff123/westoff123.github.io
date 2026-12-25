@@ -2170,7 +2170,7 @@
     logBout(run,fight.title,summary);
     const bits = [summary + ".", fight.title + " is down."];
     if (fight.act5Bout === "varro") {
-      bits.push("You earned a title. Rome awaits your verdict.");
+      bits.push("You earned a title for defeating the Crown.");
       return { purse, total, payout, note: bits.join(" ") };
     }
     if (run.fans >= 4) bits.push("The cheap seats shouted the name.");

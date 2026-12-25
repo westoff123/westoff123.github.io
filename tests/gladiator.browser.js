@@ -390,9 +390,15 @@ test("Rome Wants Blood with native browser storage", async t => {
       await choose();
       await skip();
     }
+    await page.setViewportSize({ width: 1080, height: 700 });
     await click('.hub-sheet [data-story="crown-epilogue"]');
     assert.match(await page.innerText("#story-overlay"),/New Game Plus/i);
+    assert.equal(await page.locator('[data-story="new-cycle"]').evaluate(btn => {
+      const card = btn.closest(".ledger-card");
+      return !card.scrollTop && btn.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom;
+    }),true);
     await click('[data-story="new-cycle"]');
+    await page.setViewportSize({ width: 1280, height: 900 });
     assert.deepEqual(await page.evaluate(() => {
       const s=GS_STORY.getState();
       return [s.cycleCount,s.campaignArchive.length,s.bookieIdentity,s.yardIdentity,

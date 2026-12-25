@@ -5027,6 +5027,28 @@
     card.appendChild(el("p", "story-role",
       leaderDisplayName() + " yielded. The sand still wants tickets. The High Box has a new face."));
 
+    const cycle = el("div", "ledger-block");
+    if (state.crownComplete || endingsComplete()) {
+      state.crownComplete = true;
+      state.flags["crown-epilogue"] = true;
+      save(state);
+      cycle.appendChild(el("h3", null, "New Game Plus"));
+      cycle.appendChild(el("p", null,
+        "Start Fight I as a new prisoner. The Six return and your champion becomes the masked ruler. Keep Legend, the Hall, techniques, blueprints and 35% of the Brotherhood chest."));
+      const ng = el("button", "story-btn primary crown-cta", "Start New Cycle");
+      ng.type = "button";
+      ng.dataset.story = "new-cycle";
+      cycle.appendChild(ng);
+    } else {
+      cycle.appendChild(el("p", "dim",
+        "Visit the Smith, Healer, Yard, Market and Tavern after judging the bookie."));
+    }
+    const done = el("button", "story-btn", "Return to town");
+    done.type = "button";
+    done.dataset.story = "close";
+    cycle.appendChild(done);
+    card.appendChild(cycle);
+
     const endings = el("div", "ledger-block");
     endings.appendChild(el("h3", null, "Endings"));
     const sabinaThrone = !!(state.flags["sabina-throne"] || (state.rivalPerks && state.rivalPerks.throneCompanion));
@@ -5074,31 +5096,10 @@
     card.appendChild(el("p", null,
       "The duel is over. The warrants still arrive by morning."));
 
-    if (!endingsComplete()) {
-      card.appendChild(el("p", "dim",
-        "Visit the Smith, Healer, Yard, Market and Tavern after judging the bookie."));
-    }
-
-    if (state.crownComplete || endingsComplete()) {
-      state.crownComplete = true;
-      state.flags["crown-epilogue"] = true;
-      save(state);
-      card.appendChild(el("p", null,
-        "New Game Plus starts a new prisoner in Fight I. The Six return and your champion becomes the masked ruler. You keep Legend, the Hall, techniques, blueprints and 35% of the Brotherhood chest."));
-      const ng = el("button", "story-btn primary crown-cta", "Start New Cycle · New Game Plus");
-      ng.type = "button";
-      ng.dataset.story = "new-cycle";
-      card.appendChild(ng);
-    }
-
     const back = el("button", "story-btn", "Back to ledger");
     back.type = "button";
     back.dataset.story = "ledger";
     card.appendChild(back);
-    const done = el("button", "story-btn", "Close");
-    done.type = "button";
-    done.dataset.story = "close";
-    card.appendChild(done);
     stage.appendChild(card);
     root.appendChild(stage);
   }

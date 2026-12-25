@@ -1594,7 +1594,7 @@
       const purse = fateCopy.purse | 0;
       if (blood) {
         call = "Blood!";
-        result = (fateCopy.banner || "Rome pays for blood.") + " +" + Math.max(10, purse || 36) + " denarii.";
+        result = (fateCopy.banner || "Rome pays for blood.") + " Kill bounty +" + Math.max(10, purse || 36) + " denarii.";
         floater(ARENA.cx, 48, "FALLEN", "#ff2d4a");
         crowdReact(1);
       } else {
