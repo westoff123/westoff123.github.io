@@ -43,6 +43,10 @@
     dual:["rushDash","rushFlurry","twinSweep","rushFlurry"],
     hammer:["bruteSlam","bossCharge","bossSlam","shieldHook"],
     spear:["trident","vetLunge","netCast","vetCombo"],
+    trident:["netCast","trident","vetLunge","netCast"],
+    greatsword:["bossCleave","twinSweep","bossWhirl","vetCombo"],
+    curved:["rushDash","vetLunge","twinSweep","rushFlurry"],
+    fists:["rushFlurry","shieldHook","rushDash","shieldBash"],
   };
   const integer = n => Math.max(0,n|0);
   const known = (table,key) => Object.prototype.hasOwnProperty.call(table,key);

@@ -206,10 +206,10 @@
         for(const f of fallen.slice().reverse())entry("#"+f.number+" · "+f.name,"Act "+(f.actReached||"I")+" · "+(f.wins||0)+(f.wins===1?" win · ":" wins · ")+(f.killedBy||f.cause||"The pit"));
       }
       if(page==="armory") {
-        line("The dead leave the Brotherhood their steel. A new cycle keeps the collection.");
+        line("Weapons and refits die with the prisoner. The Smith can forge what the Brotherhood learns, even in a new cycle.");
         for(const [key,title] of [["blueprints","Blueprints"],["trophies","Trophies"],["techniques","Techniques"]]){
           const list=b.armory[key]||[];
-          entry(title,list.map(t=>t.label+(t.desc?" — "+t.desc:"")).join(" / ") || "Empty. Decide the fate of a champion during the Blood Games.");
+          entry(title,list.map(t=>t.label+(t.desc?" — "+t.desc:"")).join(" / ") || "Empty. Win career bouts or decide a champion’s fate in the Blood Games.");
         }
       }
       if(page==="yard") {

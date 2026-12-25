@@ -523,6 +523,17 @@
       if (root.__GS_DEBUG && root.__GS_DEBUG.forceLossJudge) return root.__GS_DEBUG.forceLossJudge();
       return false;
     },
+    listWeapons: function () {
+      return Object.values(career().WEAPONS).map(function (w) {
+        return { id:w.id, name:w.name, style:w.style };
+      });
+    },
+    equipWeapon: function (id, refit) {
+      var h = hooks();
+      refit = refit || "standard";
+      if (!h || !h.equipWeapon(id, refit)) return {ok:false,reason:"Pick a valid weapon in a career or prisoner bout."};
+      return {ok:true,weapon:id,refit:refit};
+    },
     setStats: function (patch) {
       patch = patch || {};
       var h = hooks();
@@ -1278,6 +1289,20 @@
       '<button type="button" class="rwb-dev-btn" data-dev="verdict-mercy">Verdict · Mercy</button>',
     ].join("");
     section.appendChild(row2);
+
+    var armory = root.document.createElement("div");
+    armory.className = "rwb-dev-row";
+    armory.innerHTML = '<label class="rwb-dev-field"><span>Weapon</span><select id="rwb-weapon"></select></label>' +
+      '<label class="rwb-dev-field"><span>Refit</span><select id="rwb-refit"></select></label>' +
+      '<button type="button" class="rwb-dev-btn primary" data-dev="equip-weapon">Equip</button>';
+    var weapon = armory.querySelector("#rwb-weapon");
+    var refit = armory.querySelector("#rwb-refit");
+    api.listWeapons().forEach(function (w) {weapon.add(new Option(w.name,w.id));});
+    Object.entries(root.GS_ARMORY.refits).forEach(function (pair) {refit.add(new Option(pair[1].name,pair[0]));});
+    bindAction(armory.querySelector("button"), "equip-weapon", function () {
+      return api.equipWeapon(weapon.value,refit.value);
+    });
+    section.appendChild(armory);
 
     section.appendChild(el("<h3>Live Stats</h3>").firstChild);
     var fields = root.document.createElement("div");

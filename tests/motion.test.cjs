@@ -8,7 +8,7 @@ const vm = require("node:vm");
 function scene(reduced=false) {
   const context = vm.createContext({window:{}, matchMedia:query=>({matches:query.includes("fine") || reduced}),
     devicePixelRatio:1, innerWidth:1280});
-  for (const file of ["assets.js","frames.js","motion.js","career.js"]) {
+  for (const file of ["assets.js","frames.js","motion.js","armory.js","career.js"]) {
     const code=fs.readFileSync(path.join(__dirname,"../gladiator",file),"utf8");
     vm.runInContext(code,context,{filename:file});
   }

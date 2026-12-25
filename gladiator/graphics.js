@@ -250,19 +250,66 @@
     g.restore();
   }
 
+  const steel = {hammer:"#ff9935",dual:"#ff3383",spear:"#58fff0",gladius:"#ff448a",
+    trident:"#55caff",greatsword:"#c790ff",curved:"#78ffae",fists:"#ffda56"};
+
+  // The mesh closes on one opponent. Its bright rim marks the follow-up hit.
+  function bindings(g,p,foes) {
+    function mesh(x,y,r,bright) {
+      g.save();
+      g.translate(x,y);
+      g.beginPath();
+      g.ellipse(0,0,r,r*.84,0,0,tau);
+      g.strokeStyle=bright ? "#bcfcff" : "#5296b8";
+      g.lineWidth=bright ? .8 : .48;
+      g.stroke();
+      g.clip();
+      g.strokeStyle="#62c4d8ab";
+      g.lineWidth=.4;
+      for(let i=-4;i<=4;i++) {
+        for(const sign of [-1,1]) {
+          g.beginPath();
+          g.moveTo(i*5-r,sign*r);g.lineTo(i*5+r,-sign*r);g.stroke();
+        }
+      }
+      g.restore();
+    }
+    if (p.action==="special" && p.specialKind==="net" && p.actionT<.14) {
+      const t=p.actionT/.14;
+      mesh(p.x+Math.cos(p.facing)*58*t,p.y-12+Math.sin(p.facing)*58*t,3+9*t,true);
+    }
+    for (const e of foes) {
+      if (!e?.alive) continue;
+      if (e.netT>0) mesh(e.x,e.y-11,e.r+4,e.snared);
+      if (e.crackT>0) {
+        g.save();
+        g.translate(e.x,e.y-13);
+        g.strokeStyle="#ffc779";g.lineWidth=1.2;
+        g.beginPath();g.moveTo(2,-9);g.lineTo(-4,0);g.lineTo(2,0);g.lineTo(-3,8);g.stroke();
+        g.restore();
+      }
+    }
+  }
+
   function trail(g, arc, style) {
     const life = arc.life/arc.max;
     const sweep = arc.arc;
     const r = arc.range*(0.94 - 0.19*life);
-    const color = {hammer:"#ff9935",dual:"#ff3383",spear:"#58fff0",gladius:"#ff448a"}[style];
+    const color = steel[style] || steel.gladius;
     g.save();
     g.translate(arc.x, arc.y-9);
     g.rotate(arc.facing);
     if (arc.reverse) g.scale(1,-1);
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = Math.sqrt(life)*0.76;
-    if (style === "spear") {
-      for (const y of [-2.5,0,2.5]) {
+    if (style === "fists") {
+      g.strokeStyle=color;
+      g.lineWidth=1.5;
+      g.beginPath();
+      g.arc(r*.9,0,2+(1-life)*6,0,tau);
+      g.stroke();
+    } else if ((style === "spear" && !(sweep>1)) || style === "trident") {
+      for (const y of style==="trident" ? [-2.5,0,2.5] : [0]) {
         g.fillStyle = y === 0 ? "#fff" : color;
         g.beginPath();
         g.moveTo(6,y);
@@ -286,7 +333,7 @@
         }
         g.fill();
       };
-      stroke(r,style === "hammer" ? 6 : 4,color+"65");
+      stroke(r,style === "hammer" || style === "greatsword" ? 6 : 4,color+"65");
       stroke(r,1.7,color);
       stroke(r,0.64,"#fff8dc");
       stroke(r+1.15,0.25,color);
@@ -340,7 +387,7 @@
     if (still || age>=0.5) return;
     const life=1-2*age;
     const reach=1-life**3;
-    const color={hammer:"#ffac30",dual:"#ff297f",spear:"#4affed",gladius:"#ff435c"}[style];
+    const color=steel[style] || steel.gladius;
     const line=(x,y,rotation,length,width)=>{
       g.save();
       g.translate(x,y);
@@ -361,7 +408,7 @@
     g.globalCompositeOperation="lighter";
     light(g,0,0,31,color,life*0.78);
     g.globalAlpha=life;
-    if (style==="hammer") {
+    if (style==="hammer" || style==="fists") {
       g.translate(0,9);
       g.scale(1,0.53);
       g.strokeStyle=color;
@@ -375,7 +422,7 @@
       }
     } else {
       g.rotate(angle);
-      if (style==="spear") {
+      if (style==="spear" || style==="trident") {
         for(const y of [-5,0,5]) line(0,y,0,reach*(y?35:45),1.3);
       } else if (style==="dual") {
         line(0,0,0.7,reach*38,2.2);
@@ -431,5 +478,5 @@
     g.restore();
   }
 
-  window.GS_FX = { background, atmosphere, boundary, hazard, gift, throwTrail, contact, trail, guard, ovation, salute, finish };
+  window.GS_FX = { bindings, background, atmosphere, boundary, hazard, gift, throwTrail, contact, trail, guard, ovation, salute, finish };
 })();

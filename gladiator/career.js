@@ -14,39 +14,9 @@
   const PRAE = ["Marcus", "Tiberius", "Gaius", "Publius", "Servius", "Appius", "Sextus", "Numerius"];
   const COG = ["Sura", "Pullo", "Cotta", "Flaccus", "Nasica", "Strabo", "Cursor", "Pavo", "Corvus", "Falco"];
 
-  /* style drives attack cadence + special: bash / lunge / flurry / cleave */
-  const STYLES = {
-    gladius: {
-      id: "gladius", special: "bash", specialName: "Shield Bash", specialStam: 28, specialCd: 2.4,
-      stam: 20, range: 30, arc: 1.75, lock: 0.17, hitStart: 0.05, hitEnd: 0.16, total: 0.34, step: 36,
-      blurb: "Honest cuts. Special: Shield Bash stuns and opens a counter.",
-    },
-    spear: {
-      id: "spear", special: "lunge", specialName: "Trident Lunge", specialStam: 32, specialCd: 2.8,
-      stam: 24, range: 44, arc: 0.85, lock: 0.2, hitStart: 0.08, hitEnd: 0.2, total: 0.4, step: 58,
-      blurb: "Reach and thrust. Special: a long lunge through the sand.",
-    },
-    dual: {
-      id: "dual", special: "flurry", specialName: "Blade Flurry", specialStam: 30, specialCd: 2.2,
-      stam: 14, range: 24, arc: 2.05, lock: 0.1, hitStart: 0.03, hitEnd: 0.12, total: 0.22, step: 28,
-      blurb: "Fast twin blades. Special: three cuts in a blink.",
-    },
-    hammer: {
-      id: "hammer", special: "cleave", specialName: "Warhammer Cleave", specialStam: 36, specialCd: 3.2,
-      stam: 28, range: 34, arc: 2.2, lock: 0.28, hitStart: 0.12, hitEnd: 0.24, total: 0.52, step: 22,
-      blurb: "Slow and brutal. Special: a cleave that shakes the stands.",
-    },
-  };
-
-  const WEAPONS = {
-    gladius: { id: "gladius", name: "Pit gladius", style: "gladius", dmg: 0, price: 0, len: 18, thick: 1, color: "#d8dde8", edge: "#050308", shield: true, jagged: true, blurb: "Honest, short, already nicked. Bash with the spiked shield." },
-    arena: { id: "arena", name: "Arena gladius", style: "gladius", dmg: 3, price: 42, len: 20, thick: 1, color: "#2ef0e0", edge: "#050308", shield: true, jagged: true, blurb: "+3 damage. A smith finally looked at the edge." },
-    sica: { id: "sica", name: "Thracian sica", style: "dual", dmg: 4, price: 78, len: 16, thick: 2, color: "#ffe14a", edge: "#9a1028", jagged: true, blurb: "+4 damage. Twin-blade rhythm. Flurry special." },
-    spatha: { id: "spatha", name: "Champion spatha", style: "gladius", dmg: 8, price: 130, len: 26, thick: 1, color: "#f4efe6", edge: "#ff2d4a", shield: true, jagged: true, blurb: "+8 damage. Long enough to settle an argument early." },
-    spear: { id: "spear", name: "Net & trident", style: "spear", dmg: 5, price: 95, len: 28, thick: 1, color: "#9aa3b2", edge: "#ff3db8", barbed: true, blurb: "+5 damage. Reach. Lunge special punches a lane." },
-    dual: { id: "dual", name: "Twin blades", style: "dual", dmg: 6, price: 110, len: 15, thick: 1, color: "#f4efe6", edge: "#ff2d4a", jagged: true, blurb: "+6 damage. Faster swings. Flurry special." },
-    hammer: { id: "hammer", name: "Warhammer", style: "hammer", dmg: 10, price: 145, len: 22, thick: 3, color: "#c48848", edge: "#050308", brutal: true, blurb: "+10 damage. Slow cleaves. The stands feel every hit." },
-  };
+  const forge = window.GS_ARMORY;
+  const STYLES = forge.styles;
+  const WEAPONS = forge.weapons;
 
   const RELICS = {
     sandglass: { id: "sandglass", name: "Cracked sandglass", price: 40, blurb: "Hits build Crowd Hype 25% faster." },
@@ -72,7 +42,7 @@
   };
 
   const TRAIN = {
-    str: { name: "Strength", gold: 18, max: 4, blurb: "+2 damage on a clean hit, each rank." },
+    str: { name: "Strength", gold: 18, max: 4, blurb: "Up to +2 damage per rank. Fast weapons gain less per hit." },
     spd: { name: "Speed", gold: 18, max: 4, blurb: "+7 move speed, each rank. The sand gets smaller." },
     sta: { name: "Wind", gold: 16, max: 4, blurb: "+12 stamina, each rank. More blocks. More rolls." },
   };
@@ -1404,7 +1374,7 @@
 
   const PATHS = {
     wolf: { name:"Pit Wolf", ranks:[
-      ["Honed edge","+2 damage on every attack."],
+      ["Honed edge","Up to +2 damage per hit. Fast weapons gain less per hit."],
       ["Bloodlust","Deal 60% more damage below half health."],
       ["Thunder","Every third hit in a combo deals double damage."],
     ]},
@@ -1510,8 +1480,9 @@
     form.append(input,name);
     sheet.append(form);
     sheet.appendChild(el("p","equipment", WEAPONS[run.weapon].name + " · " + ARMORS[run.armor].name +
-      " · Hit " + mods.dmg + " · Armor " + mods.def + " · Stamina " + mods.stamMax +
+      " · Hit " + mods.basicDmg + " · Armor " + mods.def + " · Stamina " + mods.stamMax +
       (run.relics.length ? " · " + run.relics.map(id=>RELICS[id]?.name).filter(Boolean).join(", ") : "")));
+    sheet.appendChild(el("p",null,forge.refits[mods.style.refit].name+" · "+mods.style.specialName+" · "+mods.style.talent));
     const points = talentPoints(run);
     sheet.appendChild(el("h3",null,"Talents · " + points + " available"));
     sheet.appendChild(el("p",null,"One point for freedom and one per career win, up to nine. Mix paths or specialize. Your picks last for this fighter’s career."));
@@ -1613,7 +1584,8 @@
       name: o.name,
       season:1, titles:0, crowned:false, fire:false, glory:Glory.fresh(),
       ranks:{wolf:0,iron:0,idol:0}, journal:[],
-      locker:{weapon:["gladius"],armor:["rags"],cosmetic:["none"]},
+      locker:{weapon:["gladius","fists"],armor:["rags"],cosmetic:["none"]},
+      refits:{},
       day: 1,
       gold: o.gold | 0,
       fame: 0,
@@ -1882,7 +1854,7 @@
     run.heatPending = !!run.heatPending;
     run.deepCut = !!run.deepCut;
     run.patron = run.patron || null;
-    run.weapon = WEAPONS[run.weapon] ? run.weapon : "gladius";
+    run.weapon = Object.hasOwn(WEAPONS,run.weapon) ? run.weapon : "gladius";
     run.armor = ARMORS[run.armor] ? run.armor : "rags";
     run.cosmetic = LOOKS[run.cosmetic] ? run.cosmetic : "none";
     // Older saves only tracked the equipped items. Never charge for them again.
@@ -1892,6 +1864,7 @@
       inventory[type] = [...new Set([id,run[type],...(Array.isArray(previous)?previous:[])])];
     }
     run.locker = inventory;
+    normalizeArms(run);
     run.relics = Array.isArray(run.relics) ? run.relics.filter((id) => !!RELICS[id]) : [];
     run.frenzyStacks = Math.max(0, Math.min(4, run.frenzyStacks | 0));
     // Saves resume in town. A previous challenge must not override the next card.
@@ -1900,6 +1873,18 @@
     run.currentId = null;
     if (!run.note) run.note = "The gate still has your name.";
     return run;
+  }
+
+  // Also used for old live checkpoints. Normalizing the entire campaign there
+  // would erase the booking, the current wave and the Under Fire flag.
+  function normalizeArms(run) {
+    if (!run.locker) run.locker = {};
+    if (!Array.isArray(run.locker.weapon)) run.locker.weapon = ["gladius",run.weapon];
+    const owned = run.locker.weapon;
+    if (!owned.includes("fists")) owned.push("fists");
+    if (!run.refits && owned.includes("spear") && !owned.includes("trident")) owned.push("trident");
+    run.refits = Object.fromEntries(Object.entries(run.refits || {}).filter(([id,fit]) =>
+      owned.includes(id) && Object.hasOwn(WEAPONS,id) && Object.hasOwn(forge.refits,fit)));
   }
 
   function saveRun(run) {
@@ -1984,13 +1969,27 @@
       if (err) return { ok: false, msg: err };
       run[arg] += 1;
       const mods = combatMods(run, null);
-      const bit = arg === "str" ? (" Next hit is " + mods.dmg + ".") : arg === "spd" ? " Your feet are quicker." : (" Wind is " + mods.stamMax + ".");
+      const bit = arg === "str" ? (" Next hit is " + mods.basicDmg + ".") : arg === "spd" ? " Your feet are quicker." : (" Wind is " + mods.stamMax + ".");
       return { ok: true, msg: spec.name + " " + run[arg] + "." + bit };
+    }
+    if (action === "refit") {
+      if (!Object.hasOwn(forge.refits,arg)) return {ok:false,msg:"Unknown refit."};
+      const id = run.weapon;
+      if ((run.refits[id] || "standard") === arg) return {ok:false,msg:"Already fitted."};
+      if (!run.refits[id]) {
+        const err = pay(run,forge.refitPrice,true);
+        if (err) return {ok:false,msg:err};
+      }
+      run.refits[id] = arg;
+      return {ok:true,msg:WEAPONS[id].name + " · " + forge.refits[arg].name + ". " + forge.refits[arg].tip};
     }
     if (action === "weapon" || action === "armor" || action === "cosmetic") {
       const table = action === "weapon" ? WEAPONS : action === "armor" ? ARMORS : LOOKS;
       const item = table[arg];
-      if (!item) return { ok: false, msg: "They do not sell that." };
+      if (!Object.hasOwn(table,arg)) return { ok: false, msg: "They do not sell that." };
+      if (action === "weapon" && !forge.available(item,run,window.GS_STORY?.getState())) {
+        return {ok:false,msg:item.requires};
+      }
       if (run[action] === arg) return { ok: false, msg: "Already wearing it." };
       if (!run.locker[action].includes(arg)) {
         const err = pay(run, item.price, true);
@@ -2190,23 +2189,24 @@
     const w = WEAPONS[run.weapon] || WEAPONS.gladius;
     const a = ARMORS[run.armor] || ARMORS.rags;
     const look = LOOKS[run.cosmetic] || LOOKS.none;
-    const style = STYLES[w.style] || STYLES.gladius;
-    let dmg = 12 + run.str * 2 + (w.dmg || 0) + (run.ranks.wolf >= 1 ? 2 : 0);
-    if (run.weapon === "gladius" && owned.blade) dmg += 2;
-    dmg += run.oil || 0;
-    if (hasRelic(run, "liontooth")) dmg += Math.min(4, run.frenzyStacks | 0);
+    const style = forge.profile(w,run.refits?.[w.id]);
+    let bonus = run.str * 2 + (run.ranks.wolf >= 1 ? 2 : 0) + (run.oil || 0);
+    if (run.weapon === "gladius" && owned.blade) bonus += 2;
+    if (hasRelic(run, "liontooth")) bonus += Math.min(4, run.frenzyStacks | 0);
+    const dmg = forge.damage(style,bonus);
     let def = a.def || 0;
     if (run.armor === "rags" && owned.scar) def = Math.max(def, 2);
     if (run.ranks.iron >= 2) def += 2;
     const edge = (run.weapon === "gladius" && owned.blade) ? "#ffe14a" : w.edge;
     return {
       dmg: dmg,
-      def: def,
-      speed: 74 + run.spd * 7,
+      basicDmg: style.refit === "light" ? Math.round(dmg*.85) : dmg,
+      def: def + style.def,
+      speed: 74 + run.spd * 7 + style.speed,
       stamMax: 100 + (owned.breath ? 15 : 0) + run.sta * 12,
       hpMax: hpMax(run),
       weaponLook: {
-        len: w.len, thick: w.thick, color: w.color, edge: edge, shield: !!w.shield,
+        len: w.len, thick: w.thick || 1, color: w.color, edge: edge, shield: !!w.shield,
         jagged: !!w.jagged, barbed: !!w.barbed, brutal: !!w.brutal,
       },
       look: { cape: look.cape, helm: look.helm },
@@ -2262,6 +2262,91 @@
     return b;
   }
 
+  function paintSmith(dock,sheet,run,meta,mods) {
+    const state=window.GS_STORY?.getState();
+    const current=WEAPONS[run.weapon];
+    const fit=run.refits[run.weapon];
+    const open=el("details","smith-fit");
+    const heading=el("summary",null,"Refit " + current.name + " · " + forge.refits[fit || "standard"].name);
+    open.append(heading,el("p",null,fit ? "Swap the balance of this weapon for free." :
+      "Pay " + forge.refitPrice + " denarii and one day once for this weapon. Then change its balance for free."));
+    for (const [id,r] of Object.entries(forge.refits)) {
+      const row=el("div","hub-line");
+      row.append(el("span",null,r.tip), actButton(r.name,"refit",id,
+        (fit || "standard")===id || (!fit && (run.days<1 || run.gold<forge.refitPrice))));
+      open.appendChild(row);
+    }
+
+    const nav=el("div","smith-tabs");
+    const plates={};
+    const buttons={};
+    const choose=id=>{
+      dock.dataset.forge=id;
+      for (const key in plates) {
+        plates[key].hidden=key!==id;
+        buttons[key].setAttribute("aria-pressed",String(key===id));
+      }
+      open.hidden=id==="armor";
+    };
+    for(const [key,title] of [["weapon","Weapons"],["named","Named steel"],["armor","Armor"]]) {
+      const button=el("button","hub-btn",title);
+      button.type="button";
+      button.dataset.smith=key;
+      button.addEventListener("click",()=>choose(key));
+      buttons[key]=button;
+      nav.appendChild(button);
+      plates[key]=el("div","smith-list");
+    }
+    sheet.append(el("p",null,"Buying gear takes one day. Swap for free. Gear and refits die with you. The Brotherhood keeps your patterns."),
+      nav,open,...Object.values(plates));
+    choose(dock.dataset.sheet==="smith" && plates[dock.dataset.forge] ? dock.dataset.forge : current.rival ? "named" : "weapon");
+    const signed=n=>n>0 ? "+"+n : String(n);
+    const items=Object.values(WEAPONS).map(w=>({w,ready:forge.available(w,run,state)}));
+    items.sort((a,b)=>Number(b.w===current)-Number(a.w===current) || Number(b.ready)-Number(a.ready));
+    for (const {w,ready} of items) {
+      const worn=w===current;
+      const next=worn ? mods : combatMods({...run,weapon:w.id},meta);
+      const s=next.style;
+      const line=el("div","smith-item" + (worn ? " equipped" : "") + (!ready ? " locked" : ""));
+      line.style.setProperty("--steel",w.color);
+      const info=el("details","smith-info");
+      const summary=el("summary");
+      const art=window.GS_ASSETS?.portrait(s.id+"0");
+      if (art) summary.appendChild(art);
+      const label=el("div");
+      label.append(el("b",null,w.name),el("small",null,s.specialName),
+        el("span",null,next.basicDmg+" hit · "+s.stam+" STA · "+s.range+" reach"));
+      summary.appendChild(label);
+      info.appendChild(summary);
+      const stats=el("div","smith-stats");
+      for (const [key,value] of [["Recovery",(s.total-s.hitEnd).toFixed(2)+"s"],["Cycle",s.total.toFixed(2)+"s"],
+        ["Defense",signed(s.def)],["Speed",signed(s.speed)],["Hype",s.hype+"×"],["Special",s.specialStam+" STA · "+s.specialCd+"s"]]) {
+        const cell=el("div");
+        cell.append(el("small",null,key),el("strong",null,value));
+        stats.appendChild(cell);
+      }
+      info.append(stats,el("p",null,s.tip),el("p","smith-talent",s.talent));
+      if (w.rival && ready) info.appendChild(el("small",null,w.fate==="spared" ? "Training · Spared" : "Trophy · Killed"));
+      if (w.lore) info.appendChild(el("p","smith-lore",w.lore));
+      if (w.effect) info.appendChild(el("p","smith-effect",w.effect));
+      if (!worn) info.appendChild(el("p",null,"From " + current.name + " · Hit " + signed(next.basicDmg-mods.basicDmg) +
+        " · Cost " + signed(s.stam-mods.style.stam) + " STA · Defense " + signed(next.def-mods.def)));
+      const btn=equipButton(run,"weapon",w.id,w);
+      btn.setAttribute("aria-label",w.name + " · " + (ready ? btn.textContent : w.requires));
+      if (!ready) { btn.disabled=true;btn.textContent="Locked"; }
+      line.append(info,btn);
+      if (!ready) line.appendChild(el("div","smith-need",w.requires));
+      plates[w.rival?"named":"weapon"].appendChild(line);
+    }
+    for(const [id,item] of Object.entries(ARMORS)){
+      const next=combatMods({...run,armor:id},meta);
+      const line=el("div","hub-line");
+      line.append(el("span",null,item.name+". Defense "+mods.def+" → "+next.def+". "+item.blurb),
+        equipButton(run,"armor",id,item));
+      plates.armor.appendChild(line);
+    }
+  }
+
   function paint(root, run, sheet, meta) {
     root.replaceChildren();
     const max = hpMax(run);
@@ -2307,7 +2392,7 @@
         ghost[id] = Math.min(spec.max, rank + 1);
         const next = combatMods(ghost, meta);
         let payoff = spec.blurb;
-        if (id === "str") payoff = "Next hit " + mods.dmg + " → " + next.dmg + ".";
+        if (id === "str") payoff = "Next hit " + mods.basicDmg + " → " + next.basicDmg + ".";
         if (id === "spd") payoff = "Feet " + mods.speed + " → " + next.speed + ".";
         if (id === "sta") payoff = "Wind " + mods.stamMax + " → " + next.stamMax + ".";
         const line = el("div", "hub-line");
@@ -2316,26 +2401,7 @@
         sheetEl.appendChild(line);
       });
     } else if (sheet === "smith") {
-      sheetEl.appendChild(el("p", null, "New gear costs one day. Swap your own weapons and armor for free."));
-      ["gladius", "arena", "sica", "spear", "dual", "spatha", "hammer"].forEach((id) => {
-        const item = WEAPONS[id];
-        const ghost = Object.assign({}, run, { weapon: id });
-        const next = combatMods(ghost, meta);
-        const line = el("div", "hub-line");
-        const owned = run.weapon === id;
-        line.appendChild(el("span", null, item.name + ". Hits " + next.dmg + ". " + (STYLES[item.style] ? STYLES[item.style].specialName : "Special") + (owned ? " (equipped)." : ".")));
-        line.appendChild(equipButton(run,"weapon",id,item));
-        sheetEl.appendChild(line);
-      });
-      ["rags", "leather", "scale", "lorica"].forEach((id) => {
-        const item = ARMORS[id];
-        const ghost = Object.assign({}, run, { armor: id });
-        const next = combatMods(ghost, meta).def;
-        const line = el("div", "hub-line");
-        line.appendChild(el("span", null, item.name + ". Defense " + mods.def + " → " + next + ". A heavy cut still gets through."));
-        line.appendChild(equipButton(run,"armor",id,item));
-        sheetEl.appendChild(line);
-      });
+      paintSmith(root,sheetEl,run,meta,mods);
     } else if (sheet === "market") {
       sheetEl.appendChild(el("p", null, "Looks for the cheap seats. Relics for the sand. Three relics max."));
       Object.keys(LOOKS).forEach((id) => {
@@ -2513,6 +2579,7 @@
     mercyLadderCleared: mercyLadderCleared,
     MERCY_LADDER: MERCY_LADDER,
     saveRun: saveRun,
+    normalizeArms,
     loadRun: loadRun,
     clearRun: clearRun,
     perform: perform,

@@ -43,6 +43,19 @@ const check = await page.evaluate(() => {
 - **Quick Save / Quick Load** use the named checkpoint `quick`. Version 2 checkpoints made during an entrance, a fight or a combat pause include both fighters, their resources, the boss phase, the arena and the fight clock. They work after a page reload and through export/import. A save during the Varro reveal restarts that dialogue.
 - Checkpoints outside combat and older version 1 files restore persistent progress in town, or the title if no career exists. Ordinary game saves keep their usual behavior. Combat overrides belong to the current sandbox session and are independent of the checkpoint.
 
+## Weapon testing
+
+Open **Combat**, select a weapon and a refit, then press **Equip**. All 17 entries are available, including rival rewards. In town this grants the item in the sandbox locker without advancing the day. In a prisoner bout it changes the current fighter only. A live swap cancels an active swing while keeping HP, stamina and the special cooldown. Riot Run, Exhibition and spectator wagers retain their own loadouts.
+
+From the repository root with Playwright and Chromium available, run the following checks. Set `CHROMIUM_PATH` if you use a system browser.
+
+```sh
+node --test --test-isolation=none tests/*.cjs
+node --test tests/armory.browser.js tests/gladiator.browser.js
+```
+
+The armory checks exercise basic attacks, specials and mid-swing checkpoints against Sabina, Decimus, the solo Executioner and both Varro phases. They use controlled spacing and a stepped game clock for repeatability. The career browser tests cover actual selections, the finale and New Game Plus.
+
 ## Playwright cheat sheet
 
 ```js
@@ -90,6 +103,8 @@ UI controls use stable `data-dev="<action>"` attributes (e.g. `data-dev="instant
 
 | Method | Notes |
 | --- | --- |
+| `listWeapons()` | All IDs, names and styles |
+| `equipWeapon('trident', 'weighted')` | Equip any listed ID with `standard` (default), `light` or `weighted` |
 | `setGodMode(bool)` | Ignore damage |
 | `setUnlimitedStamina(bool)` | Stam clamped full each frame |
 | `setAutoWin(bool)` | Auto-KO current foe (handles Varro reveal) |

@@ -47,7 +47,7 @@ function loadSandbox(context) {
 
 function loadGameModules(context) {
   for (const file of [
-    "glory", "career", "seats", "brotherhood", "story-data",
+    "glory", "armory", "career", "seats", "brotherhood", "story-data",
     "district", "story", "betting",
   ]) {
     vm.runInContext(

@@ -61,12 +61,20 @@
     sprite.height = spec.h * scale;
     const g = sprite.getContext("2d");
     g.imageSmoothingQuality = "high";
+    const pad = spec.pad || 0;
+    const width = sprite.width-2*pad*scale, height = sprite.height-2*pad*scale;
+    g.translate(pad*scale,pad*scale);
+    g.scale(width/w,height/h);
+    g.translate(-x,-y);
+    g.save();
     if (spec.clip) {
       g.beginPath();
-      for (const [px,py] of spec.clip) g.lineTo((px-x)*sprite.width/w,(py-y)*sprite.height/h);
+      for (const [px,py] of spec.clip) g.lineTo(px,py);
       g.clip();
     }
-    g.drawImage(atlas, x,y,w,h, 0,0,sprite.width,sprite.height);
+    g.drawImage(atlas,x,y,w,h,x,y,w,h);
+    g.restore();
+    spec.layer?.(g);
     images[key] = sprite;
   }
 
@@ -276,6 +284,13 @@
     const art = document.createElement("canvas");
     art.className = "portrait";
     art.setAttribute("aria-hidden", "true");
+    if (spec.layer) {
+      const pad=spec.pad*scale;
+      art.width=images[key].width-pad;
+      art.height=images[key].height-pad;
+      art.getContext("2d").drawImage(images[key],-pad/2,-pad/2);
+      return art;
+    }
     art.width = spec.crop[2];
     art.height = spec.crop[3];
     art.getContext("2d").drawImage(images[spec.sheet || "roster"], ...spec.crop, 0, 0, art.width, art.height);

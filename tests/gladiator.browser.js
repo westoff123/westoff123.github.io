@@ -244,6 +244,10 @@ test("Rome Wants Blood with native browser storage", async t => {
       const rivals = await page.innerText(".hub-sheet");
       assert.match(rivals, choice === "kill" ? /Aurelius · Killed.*Lucius/i : /Aurelius · Spared.*Lucius/i);
       assert.doesNotMatch(rivals,/Meet a duelist/);
+      await click('.hub-row [data-arg="smith"]');
+      await click('[data-smith="named"]');
+      assert.equal(await page.isEnabled('[data-act="weapon"][data-arg="whisper"]'),choice==="spare");
+      assert.equal(await page.isEnabled('[data-act="weapon"][data-arg="gilt"]'),choice==="kill");
     }
     assert.deepEqual(errors, []);
   });
@@ -339,6 +343,7 @@ test("Rome Wants Blood with native browser storage", async t => {
     await page.evaluate(() => {
       RWBDev.setGodMode(true);
       RWBDev.loadPreset("act5_executioner_allies");
+      RWBDev.equipWeapon("thread","light");
       RWBDev.instantWin();
     });
     await page.waitForFunction(() => document.getElementById("blood-odds").textContent === "Blood 100%");
@@ -353,6 +358,10 @@ test("Rome Wants Blood with native browser storage", async t => {
       return [restored.ok, restored.fight, GS_STORY.isOpen(), __GS_DEBUG.enemy().legendPhase];
     });
     assert.deepEqual(reveal,[true,true,true,1]);
+    assert.deepEqual(await page.evaluate(()=>{
+      const profile=__RWB_DEV_HOOKS__.captureFight().player.weaponProfile;
+      return [profile.weaponId,profile.refit];
+    }),["thread","light"]);
     await page.evaluate(() => GS_STORY.close());
     await page.waitForFunction(() => __GS_DEBUG.bossHud().phase === "2");
     await page.evaluate(() => RWBDev.instantWin());
@@ -404,6 +413,7 @@ test("Rome Wants Blood with native browser storage", async t => {
       return [s.cycleCount,s.campaignArchive.length,s.bookieIdentity,s.yardIdentity,
         s.previousCrownName,__GS_DEBUG.enemy()?.kind,GS_CAREER.loadRun()];
     }),[1,1,"cassius","rufus","Dev Allies","prisoner",null]);
+    assert.equal(await page.evaluate(()=>GS_STORY.getState().brotherhood.techniques.includes("weapon-thread")),true);
     assert.deepEqual(errors, []);
   });
 
@@ -439,6 +449,12 @@ test("Rome Wants Blood with native browser storage", async t => {
     await page.evaluate(() => GS_STORY.close());
     await click('[data-act="open"][data-arg="rivals"]');
     assert.match(await page.innerText(".hub-sheet"), /Sabina · Defeated · Protected/);
+    await click('.hub-row [data-arg="smith"]');
+    assert.ok(await page.isEnabled('[data-act="weapon"][data-arg="curved"]'));
+    await click('[data-act="weapon"][data-arg="curved"]');
+    await click('.smith-fit summary');
+    await click('[data-act="refit"][data-arg="light"]');
+    assert.equal(await page.evaluate(()=>GS_CAREER.loadRun().refits.curved),"light");
     const career = () => page.evaluate(() => ["gs-run-v2","gs-legend-v2","gs-story-v1"].map(k => localStorage.getItem(k)));
     const saved = await career();
     await page.evaluate(() => __RWB_DEV_HOOKS__.title());

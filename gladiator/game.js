@@ -712,6 +712,7 @@
   function addHype(amount, reason) {
     if (mode !== "fight" && mode !== "intro") return;
     let mul = (run && window.GS_CAREER.combatMods(run, meta).hypeMul) || 1;
+    if (reason === "hit" || reason === "crit") mul *= player?.weaponProfile?.hype || 1;
     /* Cold Stands after Drusus kill — crowd trust broken for a couple bouts. */
     if (!riot && !exhibition && window.GS_STORY?.crowdBetrayalMul) {
       mul *= window.GS_STORY.crowdBetrayalMul() || 1;
@@ -926,12 +927,13 @@
 
   function attackProfile() {
     if (spectator && player && player.attackProf) return player.attackProf;
+    if (player?.weaponProfile) return player.weaponProfile;
     if (run && window.GS_CAREER) {
       const mods = window.GS_CAREER.combatMods(run, meta);
       if (mods.style) return mods.style;
     }
     return window.GS_CAREER && window.GS_CAREER.STYLES
-      ? window.GS_CAREER.STYLES.gladius
+      ? { ...window.GS_CAREER.STYLES.gladius, stam:ATTACK.stam }
       : { stam: ATTACK.stam, range: ATTACK.range, arc: ATTACK.arc, lock: ATTACK.lock, hitStart: ATTACK.hitStart, hitEnd: ATTACK.hitEnd, total: ATTACK.total, step: 36, special: "bash", specialName: "Shield Bash", specialStam: 28, specialCd: 2.4 };
   }
 
@@ -1022,6 +1024,9 @@
 
   function applyCareerCombat(p) {
     const mods = window.GS_CAREER.combatMods(run, riot ? null : meta);
+    p.weaponProfile = mods.style;
+    p.attackProf = p.swingFoe = null;
+    p.counterT = p.flowT = p.evadeT = 0;
     p.dmg = mods.dmg;
     p.def = mods.def;
     p.speed = mods.speed;
@@ -1042,6 +1047,7 @@
   function syncStreetLook() {
     if (!run) return;
     const mods = window.GS_CAREER.combatMods(run, meta);
+    player.weaponProfile = mods.style;
     player.look = mods.look;
     player.weaponLook = mods.weaponLook;
     player.hp = run.hp;
@@ -1380,6 +1386,11 @@
     $("btn-rival-spare").textContent = (copySpare && copySpare.btn) || "Spare";
     $("rival-fate-hint").textContent =
       (copyKill && copyKill.hint) || "Kill marks them fallen. Spare keeps a living edge.";
+    const patterns = Object.values(window.GS_ARMORY.weapons).filter(w=>w.rival===rid);
+    for (const w of patterns) {
+      const button = w.fate==="spared" ? "btn-rival-spare" : "btn-rival-kill";
+      $(button).textContent += " · " + w.name;
+    }
     if (who.generation && who.generation!=="original") {
       $("rival-fate-blurb").textContent="Kill for 28 denarii or spare for 12. The Brotherhood chest receives the money. Either choice passes the Seat to a new challenger.";
       $("btn-rival-kill").textContent="Kill · 28d";
@@ -1615,6 +1626,10 @@
       result = "Your rival lives. +2 fans.";
     }
     if (!verdict.act4Fate && verdict.receipt?.invited) result = "They want a rematch. Visit Rivals. +2 fans.";
+    if (verdict.act4Fate) {
+      const plan = Object.values(window.GS_ARMORY.weapons).find(w=>w.rival===storyRival && w.fate===(blood?"killed":"spared"));
+      if (plan) result += " " + plan.name + " unlocked at the Smith.";
+    }
     if (verdict.betLine) result+=verdict.betLine;
     if (verdict.receipt?.receipt) result += " " + verdict.receipt.receipt + ".";
     showBanner("Crowd verdict · " + (wave ? "Wave " + wave : won ? "Victory" : "Defeat"), call, result, victoryT);
@@ -1714,6 +1729,7 @@
   function hurtPlayer(dmg, srcX, srcY, hitstun, kb) {
     if (!player.alive) return;
     if (rwbDev && rwbDev.godMode && !spectator) return;
+    player.evadeT = player.flowT = 0;
     if (spectator && enemy && enemy.dmgMul) dmg = Math.max(1, Math.round(dmg * enemy.dmgMul));
     if (dmg > 0 && player.def) dmg = Math.max(1, Math.round(dmg) - player.def);
     player.hp = Math.max(0, player.hp - dmg);
@@ -1747,6 +1763,11 @@
     stats.perfects += 1;
     player.armedParry = 0;
     player.counterT = 0.85;
+    if (player.weaponProfile?.weaponId === "whisper") {
+      player.counterT += .6;
+      player.hp = Math.min(player.hpMax,player.hp+5);
+    }
+    if (player.weaponProfile?.weaponId === "rail") addHype(8,"parry");
     sfx("perfect");
     if (window.GS_AUDIO && window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("perfect");
     worldFlash = 1;
@@ -1776,6 +1797,7 @@
     if (player.iFrames > 0) {
       if (player.action === "dodge") {
         player.dodgeAvoids += 1;
+        player.evadeT = 1.8;
         playToStands("dodge");
         burst(player.x, player.y - 6, "#f6f1e6", 5, 28);
         floater(player.x, player.y - 20, "WHIFF", "#f6f1e6");
@@ -1879,24 +1901,24 @@
       bump(0.05, 0.3, e.x - player.x, e.y - player.y);
       return;
     }
-    if (ph && ph.tag === "brace" && !opts.special) {
-      /* Decimus absorbs a light trade without flinch — skid sparks, brace continues into crush. */
-      sfx("skid");
-      burst(e.x, e.y - 10, "#c4a078", 6, 28);
-      floater(e.x, e.y - 26, "BRACE", "#c4a078");
-      const light = Math.max(1, Math.round((player.dmg || PLAYER.dmg) * (ph.armor != null ? ph.armor : 0.12)));
-      e.hp -= light;
-      e.flash = 0.55;
-      stats.dealt += light;
-      addHype(2, "hit");
-      bump(0.02, 0.1, e.x - player.x, e.y - player.y);
-      if (e.hp <= 0) killEnemy(e);
-      return;
+    const braced = ph?.tag === "brace" && !opts.special;
+    const rawArmor = ph?.armor ?? (braced ? .12 : 1);
+    const style = player.weaponProfile;
+    const effect = style ? window.GS_ARMORY.strike(style,run?.ranks,player,e,dist(player,e),
+      comboHits,hype,opts.special,rawArmor) :
+      {factor:player.counterT > 0 ? 1.45 : 1, stamina:0, cheer:0, armor:rawArmor};
+    if (braced) floater(e.x,e.y-30,"BRACE","#c4a078");
+    if (effect.stamina) player.stam = Math.min(player.stamMax,player.stam+effect.stamina);
+    if (effect.cheer) addHype(effect.cheer,"combo");
+    if (e.snared && e.netT > 0) {
+      e.snared = false;
+      floater(e.x,e.y-32,"CAUGHT","#6efbff");
     }
-    let dmg = player.dmg || PLAYER.dmg;
+    if (style?.id === "curved") player.flowT = 1.15;
+    player.evadeT = 0;
+    let dmg = Math.round((player.dmg || PLAYER.dmg)*effect.factor);
     if (frenzyT > 0) dmg = Math.round(dmg * 1.35);
     if (player.counterT > 0) {
-      dmg = Math.round(dmg * 1.45);
       player.counterT = 0;
       floater(e.x, e.y - 30, "RIPOSTE", "#ffe29a");
     }
@@ -1908,7 +1930,7 @@
       sparkBurst(e.x,e.y-12,-Math.PI/2,16);
       floater(e.x, e.y-40, "DOUBLE", "#9afcff");
     }
-    const armor = ph && ph.armor != null ? ph.armor : 1;
+    const armor = effect.armor;
     const skid = armor < 0.95 && !opts.special;
     if (skid) dmg = Math.max(1, Math.round(dmg * armor));
     const critChance = 0.08 + Math.min(0.22, comboHits * 0.04) + (hype >= 80 ? 0.08 : 0);
@@ -1961,11 +1983,12 @@
     if (ph && (ph.tag === "stagger" || ph.tag === "roar")) {
       e.vx += Math.cos(ang) * 14 * kbMul;
       e.vy += Math.sin(ang) * 14 * kbMul;
-    } else if (e.pattern && e.pattern.superArmor && !opts.special) {
+    } else if (braced || (e.pattern && e.pattern.superArmor && !opts.special)) {
       e.vx += Math.cos(ang) * 22 * kbMul;
       e.vy += Math.sin(ang) * 22 * kbMul;
     } else {
-      e.hitstun = Math.max(e.hitstun, opts.special ? 0.28 : 0.12);
+      const stun = opts.special ? .28 : style?.id==="hammer" ? .22 : .12;
+      e.hitstun = Math.max(e.hitstun,stun);
       e.vx += Math.cos(ang) * 100 * kbMul;
       e.vy += Math.sin(ang) * 100 * kbMul;
       if (wasShowboat) {
@@ -2007,17 +2030,21 @@
     return Math.abs(angDiff(ang, player.facing)) <= arc * 0.5;
   }
 
-  function swingConnects() {
-    const list = [];
-    if (foeInSwing(enemy)) list.push(enemy);
-    if (foeInSwing(partner)) list.push(partner);
-    if (!list.length) {
-      player.swingFoe = null;
-      return false;
+  function basicSwing(ap) {
+    // Snapshot both targets before a knockout promotes the partner or spawns
+    // the next wave. One swing cannot damage a newly spawned enemy.
+    const list = livingFoes().filter(e=>foeInSwing(e)).sort((a,b)=>dist(player,a)-dist(player,b));
+    if (!list.length) return;
+    player.attackHit = true;
+    const cleave = ap.id === "greatsword";
+    const previous = player.hitsLanded;
+    for (const e of cleave ? list : [list[0]]) {
+      player.swingFoe = e;
+      onPlayerHitEnemy({heavy:cleave || ap.id==="hammer"});
     }
-    list.sort((a, b) => dist(player, a) - dist(player, b));
-    player.swingFoe = list[0];
-    return true;
+    if (cleave && run?.ranks.wolf && player.hitsLanded - previous > 1) {
+      player.stam = Math.min(player.stamMax,player.stam+8);
+    }
   }
 
   /* ---------- player actions ---------- */
@@ -2031,7 +2058,7 @@
   function canDodge() {
     if (!player.alive) return false;
     if (player.action === "hurt" || player.action === "dodge" || player.action === "dead") return false;
-    if (player.action === "attack" && player.actionT < ATTACK.lock) return false;
+    if (player.action === "attack" && player.actionT < (player.attackProf?.lock || ATTACK.lock)) return false;
     return true;
   }
 
@@ -2039,7 +2066,7 @@
     if (!player.alive) return false;
     if (player.action === "hurt" || player.action === "dodge" || player.action === "dead") return false;
     if (player.guardLock > 0) return false;
-    if (player.action === "attack" && player.actionT < ATTACK.lock) return false;
+    if (player.action === "attack" && player.actionT < (player.attackProf?.lock || ATTACK.lock)) return false;
     if (player.stam <= BLOCK.min && player.action !== "block") return false;
     return true;
   }
@@ -2136,9 +2163,22 @@
     player.attackHit = false;
     player.specialKind = ap.special || "bash";
     player.specialMul = (mods.specialMul || 1) * (hasPower("fury") ? 1.25 : 1);
-    sfx(player.specialKind === "bash" ? "bash" : player.specialKind === "lunge" ? "lunge" : player.specialKind === "flurry" ? "flurry" : "cleave");
+    const sound = { uppercut:"bash", pass:"lunge", net:"swing", circle:"cleave", break:"cleave" };
+    sfx(sound[player.specialKind] || player.specialKind);
     addHype(6, "special");
     floater(player.x, player.y - 28, ap.specialName || "SPECIAL", "#e8c070");
+  }
+
+  function bossResists(e) {
+    return ["boss","aelia","vesper","executioner","firstLegend","varro"].includes(e.kind);
+  }
+
+  function specialHit(e,mul,kb,heavy=false) {
+    if (!e.alive || e.revealPending) return false;
+    const before = player.hitsLanded;
+    player.swingFoe = e;
+    onPlayerHitEnemy({special:true,mul:mul*(player.specialMul || 1),kb,heavy});
+    return e.alive && !e.revealPending && player.hitsLanded > before;
   }
 
   function stepSpecial(dt) {
@@ -2149,9 +2189,7 @@
         player.attackHit = true;
         livingFoes().forEach((e) => {
           if (dist(player, e) > 34) return;
-          player.swingFoe = e;
-          onPlayerHitEnemy({ special: true, mul: 0.85 * (player.specialMul || 1), kb: 1.6, heavy: true });
-          if (e.alive) staggerEnemy(e, 0.75);
+          if (specialHit(e,.85,1.6,true)) staggerEnemy(e,bossResists(e) ? .3 : .75);
         });
         bump(0.08, 0.5);
         sandBurst(player.x + Math.cos(player.facing) * 12, player.y, 8);
@@ -2162,14 +2200,65 @@
       tryMove(player, Math.cos(player.facing) * 220 * dt, Math.sin(player.facing) * 220 * dt);
       player.iFrames = Math.max(player.iFrames, 0.12);
       if (!player.attackHit && player.actionT >= 0.06) {
-        const list = livingFoes().filter((e) => foeInSwing(e, 1.35, 0.7));
-        if (list.length) {
+        const targets = livingFoes().filter(e=>foeInSwing(e,1.35,.7) || foeInSwing(e,.93,3.6));
+        if (targets.length) {
           player.attackHit = true;
-          player.swingFoe = list[0];
-          onPlayerHitEnemy({ special: true, mul: 1.35 * (player.specialMul || 1), kb: 1.4, heavy: true });
+          addSwingArc(player.x,player.y,player.facing,41,3.06);
+          for (const e of targets) specialHit(e,1.35,1.45,true);
         }
       }
       if (player.actionT >= 0.28) player.action = "none";
+    } else if (kind === "net") {
+      if (!player.attackHit && player.actionT >= .14) {
+        player.attackHit = true;
+        const e = livingFoes().filter(t=>dist(player,t)<=58 && foeInSwing(t,1.6,1))
+          .sort((a,b)=>dist(player,a)-dist(player,b))[0];
+        if (e) {
+          e.netT = bossResists(e) ? 1.1 : 2.4;
+          e.snared = true;
+          floater(e.x,e.y-29,"NETTED","#71f7ff");
+          meetDare("special");
+          playToStands("specialHit");
+        }
+      }
+      if (player.actionT >= .38) player.action = "none";
+    } else if (kind === "circle") {
+      if (!player.attackHit && player.actionT >= .26) {
+        player.attackHit = true;
+        const targets = livingFoes().filter(e=>dist(player,e)<=46+e.r);
+        const previous = player.hitsLanded;
+        for (const e of targets) specialHit(e,1.5,1.7,true);
+        if (player.hitsLanded-previous > 1 && run?.ranks.wolf) player.stam = Math.min(player.stamMax,player.stam+8);
+        addSwingArc(player.x,player.y,player.facing,46,Math.PI*2);
+        bump(.1,.7);
+      }
+      if (player.actionT >= .72) player.action = "none";
+    } else if (kind === "pass") {
+      if (player.actionT < .22) {
+        tryMove(player,Math.cos(player.facing)*195*dt,Math.sin(player.facing)*195*dt);
+        player.iFrames = Math.max(player.iFrames,.07);
+      }
+      if (!player.attackHit && player.actionT >= .06) {
+        const e = livingFoes().find(t=>foeInSwing(t,1.08,1.2));
+        if (e) {
+          player.attackHit = true;
+          specialHit(e,1.55,.65);
+          addSwingArc(player.x,player.y,player.facing,32,2.45,true);
+        }
+      }
+      if (player.actionT >= .34) player.action = "none";
+    } else if (kind === "uppercut") {
+      if (!player.attackHit && player.actionT >= .1) {
+        player.attackHit = true;
+        const e = livingFoes().find(t=>foeInSwing(t,1.24,1.2));
+        const chained = comboHits >= 2;
+        if (e && specialHit(e,chained ? 2.4 : 1.65,1.35,true) && chained) {
+          staggerEnemy(e,bossResists(e) ? .25 : .65);
+          floater(e.x,e.y-30,"LIFT","#ffdf72");
+        }
+        addSwingArc(player.x,player.y,player.facing,22,1.1,true);
+      }
+      if (player.actionT >= .32) player.action = "none";
     } else if (kind === "flurry") {
       const beats = [0.05, 0.12, 0.2];
       beats.forEach((t, i) => {
@@ -2178,22 +2267,24 @@
           player.flurryHit = i + 1;
           const list = livingFoes().filter((e) => foeInSwing(e, 1.05, 1.15));
           if (list.length) {
-            player.swingFoe = list[0];
-            onPlayerHitEnemy({ special: true, mul: 0.55 * (player.specialMul || 1), kb: 0.7 });
+            specialHit(list[0],.55,.7);
           }
           addSwingArc(player.x, player.y, player.facing + (i - 1) * 0.35, 26, 2.1, i===1);
         }
       });
       if (player.actionT >= 0.36) player.action = "none";
-    } else if (kind === "cleave") {
+    } else if (kind === "break" || kind === "cleave") {
       if (player.actionT < 0.16) {
         /* wind */
       } else if (!player.attackHit) {
         player.attackHit = true;
         livingFoes().forEach((e) => {
           if (!foeInSwing(e, 1.2, 1.3)) return;
-          player.swingFoe = e;
-          onPlayerHitEnemy({ special: true, mul: 1.7 * (player.specialMul || 1), kb: 1.8, heavy: true });
+          if (specialHit(e,1.45,1.6,true) && kind === "break") {
+            e.crackT = run?.ranks.iron ? 4 : 3;
+            staggerEnemy(e,bossResists(e) ? .32 : .78);
+            floater(e.x,e.y-30,"ARMOR BREAK","#ffc565");
+          }
         });
         bump(0.12, 0.7);
         sandBurst(player.x, player.y, 12);
@@ -2215,7 +2306,7 @@
       if (near) ang = Math.atan2(near.y - player.y, near.x - player.x);
     }
     if (ang == null) return;
-    if (player.action === "attack" && player.actionT >= 0.04) return;
+    if ((player.action === "attack" || player.action === "special") && player.actionT >= .04) return;
     player.facing = ang;
   }
 
@@ -2245,6 +2336,8 @@
     player.guardLock = Math.max(0, player.guardLock - dt);
     player.hitstun = Math.max(0, player.hitstun - dt);
     player.counterT = Math.max(0, (player.counterT || 0) - dt);
+    player.evadeT = Math.max(0,(player.evadeT || 0)-dt);
+    player.flowT = Math.max(0,(player.flowT || 0)-dt);
     player.vx = damp(player.vx, dt);
     player.vy = damp(player.vy, dt);
     tryMove(player, player.vx * dt, player.vy * dt);
@@ -2320,11 +2413,10 @@
           addSwingArc(player.x,player.y,player.facing,ap.range,ap.arc,motion.strike(player));
         }
       }
-      if (!player.attackHit && t >= (ap.hitStart || ATTACK.hitStart) && t <= (ap.hitEnd || ATTACK.hitEnd) && swingConnects()) {
-        player.attackHit = true;
-        onPlayerHitEnemy({ heavy: ap.id === "hammer" });
-      }
-      applyMove(inp, dt, ap.id === "hammer" ? 0.28 : 0.42);
+      if (!player.attackHit && t >= ap.hitStart && t <= ap.hitEnd) basicSwing(ap);
+      const freedom = ap.id === "hammer" || ap.id === "greatsword" ? .28 :
+        ["dual","curved","fists"].includes(ap.id) ? .66 : .42;
+      applyMove(inp,dt,freedom);
       player.actionT += dt;
       if (player.action === "attack" && player.actionT >= (ap.lock || ATTACK.lock)) {
         if (inp.special && canSpecial()) { player.flurryHit = 0; beginSpecial(); }
@@ -2541,6 +2633,12 @@
 
   function updateOneFoe(e, dt) {
     if (!e) return;
+    if (e.crackT > 0) e.crackT = Math.max(0,e.crackT-dt);
+    if (e.netT > 0) {
+      e.netT = Math.max(0,e.netT-dt);
+      if (!e.netT) e.snared = false;
+      dt *= bossResists(e) ? .75 : .5;
+    }
     e.flash = Math.max(0, e.flash - dt * 8);
     e.vx = damp(e.vx, dt);
     e.vy = damp(e.vy, dt);
@@ -2807,7 +2905,10 @@
     const cond = side.condMul || 1;
     p.attackProf = Object.assign({}, style);
     p.specialKind = style.special;
-    p.dmg = Math.max(6, Math.round((10 + (w.dmg || 0)) * (0.85 + cond * 0.2)));
+    // Keep the Bookie's independent four-fighter damage scale. Wagers
+    // should not shift when a career weapon gets a new price or refit.
+    const pitHit = {gladius:10,spear:15,dual:16,hammer:20};
+    p.dmg = Math.max(6, Math.round(pitHit[weaponKey] * (0.85 + cond * 0.2)));
     p.def = cond >= 1.1 ? 3 : 2;
     p.speed = Math.round(48 * (0.88 + cond * 0.15));
     p.stamMax = 100;
@@ -3197,6 +3298,8 @@
   function finishVarroReveal(e) {
     if (!e || e !== enemy || (e.legendPhase | 0) >= 2) return;
     e.revealPending = false;
+    e.netT = e.crackT = 0;
+    e.snared = false;
     e.legendPhase = 2;
     e.stage = 2;
     e.alive = true;
@@ -4292,7 +4395,7 @@
     if (res.close) hubSheet = null;
     if (res.msg) run.note = res.msg;
     if (res.ok && window.GS_STORY && window.GS_STORY.noteGearUpgrade &&
-      (b.dataset.act === "weapon" || b.dataset.act === "armor")) {
+      (b.dataset.act === "weapon" || b.dataset.act === "armor" || b.dataset.act === "refit")) {
       window.GS_STORY.noteGearUpgrade(b.dataset.act);
     }
     /* Livia clinic mission: donated supplies improve rest healing. */
@@ -4316,6 +4419,10 @@
     }
     syncStreetLook();
     refreshHub();
+    if (res.ok && ["weapon","refit"].includes(b.dataset.act)) {
+      const sheet = $("hub-dock").querySelector(".hub-sheet");
+      if (sheet) sheet.scrollTop = 0;
+    }
   }
 
   function updateHub(inp, dt) {
@@ -4767,7 +4874,10 @@
       if (ent.action === "special") {
         const t = ent.actionT;
         if (ap.special === "flurry") pose = (t * 25 | 0) % 2 ? 3 : 2;
-        else pose = t < (ap.special === "cleave" ? 0.16 : 0.065) ? 2 : 3;
+        else {
+          const contact = {cleave:.16,break:.16,circle:.26,net:.14,uppercut:.1,bash:.08};
+          pose = t < (contact[ap.special] || .06) ? 2 : 3;
+        }
       }
       if (!ent.alive) pose = 0;
       if (spectator && ent.spriteOverride) {
@@ -5956,6 +6066,7 @@
     });
     actors.sort((a, b) => a.y - b.y);
     actors.forEach((a) => a.draw());
+    if (fx && (mode === "fight" || mode === "intro")) fx.bindings(g,player,[enemy,partner]);
     motion?.sparks(g);
     if (fx && player.action==="salute") fx.salute(g,player);
     if (fx && mode==="judging" && verdict.won && enemy) {
@@ -6183,7 +6294,8 @@
       const ready = specialCd <= 0;
       if (fx) hint.classList.toggle("charging", !ready);
       hint.textContent = (mode === "fight" || mode === "intro")
-        ? ((ap.specialName || "Special") + (ready ? " ready" : (" " + specialCd.toFixed(1) + "s")))
+        ? ((ap.specialName || "Special") + (ready ? " · " + ap.specialStam + " STA" : (" " + specialCd.toFixed(1) + "s")) +
+          (ap.id === "curved" && (player.evadeT || player.flowT) ? (player.evadeT ? " · EVADE" : " · FLOW") : ""))
         : "";
     }
   }
@@ -6469,7 +6581,7 @@
     // Direct preset links must run after bootTitle, even on a slow asset load.
     if (rwbDev) {
       const tools = document.createElement("script");
-      tools.src = "dev-tools.js?v=round2";
+      tools.src = "dev-tools.js?v=arms1";
       document.body.appendChild(tools);
     }
   }
@@ -6679,6 +6791,10 @@
         giftT, throwArcs, frenzyT, hype, comboHits, comboT, specialCd, slowMoT, timeScale,
         hitstop, crowdMood, stallT, lastFightActionT, lessonI, hitsAtLesson, attackBuffer, emptyT } = s);
       mode = s.phase;
+      if (run && !spectator) {
+        window.GS_CAREER.normalizeArms(run);
+        if (!player.weaponProfile) player.weaponProfile = window.GS_CAREER.combatMods(run,meta).style;
+      }
       player.swingFoe = s.target === "enemy" ? enemy : s.target === "partner" ? partner : null;
       if (exhibition) exhibition.glory = run.glory;
       if (bout) {
@@ -6743,6 +6859,38 @@
         Object.assign(run, patch);
         if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
         if (mode === "hub") refreshHub();
+        return true;
+      },
+      equipWeapon: (id,refit) => {
+        const C = window.GS_CAREER;
+        if (!Object.hasOwn(C.WEAPONS,id) || !Object.hasOwn(window.GS_ARMORY.refits,refit)) return false;
+        if (spectator || riot || exhibition) return false;
+        if (mode==="title") window.__RWB_DEV_HOOKS__.ensureCareer();
+        if (!["hub","intro","fight","paused"].includes(mode)) return false;
+        const gear = run || C.createRun({name:prisonerName,hp:player.hp,gold:0});
+        const old = C.combatMods(gear,meta);
+        if (!gear.locker.weapon.includes(id)) gear.locker.weapon.push(id);
+        gear.weapon = id;
+        gear.refits[id] = refit;
+        const next = C.combatMods(gear,meta);
+        if (run) C.saveRun(run);
+        if (mode==="hub" || (mode==="paused" && pausedFrom==="hub")) {
+          if (mode==="hub") refreshHub();
+          return true;
+        }
+        // Preserve the actual damage, health, stamina, consumables and timers
+        // already in this bout, including one-time district and tavern bonuses.
+        if (run) {
+          for (const stat of ["dmg","def","speed"]) player[stat] += next[stat]-old[stat];
+        } else {
+          player.dmg=next.dmg; player.def=next.def; player.speed=next.speed;
+        }
+        player.weaponLook=next.weaponLook;
+        player.weaponProfile=next.style;
+        player.attackProf=player.swingFoe=null;
+        player.evadeT=player.flowT=0;
+        if (player.action==="attack" || player.action==="special") player.action="none";
+        syncHud();
         return true;
       },
       ensureCareer: (name) => {

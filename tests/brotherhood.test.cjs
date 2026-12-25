@@ -67,7 +67,7 @@ function loadStory() {
   context.window.window = context.window;
   const root = path.join(__dirname, "../gladiator");
   for (const file of [
-    "seats.js", "brotherhood.js", "story-data.js", "story.js",
+    "armory.js", "seats.js", "brotherhood.js", "story-data.js", "story.js",
   ]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
@@ -317,7 +317,7 @@ test("SCENARIO 10 — VERSION 12 migration preserves meta; does not invent histo
   });
   context.window.window = context.window;
   const root = path.join(__dirname, "../gladiator");
-  for (const file of ["seats.js", "brotherhood.js", "story-data.js", "story.js"]) {
+  for (const file of ["armory.js", "seats.js", "brotherhood.js", "story-data.js", "story.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), context, { filename: file });
   }
   const story = context.window.GS_STORY;

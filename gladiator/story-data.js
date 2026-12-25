@@ -5545,7 +5545,7 @@
   const MARA_CONTRACTS = [
     { id: "salute-show", label: "Salute Show", blurb: "Win a bout with at least 2 crowd salutes (Q).", type: "salutes", need: 2 },
     { id: "fast-steel", label: "Fast Steel", blurb: "Win a bout in under 45 seconds.", type: "time", need: 45 },
-    { id: "trident-night", label: "Trident Night", blurb: "Win a bout with the Net & trident equipped.", type: "weapon", need: "spear" },
+    { id: "trident-night", label: "Trident Night", blurb: "Win a bout with the Arena spear or Trident and net.", type: "weapon", need: "spear", alternate: "trident" },
     { id: "sica-flash", label: "Sica Flash", blurb: "Win a bout with the Thracian sica equipped.", type: "weapon", need: "sica" },
     { id: "bloody-comeback", label: "Bloody Comeback", blurb: "Win a bout while below 40% HP.", type: "lowhp", need: 0.4 },
   ];
@@ -5554,7 +5554,7 @@
     { id: "triple-salute", label: "Triple Salute", blurb: "Win a bout with at least 3 crowd salutes (Q) — humiliate a senator’s favorite.", type: "salutes", need: 3 },
     { id: "near-death-marble", label: "Near-Death Marble", blurb: "Win a bout while below 35% HP.", type: "lowhp", need: 0.35 },
     { id: "marble-dash", label: "Marble Dash", blurb: "Win a bout in under 40 seconds.", type: "time", need: 40 },
-    { id: "trident-palace", label: "Trident for the Palace", blurb: "Win a bout with the Net & trident equipped.", type: "weapon", need: "spear" },
+    { id: "trident-palace", label: "Trident for the Palace", blurb: "Win a bout with the Arena spear or Trident and net.", type: "weapon", need: "spear", alternate: "trident" },
   ];
 
   const MISSIONS = {

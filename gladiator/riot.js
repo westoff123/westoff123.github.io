@@ -5,9 +5,9 @@
   const RECORD = "rwb-riot-v1";
   const weapons = [
     ["arena", "Gladius", "Shield Bash", "Stun at close range", "#6de8ff"],
-    ["dual", "Twin blades", "Blade Flurry", "Three quick strikes", "#ff569e"],
-    ["spear", "Trident", "Trident Lunge", "Pierce from a distance", "#9bf7bc"],
-    ["hammer", "Warhammer", "Warhammer Cleave", "Crush a wide arc", "#ffcb51"],
+    ["dual", "Dual daggers", "Blade Flurry", "Three quick strikes", "#ff569e"],
+    ["spear", "Spear", "Lunge and Sweep", "Thrust at range and sweep the flanks", "#9bf7bc"],
+    ["hammer", "War hammer", "Armor Break", "Stagger and crack armor", "#ffcb51"],
   ];
   const boons = [
     ["red", "Blood pact", "Heal 3 HP on each clean hit.", "heart"],

@@ -200,7 +200,7 @@
     if (root.document && root.document.head) {
       var link = root.document.createElement("link");
       link.rel = "stylesheet";
-      link.href = "dev-tools.css?v=sandbox1";
+      link.href = "dev-tools.css?v=arms1";
       link.id = "rwb-dev-tools-css";
       root.document.head.appendChild(link);
     }

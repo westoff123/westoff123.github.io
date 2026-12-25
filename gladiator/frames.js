@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const assets = window.GS_ASSETS;
-  if (!assets?.desktop) return;
+  if (!assets) return;
   const players = ["gladius","dual","spear","hammer"];
   const cast = ["prisoner","brute","boss","rusher","murmillo","veteran","twin","varro"];
   const others = ["hound","lion","vesper","retiarius","aelia","archer"];
@@ -12,6 +12,7 @@
   const sheets = [];
 
   function sheet(name,actors,poses,boxes) {
+    if (!assets.desktop) return;
     sheets.push(name);
     const hero = actors === players;
     const down = actors === all;
@@ -84,12 +85,104 @@
 
   // Split tightly interlocking silhouettes without trimming trailing feet.
   assets.DRAW.spear2.clip = [[630,629],[921,629],[921,825],[876,877],[876,926],[630,926]];
-  assets.DRAW.lionRun.clip = [[353,88],[718,88],[722,316],[353,316],[353,274],[370,268],[357,205]];
-  assets.DRAW.archerRun.clip = [[710,746],[1085,746],[1085,1040],[719,1040],[719,946],[710,906]];
-  assets.DRAW.veteranPass.clip = [[284,948],[629,948],[629,1243],[314,1243],[314,1078],[284,1052]];
-  assets.DRAW.prisonerRun.clip = [[0,75],[288,75],[288,214],[311,240],[311,310],[0,310]];
-  assets.DRAW.bruteRun.clip = [[290,51],[624,51],[624,303],[314,303],[314,211],[290,189]];
-  assets.DRAW.murmilloRun.clip = [[0,655],[240,655],[240,795],[316,857],[316,933],[0,933]];
-  assets.DRAW.veteranRun.clip = [[252,632],[626,632],[626,928],[317,928],[317,808],[252,760]];
+  if (assets.desktop) {
+    assets.DRAW.lionRun.clip = [[353,88],[718,88],[722,316],[353,316],[353,274],[370,268],[357,205]];
+    assets.DRAW.archerRun.clip = [[710,746],[1085,746],[1085,1040],[719,1040],[719,946],[710,906]];
+    assets.DRAW.veteranPass.clip = [[284,948],[629,948],[629,1243],[314,1243],[314,1078],[284,1052]];
+    assets.DRAW.prisonerRun.clip = [[0,75],[288,75],[288,214],[311,240],[311,310],[0,310]];
+    assets.DRAW.bruteRun.clip = [[290,51],[624,51],[624,303],[314,303],[314,211],[290,189]];
+    assets.DRAW.murmilloRun.clip = [[0,655],[240,655],[240,795],[316,857],[316,933],[0,933]];
+    assets.DRAW.veteranRun.clip = [[252,632],[626,632],[626,928],[317,928],[317,808],[252,760]];
+  }
+  // Grip, angle and optional second hand in atlas pixels. All variants use
+  // the same foot pivots as the source action. Paint the new steel once when
+  // an atlas arrives, without per-frame pixel reads or extra downloads.
+  const poses = ["0","1","2","3","Step0","Step1","Step2","Step3",
+    "Guard","High","Low","Hurt","Dip","Dash","Drive","Salute"];
+  const hands = [
+    [204,485,39,65,496,42],[522,482,33,377,493,42],[841,449,-55,678,375,-35],[1168,425,4,1104,491,13],
+    [204,483,45,91,491,36],[531,483,40,420,489,38],[851,486,35,734,495,42],[1162,476,35,1043,490,36],
+    [183,458,-48,166,455,-143],[535,369,-42,492,448,-31],[879,544,56,828,546,52],[1180,483,42,1028,535,69],
+    [216,550,46,72,549,58],[559,533,35,382,510,118],[868,488,-43,871,477,30],[1169,372,-117,1041,366,-60],
+  ];
+  const haft = [
+    [203,1121,0],[508,1123,6],[695,985,-155],[1135,1075,0],
+    [217,1119,0],[528,1115,4],[856,1116,0],[1165,1098,-4],
+    [219,1064,0],[516,1000,-43],[849,1185,17],[1081,1144,26],
+    [191,1203,12],[517,1197,11],[888,1138,-5],[1073,994,-155],
+  ];
+  const point = [
+    [208,762,-15],[535,770,-9],[820,712,13],[1140,775,-2],
+    [227,772,-10],[532,771,-9],[851,774,-9],[1163,774,-10],
+    [211,735,-15],[533,680,-22],[866,871,26],[1153,868,26],
+    [215,873,3],[535,870,9],[872,802,-10],[1119,675,-37],
+  ];
+  function layer(style,grips,pose) {
+    return (g) => {
+      function path(points,fill,stroke="#1a101a") {
+        g.beginPath();
+        for (let i=0; i<points.length; i+=2) g.lineTo(points[i],points[i+1]);
+        g.closePath();
+        g.fillStyle=fill; g.fill();
+        if (stroke) {g.strokeStyle=stroke;g.lineWidth=5;g.stroke();}
+      }
+      for (let i=0; i<grips.length; i+=3) {
+        g.save();
+        g.translate(grips[i],grips[i+1]);
+        g.rotate(grips[i+2]*Math.PI/180);
+        if (style==="greatsword") {
+          g.clearRect(3,-72,143,144);
+          path([0,-10,24,-11,24,-51,39,-55,34,-22,138,-17,197,0,138,17,34,22,39,55,24,51,24,11,0,10],"#c19151");
+          path([36,-20,143,-16,197,0,143,16,36,20,48,0],"#765587");
+          path([39,-18,142,-13,190,0,48,0],"#efdfff",null);
+          path([53,-3,150,0,53,4],"#342844",null);
+          path([14,0,29,-14,43,0,29,14],"#cc6cff");
+        } else if (style==="spear") {
+          g.clearRect(3,-52,130,104);
+          path([-9,-7,18,-8,42,-24,129,0,42,24,18,8,-9,7],"#417588");
+          path([21,-5,42,-21,121,0,27,0],"#d6fcff",null);
+          path([1,-12,13,-12,13,12,1,12],"#f4be61");
+        } else {
+          // The low dagger crosses the tunic, and the guard crosses the
+          // shoulders. Keep their silhouettes intact with leather wraps.
+          if (pose==="Guard" || (i && (["0","1","Dip"].includes(pose) || pose.startsWith("Step")))) {
+            g.save();
+            g.globalCompositeOperation="source-atop";
+            g.fillStyle="#2e211f";
+            g.fillRect(5,-16,95,32);
+            path([5,-12,78,-8,90,0,75,9,5,13],"#563529",null);
+            for (let x=24; x<=72; x+=14) {
+              path([x,-10,x+4,-10,x+1,8,x-3,10],"#92694a",null);
+            }
+            g.restore();
+          } else {
+            g.clearRect(5,-19,110,38);
+            if (i && pose==="Hurt") g.clearRect(36,-23,65,52);
+          }
+          if (style==="curved" && !i) {
+            path([0,-10,12,-27,23,-21,18,-11,57,-12,104,-28,153,-74,132,-26,103,1,63,15,18,11,20,29,9,25],"#437465");
+            path([20,2,78,-8,111,-25,148,-67,128,-24,100,0,67,10],"#bfffb9",null);
+            path([5,-14,20,-17,20,17,5,14],"#d59948");
+          } else {
+            path([-19,-14,6,-17,21,-8,22,12,9,20,-13,16,-21,2],"#99634c");
+            for (let x=-11; x<=11; x+=10) path([x,-13,x+6,-13,x+9,14,x+3,14],"#eed399",null);
+          }
+        }
+        g.restore();
+      }
+    };
+  }
+  poses.forEach((pose,i)=>{
+    const spear = assets.DRAW["spear"+pose];
+    if (!spear) return;
+    assets.DRAW["trident"+pose] = spear;
+    for (const [style,rig,grips] of [["spear","spear",point],["greatsword","hammer",haft],
+      ["curved","dual",hands],["fists","dual",hands]]) {
+      const base = assets.DRAW[rig+pose];
+      const pad = style==="greatsword" ? 15 : 10;
+      assets.DRAW[style+pose] = {...base,pad,layer:layer(style,grips[i],pose),pivot:base.pivot+pad,
+        w:base.w+2*pad,h:base.h+2*pad,foot:base.foot+pad};
+    }
+  });
   assets.motionSheets = sheets;
 })();

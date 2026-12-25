@@ -139,3 +139,36 @@
   #hub-dock .hub-sheet {margin-top:6px;padding-top:4px}
   .hub-on #banner {top:36px;left:50%;max-width:94%}
 }
+
+/* Smith inventory. Keep the purchase target separate from the comparison. */
+#hub-dock .smith-tabs {display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:4px;margin:12px 0 7px;clear:both}
+#hub-dock .smith-tabs .hub-btn[aria-pressed=true] {background:var(--acid);color:#130f13;border-color:var(--acid)}
+#hub-dock .smith-fit {background:#30212a;padding:10px 12px;margin:6px 0 10px;border-left:3px solid var(--gold)}
+#hub-dock .smith-fit summary {color:var(--gold);cursor:pointer;font:bold 12px/1.4 monospace}
+#hub-dock .smith-item {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px 8px;padding:10px;border-left:3px solid var(--steel);margin-top:6px;background:#21161e}
+#hub-dock .smith-item.equipped {background:linear-gradient(115deg,#392431,#22151d);outline:1px solid #6e4257;outline-offset:-1px}
+#hub-dock .smith-item.locked {border-left-color:#604453;background:#1a131a}
+#hub-dock .smith-item .hub-btn {align-self:start;margin-top:9px;padding:8px;min-height:34px}
+#hub-dock .smith-item.equipped .hub-btn {color:var(--acid);opacity:1}
+#hub-dock .smith-info {min-width:0}
+#hub-dock .smith-info summary {display:flex;gap:9px;align-items:center;cursor:pointer;min-height:54px}
+#hub-dock .smith-info summary:before {content:"▸";color:var(--steel)}
+#hub-dock .smith-info[open] summary:before {content:"▾"}
+#hub-dock .smith-info summary::-webkit-details-marker {display:none}
+#hub-dock .smith-info .portrait {width:54px;height:60px;object-fit:contain;flex-shrink:0;float:none;margin:0;position:static}
+#hub-dock .smith-info b {color:var(--paper);font:normal 18px/1.2 var(--display);text-transform:uppercase}
+#hub-dock .smith-info small {display:block;color:var(--steel);font:bold 11px/1.6 monospace;text-transform:uppercase}
+#hub-dock .smith-info span,#hub-dock .smith-need {font:12px/1.45 Arial,sans-serif;color:#e0d1d9}
+#hub-dock .smith-need {grid-column:1/-1;color:#f3c174}
+#hub-dock .smith-info p {margin:6px 0;font-size:13px}
+#hub-dock .smith-info .smith-talent {color:var(--cyan)}
+#hub-dock .smith-info .smith-lore {font-style:italic;color:#ebceb7}
+#hub-dock .smith-info .smith-effect {color:var(--gold)}
+#hub-dock .smith-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:8px 0}
+#hub-dock .smith-stats div {padding:5px;background:#100c11}
+#hub-dock .smith-stats strong {font:bold 12px/1.35 monospace}
+#hub-dock .smith-stats small {font-size:10px}
+@media (max-width:700px) {
+  #hub-dock .smith-info .portrait {display:none}
+  #hub-dock .smith-stats {grid-template-columns:1fr 1fr}
+}

@@ -38,6 +38,10 @@
   border-color: var(--rwb-dev-accent);
   background: linear-gradient(180deg, rgba(48, 40, 12, 0.95), rgba(18, 16, 8, 0.95));
 }
+#rwb-dev-badge[aria-expanded="true"] { right: 56px; }
+@media (max-width:420px) {
+  #rwb-dev-badge[aria-expanded="true"] { font-size:0; gap:0; padding:9px; }
+}
 #rwb-dev-badge .dot {
   width: 7px;
   height: 7px;

@@ -195,7 +195,7 @@
     const t=e.actionT;
     const prep=clamp(t/ap.hitStart);
     const recovery=clamp((t-ap.hitStart)/(ap.total-ap.hitStart));
-    const hammer=ap.id==="hammer", spear=ap.id==="spear";
+    const hammer=ap.id==="hammer" || ap.id==="greatsword", spear=ap.id==="spear" || ap.id==="trident";
     if (!s.active) {
       out.pose=s.riposte?"Guard":s.reverse?"Low":prep<0.7?"2":"High";
       out.reach=-(s.riposte?0.7:hammer?2.6:1.4)*ease(prep);
@@ -225,6 +225,24 @@
           e.flurryHit===2?(t<0.17?"High":"Drive"):t<0.25?"3":t<0.31?"Low":"Guard";
         out.reach=1.2+2.3*pulse(t/0.32);
         break;
+      case "net":
+        out.pose=t<.08?"High":t<.25?"Drive":"Guard";
+        out.reach=5*pulse(t/.38);
+        break;
+      case "circle":
+        out.pose=t<.14?"Low":t<.26?"High":t<.46?"3":t<.58?"Drive":"Low";
+        out.reach=t<.26?-3*pulse(t/.26):4*pulse((t-.26)/.46);
+        break;
+      case "pass":
+        out.pose=t<.06?"Dip":t<.19?"3":t<.25?"Dash":"Guard";
+        out.reach=4*pulse(t/.34);
+        break;
+      case "uppercut":
+        out.pose=t<.1?"Dip":t<.21?"High":"Guard";
+        out.lift=still?0:4*pulse((t-.06)/.23);
+        out.reach=3*pulse(t/.32);
+        break;
+      case "break":
       case "cleave":
         out.pose=t<0.09?"2":t<0.16?"High":t<0.23?"3":t<0.395?"Low":"Drive";
         out.reach=t<0.16 ? -2.2*pulse(t/0.16) : 4*(1-ease((t-0.25)/0.23));

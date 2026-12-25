@@ -710,6 +710,7 @@
         knownVarro: base.hasSeenVarroReveal,
         secretList: (base.brotherhood && base.brotherhood.secrets) || [],
       });
+      window.GS_ARMORY?.sync(base,B);
     }
   }
 
@@ -1785,6 +1786,8 @@
 
   function beginCareer(run) {
     ensureCampaignDomains(state);
+    // Older careers can predate the lifetime counters in the story save.
+    window.GS_ARMORY?.sync(state,Brotherhood(),run);
     // The arena pays at knockout. If the player reloaded during the victory
     // banner, pick up the story at the same milestone without another bout.
     if (run?.beaten?.["act5-varro"]) {
@@ -2476,7 +2479,7 @@
     let ok = false;
     if (c.type === "salutes") ok = (bout.salutes | 0) >= (c.need | 0);
     if (c.type === "time") ok = (bout.seconds | 0) > 0 && bout.seconds <= c.need;
-    if (c.type === "weapon") ok = bout.weapon === c.need;
+    if (c.type === "weapon") ok = bout.weapon === c.need || (!!c.alternate && bout.weapon === c.alternate);
     if (c.type === "lowhp") {
       const ratio = bout.max ? (bout.hp / bout.max) : 1;
       ok = ratio < c.need;

@@ -15,12 +15,12 @@ function arena() {
       removeItem: k => storage.delete(k),
     },
   });
-  for (const file of ["glory.js", "career.js", "riot.js"]) {
+  for (const file of ["glory.js", "armory.js","career.js", "riot.js"]) {
     const source = fs.readFileSync(path.join(__dirname, "../gladiator", file), "utf8");
     vm.runInContext(source, context, { filename: file });
   }
   const { GS_CAREER: career, GS_RIOT: riot, GS_GLORY: glory } = context.window;
-  return { storage, career, riot, glory, run: career.createRun({name:"Test",hp:90,gold:200}) };
+  return { storage, career, riot, glory, forge:context.window.GS_ARMORY, run: career.createRun({name:"Test",hp:90,gold:200}) };
 }
 
 function result(changes={}) {
@@ -233,4 +233,103 @@ test("Exhibition echoes use a saved champion's weapon and loan a gladius to an a
   const echo=glory.champion(career.load());
   assert.equal(echo.title,"Titus");
   assert.equal(echo.echo,"hammer");
+});
+
+test("Old trident owners retain the spear lunge and can switch to a net without paying",()=>{
+  const {storage,career:C}=arena();
+  const old=JSON.stringify({name:"Aurelia",weapon:"spear",days:0,gold:2,hp:65,wins:1});
+  storage.set("gs-run-v2",old);
+  const r=C.loadRun();
+  assert.equal(C.combatMods(r).special,"lunge");
+  assert.equal(storage.get("gs-run-v2"),old);
+  for(const id of ["trident","fists","spear"]) assert.ok(C.perform(r,"weapon",id).ok);
+  assert.deepEqual([r.gold,r.days,r.hp],[2,0,65]);
+  const fresh=C.createRun({name:"New",hp:100,gold:200});
+  assert.ok(C.perform(fresh,"weapon","spear").ok);
+  C.saveRun(fresh);
+  assert.ok(!C.loadRun().locker.weapon.includes("trident"));
+});
+
+test("The Smith verifies unlocks, charges once per weapon, and never stacks refits",()=>{
+  const {career:C,run:r}=arena();
+  const days=r.days;
+  for(const key of ["trident","greatsword","curved","needle","gilt","constructor"]) {
+    assert.equal(C.perform(r,"weapon",key).ok,false);
+  }
+  assert.deepEqual([r.gold,r.days],[200,days]);
+  assert.ok(C.perform(r,"refit","light").ok);
+  assert.equal(C.combatMods(r).style.stam,15);
+  assert.equal(C.combatMods(r).basicDmg,10);
+  assert.equal(C.combatMods(r).dmg,12);
+  assert.deepEqual([r.gold,r.days],[172,days-1]);
+  assert.ok(C.perform(r,"refit","weighted").ok);
+  assert.equal(C.combatMods(r).style.stam,21);
+  assert.equal(C.combatMods(r).style.pierce,.35);
+  assert.ok(C.perform(r,"refit","standard").ok);
+  assert.equal(C.combatMods(r).style.stam,18);
+  assert.ok(C.perform(r,"weapon","fists").ok);
+  assert.ok(C.perform(r,"refit","weighted").ok);
+  assert.deepEqual([r.gold,r.days],[144,days-2]);
+  r.days=0;
+  r.refits.needle="light";
+  r.refits.fake="garbage";
+  C.saveRun(r);
+  const loaded=C.loadRun();
+  assert.deepEqual({...loaded.refits},{gladius:"standard",fists:"weighted"});
+  assert.ok(C.perform(loaded,"weapon","gladius").ok);
+  assert.ok(C.perform(loaded,"refit","light").ok);
+  assert.equal(C.perform(loaded,"refit","__proto__").ok,false);
+  assert.deepEqual([loaded.gold,loaded.days],[144,0]);
+});
+
+test("All eight styles have unique specials, readable tells, stamina limits and Hall opponents",()=>{
+  const {forge:F,glory}=arena();
+  const styles=Object.values(F.styles);
+  assert.equal(styles.length,8);
+  assert.equal(new Set(styles.map(s=>s.special)).size,8);
+  for(const s of styles){
+    assert.ok(glory.echoMoves[s.id]?.length,s.id);
+    assert.ok(s.hitStart>0 && s.hitEnd-s.hitStart>.034 && s.total>s.hitEnd && s.lock<s.total,s.id);
+    assert.ok(s.stam>=10 && s.specialStam>s.stam && s.specialCd>s.total,s.id);
+    assert.ok(s.hit/s.total>=35 && s.hit/s.total<=46,s.id);
+    assert.ok(F.damage(s,8)-s.hit<=Math.ceil(8*s.total/.34),s.id);
+  }
+  for (const w of Object.values(F.weapons)) {
+    for(const refit of Object.keys(F.refits)){
+      const s=F.profile(w,refit);
+      assert.equal(s.weaponId,w.id);
+      assert.ok(s.pierce>=0 && s.pierce<1);
+      assert.equal(F.strike(s,{}, {},{},28,0,0,false,1).armor,1);
+    }
+  }
+});
+
+test("Counters, spacing, traps, combination hits and well-timed dodges reward their talents",()=>{
+  const {forge:F}=arena();
+  const hit=(id,{ranks,p={},e={},d=25,n=0,fit="standard",special=false,armor=1,hype=0}={})=>
+    F.strike(F.profile(F.weapons[id],fit),ranks,p,e,d,n,hype,special,armor);
+  const counter=hit("gladius",{ranks:{iron:1},p:{counterT:.3}});
+  assert.deepEqual([counter.factor,counter.stamina],[1.7,6]);
+  assert.equal(hit("dual",{n:1}).factor,1.2);
+  assert.equal(hit("dual",{n:1,ranks:{wolf:1}}).factor,1.3);
+  assert.equal(hit("spear",{d:21}).factor,.7);
+  assert.equal(hit("spear",{d:32,ranks:{iron:1}}).stamina,4);
+  assert.equal(hit("spear",{d:34}).factor,1.2);
+  const caught=hit("trident",{ranks:{idol:1},e:{netT:1,snared:true}});
+  assert.deepEqual([caught.factor,caught.cheer],[1.5,8]);
+  assert.equal(hit("trident",{e:{netT:1,snared:false}}).factor,1);
+  assert.equal(hit("hammer",{e:{crackT:1},fit:"weighted",armor:.1}).armor,1);
+  assert.equal(hit("greatsword",{fit:"light"}).factor,.85);
+  assert.equal(hit("greatsword",{fit:"light",special:true}).factor,1);
+  const evade=hit("curved",{p:{evadeT:.3,flowT:.4},ranks:{wolf:1}});
+  assert.deepEqual([evade.factor,evade.stamina],[1.3,6]);
+  assert.equal(hit("curved",{p:{flowT:.4}}).factor,1.1);
+  assert.equal(hit("fists",{n:2}).cheer,5);
+  assert.equal(hit("fists",{n:5,ranks:{idol:1}}).cheer,10);
+  assert.equal(hit("thread",{p:{evadeT:.2}}).stamina,7);
+  assert.equal(hit("needle",{e:{hp:33,hpMax:100}}).factor,1.2);
+  assert.equal(hit("shank").factor,1.5);
+  assert.equal(hit("shank",{p:{hitsLanded:1}}).factor,1);
+  assert.equal(hit("gilt",{hype:70}).factor,1.15);
+  assert.equal(hit("gilt",{hype:70,special:true}).factor,1);
 });

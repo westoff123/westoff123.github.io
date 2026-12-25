@@ -15,7 +15,7 @@ function campaign(storage=new Map()) {
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     setTimeout:()=>0,clearTimeout:()=>{},console
   });
-  for(const file of ["glory","career","seats","brotherhood","story-data","district","story","betting"]) {
+  for(const file of ["glory","armory","career","seats","brotherhood","story-data","district","story","betting"]) {
     vm.runInContext(fs.readFileSync(path.join(root,file+".js"),"utf8"),context,{filename:file});
   }
   const {GS_CAREER:C,GS_STORY:S,GS_SEATS:T,GS_DISTRICT:D,GS_BETTING:B}=context.window;
@@ -220,4 +220,83 @@ test("Cycle 2 restores the Six, keeps Rufus and Cassius, and masks the previous 
   assert.equal(again.S.characterWho("yard").name,"Rufus");
   assert.equal(again.S.seatOccupantId("sabina"),"sabina");
   assert.equal(D.chair(again.st),"Helia");
+});
+
+test("Career victories, the Smith and rival encounters teach permanent weapon patterns",()=>{
+  const {C,S,st,run}=campaign();
+  const knows=id=>st.brotherhood.armory.blueprints.some(b=>b.id==="weapon-"+id);
+  assert.equal(knows("trident"),false);
+  S.noteBout({won:true,fightId:"sabina"});
+  assert.ok(knows("curved"));
+  assert.equal(knows("trident"),false);
+  S.noteBout({won:true});
+  assert.ok(knows("trident"));
+  assert.equal(knows("greatsword"),false);
+  S.noteBout({won:true});
+  S.noteBout({won:true});
+  assert.ok(knows("greatsword"));
+  assert.ok(C.perform(run,"weapon","greatsword").ok);
+  const alt=campaign();
+  alt.S.noteBout({won:false,fightId:"quintus"});
+  alt.st.missions.smith.returned.push("kit");
+  alt.S.save(alt.st);
+  assert.equal(alt.st.lifetimeWins,0);
+  for (const key of ["trident","greatsword"]) assert.ok(alt.C.perform(alt.run,"weapon",key).ok);
+});
+
+test("The six rival rewards survive death and New Game Plus as knowledge, never gear",()=>{
+  for (const [rival,spare,kill] of [["sabina","thread","needle"],["titus","rail","shank"],["aurelius","whisper","gilt"]]) {
+    for (const blood of [true,false]) {
+      const {C,S,st,run,storage}=campaign();
+      const chosen=blood?kill:spare, other=blood?spare:kill;
+      S.announceBloodGames();
+      S.applyAct4Fate(rival,blood);
+      S.save(st);
+      const items=bh=>blood ? bh.armory.blueprints.map(b=>b.id) : bh.techniques;
+      assert.equal(items(st.brotherhood).filter(k=>k==="weapon-"+chosen).length,1);
+      assert.ok(!C.perform(run,"weapon",other).ok);
+      assert.ok(C.perform(run,"weapon",chosen).ok);
+      assert.ok(C.perform(run,"refit","weighted").ok);
+      C.saveRun(run);
+      S.noteDeath({name:run.name,wins:3,cause:"sand"});
+      C.clearRun();
+      const next=campaign(storage);
+      assert.ok(!next.run.locker.weapon.includes(chosen));
+      assert.ok(!next.run.refits[chosen]);
+      assert.ok(next.C.perform(next.run,"weapon",chosen).ok);
+      assert.ok(next.S.startNewCycle({force:true}));
+      const cycle=campaign(storage);
+      assert.equal(cycle.st.rivalOutcomes[rival].status,"unresolved");
+      assert.equal(cycle.run.weapon,"gladius");
+      assert.ok(items(cycle.st.brotherhood).includes("weapon-"+chosen));
+      assert.ok(!cycle.C.perform(cycle.run,"weapon",other).ok);
+      assert.ok(cycle.C.perform(cycle.run,"weapon",chosen).ok);
+    }
+  }
+});
+
+test("Mara accepts the former and current trident for the same contract",()=>{
+  for (const weapon of ["spear","trident","dual"]) {
+    const {S,st}=campaign();
+    st.missions.tavern.unlocked=true;
+    st.flags["mission-tavern"]=true;
+    st.missions.tavern.contractIdx=2;
+    S.noteBout({won:true,weapon});
+    assert.equal(st.missions.tavern.contractsDone.includes("trident-night"),weapon!=="dual");
+  }
+});
+
+test("Pre-armory archives and older career counters can both earn patterns on migration",()=>{
+  const {S,st,storage,C,run}=campaign();
+  S.announceBloodGames();
+  S.applyAct4Fate("sabina",false);
+  S.startNewCycle({force:true});
+  const old=JSON.parse(storage.get("gs-story-v1"));
+  old.brotherhood.techniques=[];
+  old.brotherhood.armory={blueprints:[],techniques:[],trophies:[]};
+  storage.set("gs-story-v1",JSON.stringify(old));
+  C.saveRun({...run,wins:4});
+  const next=campaign(storage);
+  assert.ok(next.st.brotherhood.techniques.includes("weapon-thread"));
+  assert.ok(next.st.brotherhood.armory.blueprints.some(b=>b.id==="weapon-greatsword"));
 });
