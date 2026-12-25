@@ -368,9 +368,143 @@
   }
 
   let state = load();
-  let session = { beat: null, lineIndex: 0, closing: false, showingReply: false };
+  let session = {
+    beat: null,
+    lineIndex: 0,
+    closing: false,
+    showingReply: false,
+    revealDone: true,
+    revealTimer: null,
+    revealToken: 0,
+    streetChoiceLogged: false,
+  };
   let onCloseHook = null;
   let toastTimer = null;
+  let voiceCtx = null;
+  let voiceLastPip = 0;
+
+  /* Soft per-character voice pips during dialogue reveal (respects SFX mute). */
+  const VOICE_PIP = {
+    smith: { f: 108, type: "triangle", vol: 0.034, jitter: 6 },
+    decimus: { f: 102, type: "triangle", vol: 0.034, jitter: 5 },
+    healer: { f: 224, type: "sine", vol: 0.026, jitter: 8 },
+    sabina: { f: 214, type: "sine", vol: 0.026, jitter: 7 },
+    market: { f: 392, type: "square", vol: 0.016, jitter: 18 },
+    bookie: { f: 360, type: "square", vol: 0.016, jitter: 16 },
+    quintus: { f: 348, type: "square", vol: 0.017, jitter: 14 },
+    cassius: { f: 350, type: "square", vol: 0.016, jitter: 14 },
+    leader: { f: 82, type: "sine", vol: 0.04, jitter: 3 },
+    aurelius: { f: 92, type: "sine", vol: 0.036, jitter: 4 },
+    yard: { f: 148, type: "triangle", vol: 0.024, jitter: 5 },
+    tavern: { f: 168, type: "triangle", vol: 0.024, jitter: 6 },
+    rufus: { f: 156, type: "triangle", vol: 0.024, jitter: 5 },
+    drusus: { f: 132, type: "triangle", vol: 0.028, jitter: 9 },
+    titus: { f: 300, type: "square", vol: 0.018, jitter: 20 },
+  };
+
+  function sfxMuted() {
+    try {
+      return !!(window.GS_AUDIO && typeof window.GS_AUDIO.isMuted === "function" && window.GS_AUDIO.isMuted());
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function ensureVoiceCtx() {
+    if (voiceCtx) return voiceCtx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      voiceCtx = new AC();
+    } catch (err) {
+      voiceCtx = null;
+    }
+    return voiceCtx;
+  }
+
+  function playVoicePip(characterId) {
+    if (sfxMuted()) return;
+    const a = ensureVoiceCtx();
+    if (!a) return;
+    if (a.state === "suspended") {
+      try { a.resume(); } catch (err) { /* ignore */ }
+    }
+    const now = a.currentTime;
+    if (now - voiceLastPip < 0.028) return;
+    voiceLastPip = now;
+    const who = characterWho(characterId) || {};
+    const key = characterId === "leader" ? "leader"
+      : (VOICE_PIP[characterId] ? characterId
+        : (who.portrait && VOICE_PIP[who.portrait] ? who.portrait : "yard"));
+    const profile = VOICE_PIP[key] || VOICE_PIP.yard;
+    try {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = profile.type || "triangle";
+      const f = Math.max(60, (profile.f || 160) + (Math.random() * 2 - 1) * (profile.jitter || 6));
+      o.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, profile.vol || 0.02), now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+      o.connect(g);
+      g.connect(a.destination);
+      o.start(now);
+      o.stop(now + 0.055);
+    } catch (err) { /* ignore */ }
+  }
+
+  function stopReveal() {
+    if (session.revealTimer) {
+      clearTimeout(session.revealTimer);
+      session.revealTimer = null;
+    }
+    session.revealToken = (session.revealToken | 0) + 1;
+    session.revealDone = true;
+    const bust = document.querySelector("#story-overlay .story-portrait.dialogue-bust");
+    if (bust) bust.classList.remove("is-talking");
+  }
+
+  /** Split a dialogue line into stage / spoken segments (curly or straight quotes). */
+  function parseLineSegments(line) {
+    const raw = String(line == null ? "" : line);
+    const segs = [];
+    const re = /[“"]([^”"]*)[”"]/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(raw))) {
+      if (m.index > last) {
+        const stage = raw.slice(last, m.index);
+        if (stage) segs.push({ kind: "stage", text: stage });
+      }
+      segs.push({ kind: "spoken", text: "“" + m[1] + "”" });
+      last = m.index + m[0].length;
+    }
+    if (last < raw.length) segs.push({ kind: "stage", text: raw.slice(last) });
+    if (!segs.length) segs.push({ kind: "stage", text: raw });
+    return segs;
+  }
+
+  function lineHasSpoken(line) {
+    return parseLineSegments(line).some((s) => s.kind === "spoken");
+  }
+
+  function renderLineContent(p, line, visibleChars, showCaret) {
+    p.replaceChildren();
+    const segs = parseLineSegments(line);
+    let remaining = visibleChars == null ? Infinity : Math.max(0, visibleChars | 0);
+    let hasSpoken = false;
+    segs.forEach((seg) => {
+      if (remaining <= 0) return;
+      const take = seg.text.slice(0, remaining);
+      remaining -= take.length;
+      if (!take) return;
+      if (seg.kind === "spoken") hasSpoken = true;
+      p.appendChild(el("span", seg.kind === "spoken" ? "seg-spoken" : "seg-stage", take));
+    });
+    if (hasSpoken || (visibleChars == null && lineHasSpoken(line))) p.classList.add("has-spoken");
+    else p.classList.remove("has-spoken");
+    if (showCaret) p.appendChild(el("span", "reveal-caret", "▍"));
+  }
 
   function leaderNickname() {
     const list = Data().LEADER_NICKNAMES || [
@@ -1993,6 +2127,47 @@
     return state;
   }
 
+  function finishReveal(repaint) {
+    if (session.revealDone && !session.revealTimer) {
+      if (repaint) paintDialogue();
+      return;
+    }
+    stopReveal();
+    session.revealDone = true;
+    if (repaint) paintDialogue();
+  }
+
+  function startLineReveal(lineEl, fullText, bust, characterId) {
+    stopReveal();
+    session.revealDone = false;
+    const token = (session.revealToken | 0) + 1;
+    session.revealToken = token;
+    if (bust) bust.classList.add("is-talking");
+    const total = fullText.length;
+    let i = 0;
+    const ms = total > 120 ? 14 : 16;
+    const step = total > 180 ? 2 : 1;
+
+    function tick() {
+      if (session.revealToken !== token) return;
+      i = Math.min(total, i + step);
+      renderLineContent(lineEl, fullText, i, i < total);
+      if (i < total) {
+        const ch = fullText.charAt(i - 1);
+        if (/[A-Za-z0-9“”']/.test(ch)) playVoicePip(characterId);
+        session.revealTimer = setTimeout(tick, ms);
+        return;
+      }
+      session.revealTimer = null;
+      session.revealDone = true;
+      if (bust) bust.classList.remove("is-talking");
+      paintDialogue();
+    }
+
+    renderLineContent(lineEl, fullText, 0, true);
+    session.revealTimer = setTimeout(tick, 12);
+  }
+
   function paintDialogue() {
     dismissHighBoxFlash(true);
     dismissToast();
@@ -2001,6 +2176,11 @@
     const beat = session.beat;
     const who = characterWho(beat.character);
     if (!who) return;
+    const keepReveal = session.revealDone;
+    if (session.revealTimer) {
+      clearTimeout(session.revealTimer);
+      session.revealTimer = null;
+    }
     root.hidden = false;
     root.setAttribute("data-open", "1");
     root.replaceChildren();
@@ -2016,10 +2196,15 @@
     const portraitId = beat.character === "leader" ? "leader" : beat.character;
     const bustCls = "dialogue-bust" + (beat.character === "leader" ? " flash-bust" : "") +
       (beat.id && /scar|crown|leader-act5/i.test(beat.id) ? " crown-bust" : "");
-    stage.appendChild(makePortraitImg(portraitId, bustCls));
-
+    const bust = makePortraitImg(portraitId, bustCls);
     const card = el("div", "story-card accent-" + accentFor(beat.character) +
       (beat.character === "leader" ? " crown-card" : ""));
+    /* Skip enter animations on line advances / reveal-complete repaints — keep cadence snappy. */
+    if ((session.lineIndex | 0) > 0 || keepReveal) {
+      bust.classList.add("no-enter");
+      card.classList.add("no-enter");
+    }
+    stage.appendChild(bust);
     const isRival = !!(beat.rival || rivalWho(beat.character));
     const kicker = beat.streetEvent
       ? ("STREET EVENT · ACT " + (beat.act || actNumber()))
@@ -2060,10 +2245,21 @@
     card.appendChild(nameplate);
 
     const lines = el("div", "story-lines");
+    lines.dataset.story = "skip-reveal";
     const filled = fillLines(beat.lines);
     const shown = filled.slice(0, session.lineIndex + 1);
+    let currentLineEl = null;
+    let currentLineText = "";
     shown.forEach((line, i) => {
-      const p = el("p", i === shown.length - 1 ? "story-line is-now" : "story-line", line);
+      const isNow = i === shown.length - 1;
+      const p = el("p", isNow ? "story-line is-now" : "story-line");
+      if (isNow && !keepReveal) {
+        currentLineEl = p;
+        currentLineText = line;
+        renderLineContent(p, line, 0, true);
+      } else {
+        renderLineContent(p, line, null, false);
+      }
       lines.appendChild(p);
     });
     card.appendChild(lines);
@@ -2071,9 +2267,17 @@
     const actions = el("div", "story-actions");
     const atEnd = session.lineIndex >= beat.lines.length - 1;
     const hasChoices = beat.choices && beat.choices.length && !session.showingReply;
+    const revealing = !keepReveal && !!currentLineEl;
     let hintText = "Space / Esc · close";
 
-    if (!atEnd) {
+    if (revealing) {
+      actions.classList.add("is-revealing");
+      const next = el("button", "story-btn primary", "Continue");
+      next.type = "button";
+      next.dataset.story = "next";
+      actions.appendChild(next);
+      hintText = "Click / Space · skip text · Esc skip scene";
+    } else if (!atEnd) {
       const next = el("button", "story-btn primary", "Continue");
       next.type = "button";
       next.dataset.story = "next";
@@ -2092,8 +2296,8 @@
           const tag = el("span", "tone-tag", toneLabel(tone));
           b.appendChild(tag);
         }
-        const txt = el("span", "choice-text", (i + 1) + " · " + label);
-        b.appendChild(txt);
+        b.appendChild(el("span", "choice-key", String(i + 1)));
+        b.appendChild(el("span", "choice-text", label));
         actions.appendChild(b);
       });
       const n = beat.choices.length;
@@ -2118,6 +2322,13 @@
     card.appendChild(foot);
     stage.appendChild(card);
     root.appendChild(stage);
+
+    if (revealing && currentLineEl) {
+      startLineReveal(currentLineEl, currentLineText, bust, beat.character);
+    } else {
+      session.revealDone = true;
+      bust.classList.remove("is-talking");
+    }
   }
 
   function materializeBeat(beat) {
@@ -2137,10 +2348,12 @@
   function openTalk(characterId, run) {
     const beat = pickBeat(characterId, run);
     if (!beat) return false;
+    stopReveal();
     session.beat = materializeBeat(beat);
     session.lineIndex = 0;
     session.choiceMade = false;
     session.showingReply = false;
+    session.revealDone = false;
     consumeBeat(beat);
     save(state);
     paintDialogue();
@@ -2152,10 +2365,12 @@
     const beat = allBeats().find((b) => b.id === beatId);
     if (!beat) return false;
     if (beat.rival) ensureRival(beat.rival);
+    stopReveal();
     session.beat = materializeBeat(beat);
     session.lineIndex = 0;
     session.choiceMade = false;
     session.showingReply = false;
+    session.revealDone = false;
     paintDialogue();
     return true;
   }
@@ -2202,10 +2417,12 @@
     if (!beat) return false;
     /* Debug / verify: temporarily clear once-gate so the beat can replay. */
     if (state.seenIds[beat.id]) delete state.seenIds[beat.id];
+    stopReveal();
     session.beat = materializeBeat(beat);
     session.lineIndex = 0;
     session.choiceMade = false;
     session.showingReply = false;
+    session.revealDone = false;
     paintDialogue();
     return true;
   }
@@ -2378,11 +2595,13 @@
   function openStreetEvent(ev) {
     if (!ev) return false;
     if (!characterWho(ev.character)) return false;
+    stopReveal();
     session.beat = materializeStreetEvent(ev);
     session.lineIndex = 0;
     session.choiceMade = false;
     session.showingReply = false;
     session.streetChoiceLogged = false;
+    session.revealDone = false;
     /* Mark seen on open so Skip still counts as lived-through once. */
     if (!(state.streetSeen && state.streetSeen[ev.id])) {
       consumeStreetEvent(ev, "");
@@ -2448,14 +2667,23 @@
 
   function advanceLine() {
     if (!session.beat || session.choiceMade) return;
+    if (!session.revealDone) {
+      finishReveal(true);
+      return;
+    }
     if (session.lineIndex < session.beat.lines.length - 1) {
       session.lineIndex += 1;
+      session.revealDone = false;
       paintDialogue();
     }
   }
 
   function choose(idx) {
     if (!session.beat || session.choiceMade || session.showingReply) return;
+    if (!session.revealDone) {
+      finishReveal(true);
+      return;
+    }
     const choice = session.beat.choices[idx];
     if (!choice) return;
     if (choice.tone) bumpReputation(choice.tone, 1);
@@ -2483,6 +2711,7 @@
       });
       session.lineIndex = 0;
       session.choiceMade = false;
+      session.revealDone = false;
       paintDialogue();
       return;
     }
@@ -2494,14 +2723,17 @@
       });
       session.lineIndex = 0;
       session.choiceMade = false;
+      session.revealDone = false;
       paintDialogue();
       return;
     }
     session.choiceMade = true;
+    session.revealDone = true;
     paintDialogue();
   }
 
   function closeStory() {
+    stopReveal();
     dismissHighBoxFlash(true);
     const root = overlay();
     if (root) {
@@ -2514,6 +2746,7 @@
     session.lineIndex = 0;
     session.choiceMade = false;
     session.showingReply = false;
+    session.revealDone = true;
     if (typeof onCloseHook === "function") onCloseHook();
   }
 
@@ -3570,6 +3803,10 @@
       startNewCycle({ force: !!state.crownComplete || endingsComplete() });
       return true;
     }
+    if (op === "skip-reveal") {
+      if (!session.revealDone) finishReveal(true);
+      return true;
+    }
     if (op === "next") {
       advanceLine();
       return true;
@@ -3614,17 +3851,33 @@
       return true;
     }
     if (e.code === "Space" || e.code === "Enter") {
+      if (!session.revealDone) {
+        finishReveal(true);
+        return true;
+      }
       const atEnd = session.lineIndex >= session.beat.lines.length - 1;
       const hasChoices = session.beat.choices && session.beat.choices.length && !session.showingReply;
       if (session.choiceMade || (atEnd && (session.showingReply || !hasChoices))) closeStory();
       else if (!atEnd) advanceLine();
       return true;
     }
-    if (!session.choiceMade && !session.showingReply && session.lineIndex >= session.beat.lines.length - 1) {
-      if (e.code === "Digit1" || e.code === "Numpad1") { choose(0); return true; }
-      if (e.code === "Digit2" || e.code === "Numpad2") { choose(1); return true; }
-      if (e.code === "Digit3" || e.code === "Numpad3") { choose(2); return true; }
-      if (e.code === "Digit4" || e.code === "Numpad4") { choose(3); return true; }
+    if (e.code === "Digit1" || e.code === "Numpad1" ||
+        e.code === "Digit2" || e.code === "Numpad2" ||
+        e.code === "Digit3" || e.code === "Numpad3" ||
+        e.code === "Digit4" || e.code === "Numpad4") {
+      if (!session.revealDone) {
+        finishReveal(true);
+        return true;
+      }
+      if (!session.choiceMade && !session.showingReply &&
+          session.lineIndex >= session.beat.lines.length - 1) {
+        const map = {
+          Digit1: 0, Numpad1: 0, Digit2: 1, Numpad2: 1,
+          Digit3: 2, Numpad3: 2, Digit4: 3, Numpad4: 3,
+        };
+        choose(map[e.code] | 0);
+      }
+      return true;
     }
     return true;
   }
