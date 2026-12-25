@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Acts I–V playable in code (Crown narrative + NG+). **Six named rivals** locked: fights 1–4 mercy streak, Drusus fight-5 kill, **Act IV Spare/Kill permadeath** for the five survivors, rival-beats-you lines. **Act V Rigged Executioner + two-phase Varro finale** are live. **New Prisoner, New Season** death / ladder-reset + Yard Wall are live (save VERSION 12).  
+**Status:** Acts I–V playable. **Brotherhood / Six Seats / Blood Games** live (save **VERSION 13**). The player represents a Brotherhood of prisoners. Individuals die permanently; the Brotherhood and campaign world persist. Permanent rival outcomes (kill/spare) happen during the Blood Games; early bouts are protected. Handcrafted + procedural seat successors. Dual relationships (Brotherhood Trust vs Personal Bond). See `ARCHITECTURE.md` for technical state domains.  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---
@@ -44,28 +44,34 @@ Do not spoil the myth in Act I. The district should feel ordinary before the ech
 
 The tragedy is not that you fail to win. The tragedy is that winning *is* becoming the machine.
 
-### New Prisoner, New Season (death / ladder-reset · **live**)
+### The Brotherhood & death (VERSION 13 · **live**)
 
-When a gladiator dies in any bout (rival, Rigged Executioner, Varro Phase 1 or 2), that prisoner **dies in the sand**. The next life is a **new prisoner** who must climb the **full ladder** again from Act I / Bout 1.
+The player is no longer one gladiator escaping Rome. The player represents a **Brotherhood of prisoners** attempting to defeat the arena system. Every individual is mortal. The Brotherhood is the permanent protagonist. The Legend belongs to every prisoner who contributed.
+
+When a prisoner dies in any bout (rival, Rigged Executioner, Varro Phase 1 or 2), that prisoner **dies in the sand**. The next life is a **new unique prisoner** who must climb the **full arena ladder** from Act I / Bout 1.
 
 **Hard locks — no skipping:**
 
-- Never skip rival bouts. All six (Sabina, Titus, Decimus, Quintus, Drusus, Aurelius) are alive again with fresh Spare/Kill storylines.
+- Never skip seat encounters (current champion occupants).
 - Never skip the Rigged Executioner.
-- Never skip Varro Phase 1 → 0%-HP reveal → harder Phase 2. `hasSeenVarroReveal` only adds a lore echo; it never short-circuits the fight.
+- Never skip Varro Phase 1 → 0%-HP reveal → harder Phase 2. `hasSeenVarroReveal` only shortens lore presentation; it never skips combat.
 
-**Yard Wall / Fallen Prisoners:** Persistent `prisonerNumber` + `fallenPrisoners[]` (number, killedBy, actReached, wins, rivalsKilled / Spared, reachedVarroPhase2, epitaph). District Ledger shows the Fallen Wall beside Fallen Rivals. Death screen names who ended Prisoner #N and offers **Step Into the Yard (Prisoner #N+1)**.
+**The world does not rewind.** Rival deaths and spares that were permanently resolved stay resolved. Town development, Brotherhood Trust, Blood Games status, and Varro knowledge persist. Personal bonds and romance with the dead prisoner end.
 
-**Reset vs meta:**
+**Fallen Wall:** `prisonerNumber` + `fallenPrisoners[]` + Barracks journal. Death screen: **Take Up the Legend (Prisoner #N+1)**.
 
-| Resets each new prisoner | Carries over (meta) |
-| --- | --- |
-| Rivals (`fallen` / `fate` / `perk`), `rivalPerks`, `crowdColdBouts` | Legend unlocks / Hall (`career.js`) |
-| Act III–V climb flags + Act V combat flags | Bonds, returned forge/relic blueprints, clues |
-| Per-run held gear, season act gates, prisonerWins | Attitude / reputation / fan tier / NG+ identities |
-| | `hasSeenVarroReveal`, Yard Wall history |
+**World act vs arena act:** `worldAct` = district narrative (persists). `arenaAct` = current prisoner's climb (resets to I). A player may be in world Act V while fighting arena Act I.
 
-**Lore echoes (subtle, not cheats):** Bran / Kaeso / Livia acknowledge the previous chain when `prisonerNumber > 1`. If a rival killed the last prisoner, they get a sharp rematch taunt. If Varro’s reveal was seen once, later reveals name the previous salute — then refill the bar anyway.
+**Reset vs persist:**
+
+| Resets each new prisoner | Campaign (across deaths) | Permanent meta |
+| --- | --- | --- |
+| Arena act flags, prisonerWins, personal bonds, romance, run gear | Rival outcomes, seats, successors, Blood Games, Cold Stands remaining, Brotherhood Trust, rivalPerks, world act, town quests completed | Legend / Hall, armory blueprints & techniques, lifetime stats |
+| Individual prisoner identity | Fallen Wall, champion history, Varro known | NG+ identities after New Cycle |
+
+**Brotherhood pacing:** Runs 1–2 feel disposable. Run 3+ / world Act III+: inherited knowledge, journal, Nix on the Legend. Later: organized underground. Tier also advances from world milestones — **deaths are not required** for story progress.
+
+**Lore echoes:** Town acknowledges previous prisoners; champions who killed a predecessor taunt; Varro later attempts acknowledge the Brotherhood.
 
 ---
 
@@ -292,18 +298,32 @@ Emotional thesis: Felix is the free market with a smile. Sparing or killing him 
 
 ---
 
-## 5. The Six Named Rivals
+## 5. The Six Seats of Rome
 
-Named sand cast for Acts I–V. They recur across runs, recover when defeated, and carry personal arcs that climax with the Crown.
+Rome maintains **six champion positions** (seats). Titles belong to the seats, not exclusively to their first occupants. Each seat always has a valid active champion for combat.
+
+| Seat | Discipline | Initial occupant |
+| --- | --- | --- |
+| **The Needle** | Precision, counters, ripostes | Sabina |
+| **The Rat** | Speed, mobility, dirty fighting | Titus |
+| **The Iron Wall** | Defense, endurance, heavy attacks | Decimus |
+| **The Architect** | Geometry, positioning, feints | Quintus |
+| **The Peacock** | Showmanship, crowd, aggression | Drusus |
+| **The Golden Son** | Power, mastery, imperial resources | Aurelius |
+
+**Protected gladiators (early campaign):** Named champions are financial investments. If a prisoner loses, the prisoner dies. If a champion loses a protected bout, they get medical treatment and return. Livia / Bran / Felix explain the inequality.
+
+**Blood Games (Act IV campaign event · once per campaign):** Varro opens permanent kill/spare. Announcement does not repeat after death. Early encounters for new prisoners remain protected qualification; permanent decisions only at designated Blood Games encounters while that prisoner’s **arena** act is IV.
 
 **Hard locks:**
 
-- **Fights 1–4 mercy streak.** First four non-Drusus rival bouts (preferred order: **Sabina → Titus → Decimus → Quintus**) always end with **crowd mercy** + **Livia’s clinic** recovery. Sets the expectation that early rivals live — and lets the player bond with them in town.
-- **Fight 5 — Drusus mandatory kill.** When you beat Drusus, the crowd begs for their darling — and you **never spare him**. Killing him is required to progress. Marks Drusus **permanently fallen** for the rest of the cycle (Ledger “Fallen,” no Act III–V living beats, no rematch). **Aftermath:** temporary **Cold Stands / Crowd Betrayed** (slower hype for ~2 bouts) plus sharp Nix / Mara / Felix reactions.
-- **Act IV rematch Spare vs Kill (five survivors).** When the crowd demands thumbs-down, the player chooses. **Both paths are rewarded** — never guilt-trip the district for killing (*Rome Wants Blood*). **Kill** = permanent `fallen` this cycle (no living rematches; New Cycle resets). **Spare** = distinct relationship / tactical / endgame payoff.
-- **Rival-beats-you lines.** All six named rivals have a punchy character-specific taunt when they defeat the player (mercy/dead overlay + banner).
-- **Dialogue personality traits** (`Defiant` / `Pragmatic` / `Kind` / `Greedy`) stay **out of combat stats** (deferred).
-- **Fighter sprite / frame animation** stays Easton’s lane. Rival combat flavor = AI timing, telegraphs, HUD callouts, palette/title — not new sprite work.
+- **Fights 1–4 mercy / protected streak.** Sabina → Titus → Decimus → Quintus: clinic recovery. Bonding window.
+- **Fight 5 — Drusus mandatory death · ONE-TIME CAMPAIGN EVENT.** Crowd begs; you never spare him. Permanently removes Drusus; Cold Stands (remaining duration persists across deaths); Nix / Mara / Felix reactions; unlocks **Showboat Flourish** (“He said he'd teach you.”); Cassian takes The Peacock. Does **not** repeat every run.
+- **Blood Games Spare vs Kill (five originals).** Both rewarded. Kill → Armory. Spare → Alliance. Decision is permanent even if the prisoner dies next fight. Seat fills with handcrafted successor.
+- After handcrafted successors are resolved → procedural champions (stable across reload).
+- Dead originals never return as active opponents this campaign. Spared originals remain in the district as allies/civilians.
+- **Rival-beats-you lines** for all six originals (+ successor lines).
+- Dialogue traits stay out of combat stats (deferred). Sprite/frame work stays Easton’s lane.
 
 | ID | Name | Hook | Exclusive signature |
 | --- | --- | --- | --- |
@@ -366,19 +386,19 @@ Former legionary scout’s daughter. Fast. Dry humor. Spits on theatrical finish
 | **IV Rematch (crowd demands blood)** | **Spare:** tear her family’s debt ledger; ride-or-die romance; **takes the throne with you in Act V**. **Kill:** big purse + crowd hype; debt auctioned; Mara leaves an **empty cup** (weighty, not scolding). |
 | **V** | If spared: explicitly celebrated beside the Chair. If fallen: empty-cup echo only. |
 
-**Romance track:** Clinic / tavern / post-bout choices deepen bond; Act IV Spare locks **throne companion**. Ledger shows romance + fate.
+**Romance track:** Clinic / tavern / post-bout choices deepen **personal** bond with the current prisoner; Blood Games Spare locks Brotherhood throne-companion support + personal romance. If that prisoner dies: romance ends, Sabina may grief once (cooldown), Trust persists, she does not auto-love the replacement. Future romance remains possible. She joins the ruler only if the *surviving* prisoner personally earned it.
 
-### Drusus — The Crowd’s Darling · **early minor · Fight 5 betrayal**
+### Drusus — The Crowd’s Darling · **one-time campaign death · Blood Games hinge**
 
-Tight early-game showman. Arc climaxes at **rival fight 5**, not stretched through Acts III–V.
+Charming, arrogant, hilarious, occasionally insufferable. Promises to teach his flourish before the final fight.
 
 | Beat | Arc |
 | --- | --- |
-| **I** | Meet the gilt darling. Felix juices his odds. Merch already priced for *your* fall. |
-| **II · pre-fight** | Notices your mercy streak. Warns that when it’s him, the stands will beg — that isn’t a contract. |
-| **Fight 5** | You beat him. Crowd thumbs up for their golden boy. **Mandatory kill.** Mercy streak shatters. |
-| **Aftermath** | Cold Stands (hype crawls). Nix thrills/disturbs at the spectacle. Mara names the betrayal. Felix rewrites odds. |
-| **III+** | Empty gilt seat / ghost echo only — never alive again this cycle. New Cycle resets cleanly. |
+| **I** | Meet the gilt darling. Felix juices his odds. |
+| **II · pre-fight** | Notices the mercy streak. Warns the stands will beg — that isn’t a contract. |
+| **Fight 5 (once per campaign)** | Mandatory kill. Mercy streak shatters. First proof the rules are changing. |
+| **Aftermath** | Cold Stands (remaining ticks persist across deaths). Showboat Flourish unlock: “He said he'd teach you.” Cassian takes The Peacock. |
+| **Later runs** | Cassian (then procedural) occupies the seat. Drusus death scene does not repeat. |
 
 ### Decimus — The Old Veteran · Act IV fate
 
@@ -441,9 +461,9 @@ See **Rival signature moves** above for Measured Feint and the other five exclus
 
 These are **design locks / backlog**, not current scope.
 
-### Rival permadeath
+### Rival permadeath / Six Seats / Blood Games
 
-> **Live.** Drusus fight-5 mandatory kill + Act IV Spare/Kill for Sabina, Titus, Decimus, Quintus, Aurelius. Kill marks `fallen` for the cycle; Spare grants perks. New Cycle resets cleanly (VERSION 10+ `rivalPerks` / `fate`).
+> **Live (VERSION 13).** Drusus one-time campaign death → Cassian. Blood Games permanent Spare/Kill for five originals → handcrafted successors (Valeria, Musca, Marius, Euclid, Lucius) → procedural. New Cycle archives campaign and restores the original Six.
 
 ### Leader of Rome — final boss fight
 
@@ -501,8 +521,9 @@ Landed in code (Act I alignment + Act II missions pass):
 - Aurelius Act IV is a **Spare/Kill centerpiece** (spare → drug-wreck comedy; kill → gilded trophy) — not clinic-only anti-mercy.
 - All six rival **signature moves** are exclusive; no sprite/frame animation changes for them.
 - Rival-beats-you taunts for all six are locked in `RIVAL_VICTORY_LINES`.
-- **New Prisoner, New Season** is locked: real death → full ladder re-climb, Yard Wall, meta carryover, no Executioner / Varro Phase 1 skips. Save VERSION **12**.
+- **Brotherhood / Six Seats / Blood Games** locked (VERSION **13**): permanent campaign outcomes, arena re-climb every prisoner, dual relationships, seat successors, no Executioner / Varro Phase 1 skips. See `ARCHITECTURE.md`.
 - Dialogue traits stay out of combat stats until a later pass.
+- Ending redesign deferred — preserve Varro’s final line: “I hope you're stronger than I was.”
 
 ---
 
@@ -510,4 +531,4 @@ Landed in code (Act I alignment + Act II missions pass):
 
 Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
 
-*Last updated: New Prisoner, New Season (death / ladder-reset + Yard Wall); VERSION 12. Prior: Act V Rigged Executioner + two-phase Varro; Act IV Spare/Kill + rivalPerks.*
+*Last updated: Brotherhood / Six Seats / Blood Games; VERSION 13. Prior: New Prisoner season (V12); Act V Varro; Act IV Spare/Kill.*

@@ -1629,13 +1629,40 @@
   }
 
   function mercyLadderCleared(run) {
-    return MERCY_LADDER.every((id) => run && run.beaten && run.beaten[id]);
+    /* Cleared when each SEAT's current occupant (or original) has been beaten this climb. */
+    return MERCY_LADDER.every((id) => {
+      const occ = seatOccupantFor(id);
+      return run && run.beaten && (run.beaten[id] || run.beaten[occ]);
+    });
+  }
+
+  function seatOccupantFor(originalId) {
+    if (window.GS_STORY && typeof window.GS_STORY.seatOccupantId === "function") {
+      try { return window.GS_STORY.seatOccupantId(originalId) || originalId; } catch (err) { return originalId; }
+    }
+    return originalId;
+  }
+
+  function resolveSeatFight(originalId) {
+    if (window.GS_STORY && typeof window.GS_STORY.fightCardForSeat === "function") {
+      try {
+        const card = window.GS_STORY.fightCardForSeat(originalId);
+        if (card) return card;
+      } catch (err) { /* fall through */ }
+    }
+    return fightById(originalId);
   }
 
   function storyRivalOffers(run) {
     const act = storyAct();
     const offers = [];
     const rivalFate = (id) => {
+      if (window.GS_STORY && typeof window.GS_STORY.outcomeStatus === "function") {
+        try {
+          const st = window.GS_STORY.outcomeStatus(id);
+          if (st && st !== "unresolved") return st === "killed" ? "kill" : "spare";
+        } catch (err) { /* ignore */ }
+      }
       if (window.GS_STORY && typeof window.GS_STORY.listRivals === "function") {
         try {
           const row = window.GS_STORY.listRivals().find((r) => r.id === id);
@@ -1644,33 +1671,55 @@
       }
       return "";
     };
-    const pushId = (id, extra) => {
-      const f = fightById(id);
+    const bloodGames = !!(window.GS_STORY && window.GS_STORY.bloodGamesActive &&
+      (function () { try { return window.GS_STORY.bloodGamesActive(); } catch (e) { return false; } })());
+
+    const pushId = (originalId, extra) => {
+      const occ = seatOccupantFor(originalId);
+      /* Original permanently resolved → use current seat occupant (successor). */
+      let f = resolveSeatFight(originalId) || fightById(occ) || fightById(originalId);
       if (!f) return;
-      /* Fallen rivals never return. */
-      if (rivalFallen(id)) return;
-      /* Act IV rematch: living rival without fate yet — crowd demands blood. */
-      if (act === "IV" && run.beaten && run.beaten[id] && !rivalFate(id)) {
+      /* If occupant is somehow still a fallen original, skip. */
+      if (rivalFallen(occ) && occ === originalId) return;
+      const beatenKey = run.beaten && (run.beaten[f.id] || run.beaten[originalId] || run.beaten[occ]);
+      const isOriginalOcc = occ === originalId;
+      const fate = isOriginalOcc ? rivalFate(originalId) : "";
+
+      /* Act IV Blood Games: permanent fate vs unresolved originals only. */
+      if (act === "IV" && bloodGames && isOriginalOcc && beatenKey && !fate) {
         offers.push(Object.assign({}, f, extra || {}, {
-          risk: "Crowd demands blood",
-          tagline: (extra && extra.tagline) || (f.tagline + " Rematch. Thumbs down in the stands."),
+          risk: "Blood Games",
+          tagline: (extra && extra.tagline) || (f.tagline + " Blood Games. Thumbs down. Permanent."),
           act4Fate: true,
+          seatOriginal: originalId,
         }));
         return;
       }
-      if (run.beaten && run.beaten[id] && act !== "V") return;
-      /* Act V rematches for living rivals only (spared Act IV or never fate-killed). */
-      if (run.beaten && run.beaten[id] && act === "V") {
-        offers.push(Object.assign({}, f, extra || {}, { risk: "Rematch", tagline: f.tagline + " Still breathing. Still dangerous." }));
+      /* Act IV vs successors: optional permanent decision once Blood Games are on. */
+      if (act === "IV" && bloodGames && !isOriginalOcc && beatenKey) {
+        offers.push(Object.assign({}, f, extra || {}, {
+          risk: "Blood Games",
+          tagline: (extra && extra.tagline) || (f.tagline + " Seat challenger. Permanent."),
+          act4Fate: true,
+          seatOriginal: originalId,
+        }));
         return;
       }
-      offers.push(Object.assign({}, f, extra || {}));
+      if (beatenKey && act !== "V") return;
+      if (beatenKey && act === "V") {
+        offers.push(Object.assign({}, f, extra || {}, {
+          risk: "Rematch",
+          tagline: f.tagline + " Still breathing. Still dangerous.",
+          seatOriginal: originalId,
+        }));
+        return;
+      }
+      offers.push(Object.assign({}, f, extra || {}, { seatOriginal: originalId }));
     };
     if (act === "I") {
       pushId("sabina");
       pushId("titus");
     } else if (act === "II") {
-      /* Mercy ladder continues: Decimus + Quintus before the darling. */
       pushId("decimus");
       pushId("quintus");
       if (mercyLadderCleared(run)) {
@@ -1688,12 +1737,11 @@
       pushId("aurelius", { risk: "Sweating" });
       pushId("titus", { risk: "Forge shadow" });
     } else if (act === "IV") {
-      pushId("aurelius", { risk: "Favorite", tagline: "King's favorite. Crowd demands blood." });
-      pushId("sabina", { risk: "Fix warning", tagline: "Debt-fighter rematch. Thumbs down." });
-      pushId("quintus", { risk: "Bad odds", tagline: "Surveyor rematch. Math vs steel." });
-      pushId("titus", { risk: "Street kid", tagline: "Hungry rematch. Crowd wants blood." });
-      pushId("decimus", { risk: "Veteran exit", tagline: "Old iron. Crowd demands a clean end." });
-      /* Only if the player somehow skipped fight 5 — never after he falls. */
+      pushId("aurelius", { risk: "Favorite", tagline: "Golden Son seat. Blood Games." });
+      pushId("sabina", { risk: "Fix warning", tagline: "Needle seat. Thumbs down." });
+      pushId("quintus", { risk: "Bad odds", tagline: "Architect seat. Math vs steel." });
+      pushId("titus", { risk: "Street kid", tagline: "Rat seat. Crowd wants blood." });
+      pushId("decimus", { risk: "Veteran exit", tagline: "Iron Wall. Crowd demands an end." });
       if (mercyLadderCleared(run)) pushId("drusus");
     } else if (act === "V") {
       pushId("sabina");

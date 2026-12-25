@@ -175,7 +175,57 @@
       lastKillerRival: "",
       pendingPredecessorEcho: false,
       lastDeathSummary: null,
+      /* VERSION 13+ — Brotherhood / Six Seats / world vs arena progression. */
+      worldAct: "I",
+      worldFlags: {},
+      brotherhood: null,
+      brotherhoodTrust: null,
+      seats: null,
+      champions: null,
+      rivalOutcomes: null,
+      bloodGames: { announced: false, districtAck: false },
+      campaignArchive: [],
+      prisoner: null,
+      personalBonds: null,
+      romancePartnerId: "",
+      romancePrisonerId: "",
+      sabinaGriefCooldown: 0,
+      legacyBackup: null,
+      coldStandsTotal: 0,
+      _domains: true,
     };
+  }
+
+  function ensureCampaignDomains(st) {
+    st = st || state;
+    const domains = emptyCampaignDomains();
+    if (!st.brotherhood) st.brotherhood = domains.brotherhood;
+    if (!st.brotherhoodTrust) st.brotherhoodTrust = domains.brotherhoodTrust;
+    if (!st.seats) st.seats = domains.seats;
+    if (!st.champions) st.champions = domains.champions;
+    if (!st.rivalOutcomes) st.rivalOutcomes = domains.rivalOutcomes;
+    if (!st.bloodGames || typeof st.bloodGames !== "object") {
+      st.bloodGames = { announced: false, districtAck: false };
+    }
+    if (!Array.isArray(st.campaignArchive)) st.campaignArchive = [];
+    if (!st.worldFlags || typeof st.worldFlags !== "object") st.worldFlags = {};
+    if (!st.worldAct) st.worldAct = "I";
+    if (!st.personalBonds) st.personalBonds = domains.personalBonds;
+    if (!st.prisoner) {
+      const B = Brotherhood();
+      st.prisoner = B
+        ? B.generatePrisoner(Math.max(1, st.prisonerNumber | 0), [], "boot")
+        : domains.prisoner;
+    }
+    /* Validate seats after any load. */
+    const S = Seats();
+    if (S && S.validateSeats) {
+      const fixed = S.validateSeats(st.seats, st.champions, st.rivalOutcomes);
+      st.seats = fixed.seats;
+      st.champions = fixed.champions;
+      st.rivalOutcomes = fixed.outcomes;
+    }
+    return st;
   }
 
   function emptyRivalPerks() {
@@ -189,6 +239,52 @@
       gildedTrophy: false,
       drugWreck: false,
       debtTorn: false,
+      /* VERSION 13+ — Brotherhood armory / alliance unlocks from permanent outcomes. */
+      masterworkRiposte: false,
+      concealedWeapon: false,
+      ironWallPlate: false,
+      advancedFeint: false,
+      imperialPlate: false,
+      showboatFlourish: false,
+      sabinaTraining: false,
+      titusIntel: false,
+      decimusKnowledge: false,
+      highBoxIntel: false,
+    };
+  }
+
+  function Seats() {
+    return window.GS_SEATS || null;
+  }
+
+  function Brotherhood() {
+    return window.GS_BROTHERHOOD || null;
+  }
+
+  function emptyCampaignDomains() {
+    const S = Seats();
+    const B = Brotherhood();
+    return {
+      worldAct: "I",
+      worldFlags: {},
+      brotherhood: B ? B.emptyBrotherhood() : {
+        tier: 0, resources: 0, chest: 0, journal: [], armory: { blueprints: [], trophies: [], techniques: [] },
+        techniques: [], barracksLevel: 0, knownVarro: false, bloodGamesAnnounced: false,
+        bloodGamesDistrictAck: false, showboatUnlocked: false, showboatDesc: "",
+        campaignAlliances: {}, campaignConsequences: {}, secrets: [], evidence: [],
+      },
+      brotherhoodTrust: B ? B.emptyTrust() : {},
+      seats: S ? S.emptySeatsState() : {},
+      champions: S ? S.emptyChampionsRegistry() : {},
+      rivalOutcomes: S ? S.emptyOutcomes() : {},
+      bloodGames: { announced: false, districtAck: false },
+      campaignArchive: [],
+      prisoner: B ? B.emptyPrisonerIdentity() : null,
+      personalBonds: B ? B.emptyPersonalBonds() : {},
+      romancePartnerId: "",
+      romancePrisonerId: "",
+      sabinaGriefCooldown: 0,
+      legacyBackup: null,
     };
   }
 
@@ -316,7 +412,11 @@
        VERSION 8 → 9: rival.fallen + crowdColdBouts (Drusus fight-5 kill); clinic rivals unchanged.
        VERSION 9 → 10: Act IV Spare/Kill fate + rivalPerks for five surviving rivals.
        VERSION 10 → 11: Act V Rigged Executioner + two-phase Varro finale; Severus→Varro rename.
-       VERSION 11 → 12: New Prisoner season — prisonerNumber, fallenPrisoners Yard Wall, hasSeenVarroReveal. */
+       VERSION 11 → 12: New Prisoner season — prisonerNumber, fallenPrisoners Yard Wall, hasSeenVarroReveal.
+       VERSION 12 → 13: Brotherhood / Six Seats / permanent campaign outcomes / world vs arena acts.
+         Critical: do NOT treat historical rival kills from prior V12 prisoners as permanent campaign
+         deaths — V12 wiped rivals on every death, so only the ACTIVE climb's unresolved/fated
+         rivals may migrate into rivalOutcomes. */
     base.cycleCount = Math.max(0, raw.cycleCount | 0);
     base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
       ? raw.bookieIdentity
@@ -453,20 +553,155 @@
       base.characters[id].seen = Array.isArray(src.seen) ? src.seen.slice(0, 40) : [];
       base.characters[id].lastBeatRun = src.lastBeatRun | 0;
     });
+
+    /* VERSION 13 domains — backup legacy blob once, then migrate carefully. */
+    const prevVersion = Math.max(0, raw.version | 0);
+    if (prevVersion > 0 && prevVersion < 13 && !raw.legacyBackup) {
+      try {
+        base.legacyBackup = {
+          version: prevVersion,
+          at: Date.now(),
+          rivals: raw.rivals || null,
+          rivalPerks: raw.rivalPerks || null,
+          flags: raw.flags || null,
+          prisonerNumber: raw.prisonerNumber | 0,
+        };
+      } catch (err) { base.legacyBackup = { version: prevVersion, at: Date.now() }; }
+    } else if (raw.legacyBackup) {
+      base.legacyBackup = raw.legacyBackup;
+    }
+
+    ensureCampaignDomains(base);
+
+    const B = Brotherhood();
+    if (B && B.migrateTrustFromCharacters) {
+      if (!raw.brotherhoodTrust) {
+        base.brotherhoodTrust = B.migrateTrustFromCharacters(base.characters);
+      } else {
+        base.brotherhoodTrust = Object.assign(B.emptyTrust(), raw.brotherhoodTrust);
+      }
+    }
+    if (raw.personalBonds && typeof raw.personalBonds === "object") {
+      base.personalBonds = Object.assign(B ? B.emptyPersonalBonds() : {}, raw.personalBonds);
+    } else {
+      base.personalBonds = B ? B.emptyPersonalBonds() : {};
+    }
+    if (raw.brotherhood && typeof raw.brotherhood === "object") {
+      base.brotherhood = Object.assign(B ? B.emptyBrotherhood() : {}, raw.brotherhood);
+      if (raw.brotherhood.armory) {
+        base.brotherhood.armory = Object.assign(
+          { blueprints: [], trophies: [], techniques: [] },
+          raw.brotherhood.armory
+        );
+      }
+    }
+    if (raw.bloodGames && typeof raw.bloodGames === "object") {
+      base.bloodGames = {
+        announced: !!raw.bloodGames.announced,
+        districtAck: !!raw.bloodGames.districtAck,
+      };
+    }
+    if (raw.worldAct) base.worldAct = String(raw.worldAct).slice(0, 8);
+    else if (base.flags["act5"] || base.crownComplete) base.worldAct = "V";
+    else if (base.flags["act4"]) base.worldAct = "IV";
+    else if (base.flags["act3"]) base.worldAct = "III";
+    else if ((base.prisonerNumber | 0) > 1 ? (base.prisonerWins | 0) >= 2 : (base.runNumber | 0) >= 3) {
+      base.worldAct = "II";
+    } else base.worldAct = "I";
+
+    if (Array.isArray(raw.campaignArchive)) base.campaignArchive = raw.campaignArchive.slice(-8);
+    base.romancePartnerId = String(raw.romancePartnerId || "").slice(0, 24);
+    base.romancePrisonerId = String(raw.romancePrisonerId || "").slice(0, 40);
+    base.sabinaGriefCooldown = Math.max(0, raw.sabinaGriefCooldown | 0);
+    base.coldStandsTotal = Math.max(base.crowdColdBouts | 0, raw.coldStandsTotal | 0);
+
+    const S = Seats();
+    if (S) {
+      if (raw.seats && typeof raw.seats === "object") base.seats = raw.seats;
+      if (raw.champions && typeof raw.champions === "object") {
+        base.champions = Object.assign(S.emptyChampionsRegistry(), raw.champions);
+      }
+      if (raw.rivalOutcomes && typeof raw.rivalOutcomes === "object") {
+        base.rivalOutcomes = Object.assign(S.emptyOutcomes(), raw.rivalOutcomes);
+      } else if (prevVersion < 13) {
+        /* Active-climb fate only — never invent history from Yard Wall. */
+        base.rivalOutcomes = S.emptyOutcomes();
+        Object.keys(base.rivals || {}).forEach((id) => {
+          const slot = base.rivals[id];
+          if (!slot) return;
+          const bag = { seats: base.seats, champions: base.champions, outcomes: base.rivalOutcomes };
+          if (slot.fallen || slot.fate === "kill" || slot.fate === "act4-kill") {
+            const res = S.resolveOriginalOutcome(bag, id, true, base.prisonerNumber | 0);
+            if (res && res.ok) {
+              base.seats = bag.seats;
+              base.champions = bag.champions;
+              base.rivalOutcomes = bag.outcomes;
+            }
+          } else if (slot.fate === "spare" || slot.fate === "act4-spare") {
+            const res = S.resolveOriginalOutcome(bag, id, false, base.prisonerNumber | 0);
+            if (res && res.ok) {
+              base.seats = bag.seats;
+              base.champions = bag.champions;
+              base.rivalOutcomes = bag.outcomes;
+            }
+          }
+        });
+      }
+      const fixed = S.validateSeats(base.seats, base.champions, base.rivalOutcomes);
+      base.seats = fixed.seats;
+      base.champions = fixed.champions;
+      base.rivalOutcomes = fixed.outcomes;
+    }
+
+    if (raw.prisoner && typeof raw.prisoner === "object") {
+      base.prisoner = Object.assign(B ? B.emptyPrisonerIdentity() : {}, raw.prisoner);
+    } else if (B) {
+      base.prisoner = B.generatePrisoner(
+        Math.max(1, base.prisonerNumber | 0),
+        (base.fallenPrisoners || []).map((f) => f.name),
+        "migrate-" + (base.fighterName || "")
+      );
+      if (base.fighterName) base.prisoner.name = base.fighterName;
+    }
+
+    if (base.hasSeenVarroReveal && base.brotherhood) base.brotherhood.knownVarro = true;
+    if (base.bloodGames.announced && base.brotherhood) {
+      base.brotherhood.bloodGamesAnnounced = true;
+      base.brotherhood.bloodGamesDistrictAck = !!base.bloodGames.districtAck;
+    }
+    if (B && B.syncBrotherhoodTier) {
+      base.brotherhood = B.syncBrotherhoodTier(base.brotherhood, {
+        deaths: base.deaths,
+        prisonerNumber: base.prisonerNumber,
+        worldAct: base.worldAct,
+        lifetimeWins: base.lifetimeWins,
+        bloodGamesAnnounced: base.bloodGames.announced,
+        knownVarro: base.hasSeenVarroReveal,
+        secretList: (base.brotherhood && base.brotherhood.secrets) || [],
+      });
+    }
+
     base.version = Data().VERSION;
     return base;
   }
 
-  function load() {
+  function loadFromStorage() {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (err) { raw = null; }
-    if (!raw) return emptyState();
+    if (!raw) {
+      const fresh = emptyState();
+      ensureCampaignDomains(fresh);
+      return fresh;
+    }
     try {
-      const state = migrate(JSON.parse(raw));
-      save(state);
-      return state;
+      const loaded = migrate(JSON.parse(raw));
+      ensureCampaignDomains(loaded);
+      save(loaded);
+      return loaded;
     } catch (err) {
-      return emptyState();
+      const fresh = emptyState();
+      ensureCampaignDomains(fresh);
+      return fresh;
     }
   }
 
@@ -480,7 +715,12 @@
     } catch (err) { /* private mode */ }
   }
 
-  let state = load();
+  let state = loadFromStorage();
+
+  function load() {
+    state = loadFromStorage();
+    return state;
+  }
   let session = {
     beat: null,
     lineIndex: 0,
@@ -684,22 +924,106 @@
     return false;
   }
 
-  function actNumber() {
+  /**
+   * ARENA act — current prisoner's climb toward the Crown.
+   * Always reopens at Act I after death so every bout is earned.
+   * Drive fight cards, rival offers, Act IV Blood Games fate for THIS prisoner.
+   */
+  function arenaAct() {
     if (state.flags["act5"] || state.flags["act5-crowned"] || state.crownComplete) return "V";
     if (state.flags["act4"]) return "IV";
     if (state.flags["act3"]) return "III";
-    /* New Prisoner seasons always reopen at Act I so Sabina/Titus are never skipped
-       after a ladder reset — lifetime runNumber alone must not jump the mercy ladder. */
     if ((state.prisonerNumber | 0) > 1) {
       return (state.prisonerWins | 0) >= 2 ? "II" : "I";
     }
     return Math.max(1, state.runNumber || 1) >= 3 ? "II" : "I";
   }
 
+  /**
+   * WORLD act — permanent narrative state of the district.
+   * Survives prisoner death. Town dialogue, Blood Games status, environmental detail.
+   */
+  function worldAct() {
+    ensureCampaignDomains(state);
+    if (state.worldAct === "V" || state.worldFlags["act5"] || state.flags["world-act5"] ||
+        state.crownComplete) return "V";
+    if (state.worldAct === "IV" || state.worldFlags["act4"] || state.flags["world-act4"] ||
+        (state.bloodGames && state.bloodGames.announced) || state.flags["blood-games-announced"]) {
+      return "IV";
+    }
+    if (state.worldAct === "III" || state.worldFlags["act3"] || state.flags["world-act3"]) return "III";
+    if (state.worldAct === "II") return "II";
+    /* Fallback: mirror arena if world hasn't advanced past early climbs. */
+    const a = arenaAct();
+    if (a === "II" || a === "I") return a;
+    return state.worldAct || "I";
+  }
+
+  function syncWorldActFromArena() {
+    const a = arenaAct();
+    const order = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
+    const cur = order[worldAct()] || 1;
+    const next = order[a] || 1;
+    if (next > cur) {
+      state.worldAct = a;
+      state.worldFlags = state.worldFlags || {};
+      if (a === "III") {
+        state.worldFlags["act3"] = true;
+        state.flags["world-act3"] = true;
+      }
+      if (a === "IV") {
+        state.worldFlags["act4"] = true;
+        state.flags["world-act4"] = true;
+        announceBloodGames();
+      }
+      if (a === "V") {
+        state.worldFlags["act5"] = true;
+        state.flags["world-act5"] = true;
+      }
+    }
+  }
+
+  function announceBloodGames() {
+    ensureCampaignDomains(state);
+    if (state.bloodGames.announced) return false;
+    state.bloodGames.announced = true;
+    state.bloodGames.districtAck = true;
+    state.flags["blood-games"] = true;
+    state.flags["blood-games-announced"] = true;
+    state.flags["blood-games-ack"] = true;
+    if (state.brotherhood) {
+      state.brotherhood.bloodGamesAnnounced = true;
+      state.brotherhood.bloodGamesDistrictAck = true;
+    }
+    const B = Brotherhood();
+    if (B && B.addJournalEntry) {
+      state.brotherhood = B.addJournalEntry(state.brotherhood, {
+        prisoner: state.prisonerNumber | 0,
+        name: (state.prisoner && state.prisoner.name) || state.fighterName || "",
+        text: "Varro announces the Blood Games. Protected champions can die. The district will not forget.",
+      });
+    }
+    showToast(
+      "The Blood Games",
+      "Varro opens the cages. Champions can bleed for real. The Brotherhood is the excuse — control is the point.",
+      { kind: "highbox", duration: 5600, portrait: "leader" }
+    );
+    save(state);
+    return true;
+  }
+
+  /** Default actNumber = arena act (combat / climb). Use worldAct() for town/narrative. */
+  function actNumber() {
+    return arenaAct();
+  }
+
   function actTitle() {
     const n = actNumber();
     if (n === "V") return Data().ACT5_TITLE || "The Crown";
-    if (n === "IV") return Data().ACT4_TITLE || "The Fix";
+    if (n === "IV") {
+      if (state.bloodGames && state.bloodGames.announced) return "The Blood Games";
+      return Data().ACT4_TITLE || "The Fix";
+    }
     if (n === "III") return Data().ACT3_TITLE || "Gilded";
     if (n === "II") return Data().ACT2_TITLE || "Echoes";
     return Data().ACT_TITLE;
@@ -1123,25 +1447,35 @@
     }
     const kind = opts.kind || "";
     root.className = "story-toast toast-top" + (kind ? (" " + kind) : "");
-    root.replaceChildren();
-
-    if (opts.portrait) {
-      const thumb = makePortraitImg(opts.portrait, "toast-thumb");
-      root.appendChild(thumb);
+    if (typeof root.replaceChildren === "function") root.replaceChildren();
+    else {
+      while (root.firstChild) root.removeChild(root.firstChild);
+      root.innerHTML = "";
     }
 
-    const copy = el("div", "toast-copy");
-    copy.appendChild(el("p", "story-toast-kicker", title || "Mission"));
-    if (body) copy.appendChild(el("p", "story-toast-body", body));
-    root.appendChild(copy);
+    try {
+      if (opts.portrait) {
+        const thumb = makePortraitImg(opts.portrait, "toast-thumb");
+        root.appendChild(thumb);
+      }
 
-    root.hidden = false;
-    root.setAttribute("data-open", "1");
-    if (kind) root.setAttribute("data-kind", kind);
-    else root.removeAttribute("data-kind");
-    if (toastTimer) clearTimeout(toastTimer);
-    const ms = opts.duration | 0 || (kind === "highbox" ? 4200 : 4200);
-    toastTimer = setTimeout(() => dismissToast(), ms);
+      const copy = el("div", "toast-copy");
+      copy.appendChild(el("p", "story-toast-kicker", title || "Mission"));
+      if (body) copy.appendChild(el("p", "story-toast-body", body));
+      root.appendChild(copy);
+
+      root.hidden = false;
+      if (root.setAttribute) root.setAttribute("data-open", "1");
+      if (kind && root.setAttribute) root.setAttribute("data-kind", kind);
+      else if (root.removeAttribute) root.removeAttribute("data-kind");
+      if (toastTimer) clearTimeout(toastTimer);
+      const ms = opts.duration | 0 || (kind === "highbox" ? 4200 : 4200);
+      toastTimer = setTimeout(() => {
+        try { dismissToast(); } catch (err) { /* headless */ }
+      }, ms);
+    } catch (err) {
+      /* Headless / test environments without a full DOM still advance game state. */
+    }
   }
 
   function dismissHighBoxFlash(immediate) {
@@ -1252,6 +1586,7 @@
     ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
       if (m[id]) m[id].act3 = true;
     });
+    syncWorldActFromArena();
     save(state);
     const nick = leaderNickname();
     showToast(
@@ -1269,10 +1604,13 @@
     ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
       if (m[id]) m[id].act4 = true;
     });
+    syncWorldActFromArena();
+    announceBloodGames();
     save(state);
     showToast(
-      "Act IV · " + (Data().ACT4_TITLE || "The Fix"),
-      "Felix smells a once-in-a-lifetime payday. The Chair is done being a rumor. Check the Ledger."
+      "Act IV · The Blood Games",
+      "Felix smells a payday. Varro opens the cages. Protected champions can die for real.",
+      { kind: "highbox", duration: 5200, portrait: "leader" }
     );
     return true;
   }
@@ -1285,6 +1623,7 @@
     ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
       if (m[id]) m[id].act5 = true;
     });
+    syncWorldActFromArena();
     save(state);
     showToast(
       "Act V · " + (Data().ACT5_TITLE || "The Crown"),
@@ -1417,7 +1756,21 @@
   }
 
   function beginCareer(run) {
+    ensureCampaignDomains(state);
+    const B = Brotherhood();
     if (run && run.name) state.fighterName = String(run.name).slice(0, 40);
+    /* Sync prisoner identity — prefer authored Brotherhood identity; allow rename. */
+    if (state.prisoner && run && run.name) {
+      state.prisoner.name = String(run.name).slice(0, 40);
+    } else if (B && (!state.prisoner || !state.prisoner.name)) {
+      state.prisoner = B.generatePrisoner(
+        Math.max(1, state.prisonerNumber | 0),
+        (state.fallenPrisoners || []).map((f) => f.name),
+        "career"
+      );
+      if (run && run.name) state.prisoner.name = String(run.name).slice(0, 40);
+      else if (state.prisoner.name) state.fighterName = state.prisoner.name;
+    }
     if (!state.careerTagged) {
       state.runNumber = Math.max(1, (state.runNumber | 0) + 1);
       state.careerTagged = true;
@@ -1429,6 +1782,16 @@
       if (state.pendingEcho && lastFallen()) {
         state.echoTalkChars = {};
       }
+      if (B && B.syncBrotherhoodTier) {
+        state.brotherhood = B.syncBrotherhoodTier(state.brotherhood, {
+          deaths: state.deaths,
+          prisonerNumber: state.prisonerNumber,
+          worldAct: worldAct(),
+          lifetimeWins: state.lifetimeWins,
+          bloodGamesAnnounced: bloodGamesActive(),
+          knownVarro: state.hasSeenVarroReveal,
+        });
+      }
       save(state);
       unlockActII();
       unlockActIII();
@@ -1436,6 +1799,7 @@
       unlockActV();
     } else if (run && run.name && state.fighterName !== run.name) {
       state.fighterName = String(run.name).slice(0, 40);
+      if (state.prisoner) state.prisoner.name = state.fighterName;
       save(state);
     }
     return state;
@@ -1640,21 +2004,87 @@
     state.missions = m;
   }
 
+  /** Campaign-permanent flags that must survive prisoner death (VERSION 13+). */
+  function isCampaignPermanentFlag(key) {
+    if (!key) return false;
+    const keep = {
+      "ng-plus": 1, "leader-named": 1, "torn-shackle": 1, "the-crown": 1,
+      "first-legend": 1, "high-box": 1, "gilded-salute": 1, "left-glove": 1,
+      "felix-fate": 1, "felix-fate-done": 1, "felix-fate-pit": 1,
+      "felix-fate-leash": 1, "felix-fate-zero": 1, "bookie-cassius": 1,
+      "yard-rufus": 1, "bran-promoted": 1, "fanclub-born": 1,
+      "ending-kaeso": 1, "ending-livia": 1, "ending-bran": 1,
+      "ending-nix": 1, "ending-mara": 1, "crown-epilogue": 1,
+      /* Brotherhood / Blood Games / permanent rival outcomes */
+      "blood-games": 1, "blood-games-announced": 1, "blood-games-ack": 1,
+      "drusus-fallen": 1, "drusus-killed": 1, "drusus-campaign-dead": 1,
+      "showboat-unlocked": 1, "crowd-betrayed": 1,
+      "world-act3": 1, "world-act4": 1, "world-act5": 1,
+      "varro-known-campaign": 1,
+    };
+    if (keep[key]) return true;
+    if (key.indexOf("cycle-") === 0) return true;
+    if (key.indexOf("clue-") === 0) return true;
+    if (key.indexOf("returned-") === 0 || key.indexOf("owned-") === 0) return true;
+    if (key.indexOf("outcome-") === 0) return true;
+    if (key.indexOf("seat-") === 0) return true;
+    if (key.indexOf("ally-") === 0) return true;
+    if (key.indexOf("perk-") === 0) return true;
+    /* Permanent kill/spare flags for originals */
+    if (/-act4-(killed|spared)$/.test(key)) return true;
+    if (/-fallen$/.test(key) || /-killed$/.test(key)) return true;
+    if (key === "sabina-throne" || key === "sabina-debt-torn" || key === "sabina-debt-auctioned" ||
+        key === "sabina-empty-cup" || key === "titus-street-captain" || key === "titus-empty-grate" ||
+        key === "titus-loyal" || key === "decimus-keepsake" || key === "decimus-corner-refused" ||
+        key === "decimus-bitter" || key === "quintus-odds-hacker" || key === "quintus-arena-sabotage" ||
+        key === "quintus-lives-at-mara" || key === "quintus-notes" || key === "aurelius-gilded-trophy" ||
+        key === "aurelius-drug-wreck" || key === "aurelius-spared" || key === "leader-polite-dropped") {
+      return true;
+    }
+    return false;
+  }
+
   /**
-   * New Prisoner, New Season — after a real death in the sand:
-   * archive the fallen prisoner, reset the arena ladder (rivals + Act V),
-   * keep permanent meta (bonds, returned gear, Legend clues, NG+).
-   * Strictly no skipping: next climb starts Act I / Bout 1 with all 6 rivals alive.
+   * New Prisoner — after a real death in the sand (VERSION 13+):
+   * Archive the fallen prisoner. Reset ARENA progression (Act I / Bout 1).
+   * PRESERVE campaign: rival outcomes, seats, brotherhood, perks, Blood Games,
+   * Cold Stands remaining, world act, town quests, Varro knowledge.
+   * Strictly no skipping: next climb still earns every bout vs current seat occupants.
    */
   function beginNewPrisonerSeason(entry, info) {
     info = info || {};
+    ensureCampaignDomains(state);
     const nextNum = Math.max(1, (entry && entry.number | 0) + 1);
+    const B = Brotherhood();
+    const S = Seats();
+
+    /* Record killer on champion stats. */
+    if (entry.killerRivalId && S && S.noteChampionKillPrisoner) {
+      S.noteChampionKillPrisoner(
+        { seats: state.seats, champions: state.champions, outcomes: state.rivalOutcomes },
+        entry.killerRivalId
+      );
+    }
+
+    /* Sabina romance grief — personal bond dies with the prisoner. */
+    if (state.romancePartnerId === "sabina" && state.romancePrisonerId) {
+      state.sabinaGriefCooldown = Math.max(state.sabinaGriefCooldown | 0, 2);
+      state.flags["sabina-mourning"] = true;
+    }
+    state.romancePartnerId = "";
+    state.romancePrisonerId = "";
+
     state.fallenPrisoners = (state.fallenPrisoners || []).concat([entry]).slice(-24);
     state.fallenRunners = (state.fallenRunners || []).concat([entry]).slice(-24);
     state.runHistory = state.fallenPrisoners.slice();
     state.deaths += 1;
     state.prisonerNumber = nextNum;
     state.lastKillerRival = entry.killerRivalId || "";
+
+    const succession = B && B.successionBlurb
+      ? B.successionBlurb(entry, { bloodGames: !!(state.bloodGames && state.bloodGames.announced) })
+      : "";
+
     state.lastDeathSummary = {
       number: entry.number,
       name: entry.name,
@@ -1666,38 +2096,114 @@
       rivalsKilled: entry.rivalsKilled | 0,
       rivalsSpared: entry.rivalsSpared | 0,
       reachedVarroPhase2: !!entry.reachedVarroPhase2,
+      succession: succession,
+      identity: entry.identity || null,
     };
 
     /* Sticky meta: Varro reveal once seen stays — Phase 1 is still mandatory. */
     if (state.flags["act5-varro-phase2"] || state.flags["crown-scar-revealed"] ||
         entry.reachedVarroPhase2) {
       state.hasSeenVarroReveal = true;
+      state.brotherhood.knownVarro = true;
+      state.flags["varro-known-campaign"] = true;
     }
     if (state.hasSeenVarroReveal) {
       state.flags["leader-named"] = true;
       state.leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
     }
 
-    /* Wipe ladder / Act / rival flags; keep meta. */
+    /* Preserve campaign permanent flags + world act flags; wipe arena-climb-only flags. */
     const kept = {};
     Object.keys(state.flags || {}).forEach((k) => {
-      if (state.flags[k] && !isLadderFlag(k)) kept[k] = true;
+      if (!state.flags[k]) return;
+      if (isCampaignPermanentFlag(k)) kept[k] = true;
+      else if (!isLadderFlag(k)) kept[k] = true;
     });
+    /* World act flags persist so town reflects campaign progress. */
+    if (state.worldAct === "III" || state.worldFlags["act3"]) kept["world-act3"] = true;
+    if (state.worldAct === "IV" || state.worldFlags["act4"] || (state.bloodGames && state.bloodGames.announced)) {
+      kept["world-act4"] = true;
+      kept["blood-games-announced"] = true;
+    }
+    if (state.worldAct === "V" || state.worldFlags["act5"]) kept["world-act5"] = true;
     if (state.hasSeenVarroReveal) {
       kept["leader-named"] = true;
       kept["torn-shackle"] = true;
+      kept["varro-known-campaign"] = true;
+    }
+    /* Re-apply permanent rival outcome flags from rivalOutcomes. */
+    Object.keys(state.rivalOutcomes || {}).forEach((id) => {
+      const o = state.rivalOutcomes[id];
+      if (!o || o.status === "unresolved") return;
+      if (o.status === "killed") {
+        kept[id + "-fallen"] = true;
+        kept[id + "-killed"] = true;
+        kept[id + "-act4-killed"] = true;
+        kept["outcome-" + id + "-killed"] = true;
+      } else if (o.status === "spared") {
+        kept[id + "-act4-spared"] = true;
+        kept[id + "-spared"] = true;
+        kept["outcome-" + id + "-spared"] = true;
+        kept["ally-" + id] = true;
+      }
+    });
+    /* Preserve rivalPerks as flags. */
+    Object.keys(state.rivalPerks || {}).forEach((k) => {
+      if (state.rivalPerks[k]) kept["perk-" + k] = true;
+    });
+    if (state.rivalPerks && state.rivalPerks.throneCompanion) kept["sabina-throne"] = true;
+    if (state.rivalPerks && state.rivalPerks.streetCaptain) kept["titus-street-captain"] = true;
+    if (state.rivalPerks && state.rivalPerks.veteranKeepsake) kept["decimus-keepsake"] = true;
+    if (state.rivalPerks && state.rivalPerks.cornerRefused) kept["decimus-corner-refused"] = true;
+    if (state.rivalPerks && state.rivalPerks.oddsHacker) kept["quintus-odds-hacker"] = true;
+    if (state.rivalPerks && state.rivalPerks.arenaSaboteur) kept["quintus-arena-sabotage"] = true;
+    if (state.rivalPerks && state.rivalPerks.gildedTrophy) kept["aurelius-gilded-trophy"] = true;
+    if (state.rivalPerks && state.rivalPerks.drugWreck) kept["aurelius-drug-wreck"] = true;
+    if (state.rivalPerks && state.rivalPerks.debtTorn) kept["sabina-debt-torn"] = true;
+    if (state.rivalPerks && state.rivalPerks.showboatFlourish) {
+      kept["showboat-unlocked"] = true;
+      kept["perk-showboatFlourish"] = true;
     }
     state.flags = kept;
 
     const keptCb = {};
     Object.keys(state.callbacks || {}).forEach((k) => {
-      if (!isLadderFlag(k) && state.callbacks[k]) keptCb[k] = true;
+      if (isCampaignPermanentFlag(k) && state.callbacks[k]) keptCb[k] = true;
+      else if (!isLadderFlag(k) && state.callbacks[k]) keptCb[k] = true;
     });
     state.callbacks = keptCb;
 
-    state.rivals = emptyRivals();
-    state.rivalPerks = emptyRivalPerks();
-    state.crowdColdBouts = 0;
+    /* Rebuild rival slots from campaign outcomes — do NOT wipe permanent deaths/spares. */
+    const freshRivals = emptyRivals();
+    Object.keys(freshRivals).forEach((id) => {
+      const o = state.rivalOutcomes && state.rivalOutcomes[id];
+      const prev = state.rivals && state.rivals[id];
+      if (o && o.status === "killed") {
+        freshRivals[id].fallen = true;
+        freshRivals[id].fate = "kill";
+        freshRivals[id].ending = "fallen";
+        freshRivals[id].met = true;
+        if (prev && prev.perk) freshRivals[id].perk = prev.perk;
+      } else if (o && o.status === "spared") {
+        freshRivals[id].fallen = false;
+        freshRivals[id].fate = "spare";
+        freshRivals[id].ending = "spared";
+        freshRivals[id].met = true;
+        freshRivals[id].spared = Math.max(1, (prev && prev.spared) | 0);
+        freshRivals[id].romance = 0; /* personal romance resets */
+        if (prev && prev.perk) freshRivals[id].perk = prev.perk;
+        if (prev && prev.notes) freshRivals[id].notes = true;
+      }
+      /* Unresolved originals stay fresh for the new prisoner's climb. */
+    });
+    state.rivals = freshRivals;
+    /* rivalPerks PERSIST across prisoners (campaign alliances / armory). */
+    state.rivalPerks = state.rivalPerks || emptyRivalPerks();
+
+    /* Cold Stands: remaining duration persists — dying cannot erase or re-apply. */
+    state.crowdColdBouts = Math.max(0, state.crowdColdBouts | 0);
+    if ((state.crowdColdBouts | 0) > 0) state.flags["crowd-betrayed"] = true;
+
     state.pendingRivalBeat = null;
     state.pendingRivalFight = null;
     state.prisonerWins = 0;
@@ -1713,11 +2219,62 @@
     state.echoTalkChars = {};
     state.reactiveTalkChars = {};
     state.crownComplete = false;
+
+    /* Arena climb flags cleared; world act stays. */
+    state.worldFlags = state.worldFlags || {};
+    if (state.flags["act3"] || state.worldAct === "III" || state.worldAct === "IV" || state.worldAct === "V") {
+      state.worldFlags["act3"] = true;
+      if ((["III", "IV", "V"].indexOf(state.worldAct) < 0)) state.worldAct = "III";
+    }
+    /* Do not carry arena act3/4/5 into the new prisoner's climb. */
+    delete state.flags["act3"];
+    delete state.flags["act4"];
+    delete state.flags["act5"];
+    delete state.flags["act5-crowned"];
+
     resetMissionsForSeason();
     clearLadderSeenIds();
-    /* Street moments can re-fire next climb. */
-    state.streetSeen = {};
+    /* Street moments: campaign-unique ones stay seen; arena-climb ones can re-fire. */
+    const keepStreet = {};
+    Object.keys(state.streetSeen || {}).forEach((id) => {
+      if (id.indexOf("blood-games") === 0 || id.indexOf("world-") === 0) keepStreet[id] = true;
+    });
+    state.streetSeen = keepStreet;
     state.pendingStreetCheck = false;
+
+    /* New prisoner identity — personal bonds reset; brotherhood trust stays. */
+    if (B) {
+      const avoid = (state.fallenPrisoners || []).map((f) => f.name);
+      state.prisoner = B.generatePrisoner(nextNum, avoid, "death-" + nextNum);
+      state.personalBonds = B.emptyPersonalBonds();
+      /* High trust soft-starts personal rapport without transferring romance. */
+      Object.keys(state.brotherhoodTrust || {}).forEach((id) => {
+        const t = state.brotherhoodTrust[id] | 0;
+        if (t >= 3) state.personalBonds[id] = 1;
+      });
+      state.brotherhood = B.addJournalEntry(state.brotherhood, {
+        prisoner: entry.number,
+        name: entry.name,
+        text: (entry.epitaph || entry.killedBy || "Fell in the sand.") +
+          (entry.reachedVarroPhase2 ? " Saw the scar." : ""),
+      });
+      state.brotherhood = B.syncBrotherhoodTier(state.brotherhood, {
+        deaths: state.deaths,
+        prisonerNumber: state.prisonerNumber,
+        worldAct: state.worldAct,
+        lifetimeWins: state.lifetimeWins,
+        bloodGamesAnnounced: !!(state.bloodGames && state.bloodGames.announced),
+        knownVarro: state.hasSeenVarroReveal,
+        secretList: state.brotherhood.secrets || [],
+      });
+    }
+
+    if (S && S.validateSeats) {
+      const fixed = S.validateSeats(state.seats, state.champions, state.rivalOutcomes);
+      state.seats = fixed.seats;
+      state.champions = fixed.champions;
+      state.rivalOutcomes = fixed.outcomes;
+    }
 
     state.lastEvent = Object.assign(emptyLastEvent(), {
       bout: "loss",
@@ -2257,7 +2814,16 @@
     if (effects.bond) {
       const id = session.beat.character;
       const ch = state.characters[id];
-      ch.bond = Math.max(0, Math.min(Data().BOND.length - 1, ch.bond + (effects.bond | 0)));
+      const delta = effects.bond | 0;
+      ch.bond = Math.max(0, Math.min(Data().BOND.length - 1, ch.bond + delta));
+      /* Dual layer: personal bond for this prisoner; brotherhood trust for campaign. */
+      ensureCampaignDomains(state);
+      const B = Brotherhood();
+      if (B) {
+        state.personalBonds = B.bumpPersonal(state.personalBonds, id, delta);
+        /* Trust rises slower — permanent campaign relationship. */
+        if (delta > 0) state.brotherhoodTrust = B.bumpTrust(state.brotherhoodTrust, id, 1);
+      }
     }
     if (effects.fan) {
       state.fanTier = Math.max(0, Math.min(Data().FAN.length - 1, state.fanTier + (effects.fan | 0)));
@@ -2557,11 +3123,13 @@
       showToast("New Cycle", "Finish the Crown Epilogue endings first.");
       return false;
     }
+    ensureCampaignDomains(state);
     const preservedFallen = (state.fallenRunners || []).slice(-24);
     const preservedWall = (state.fallenPrisoners || preservedFallen).slice(-24);
     const fate = state.felixFate || "";
     const branPromoted = !!(state.endings && state.endings.bran) || !!state.flags["bran-promoted"];
-    const crownName = state.fighterName || state.previousCrownName || "the last Crown";
+    const crownName = state.fighterName || (state.prisoner && state.prisoner.name) ||
+      state.previousCrownName || "the last Crown";
     const endings = Object.assign({}, state.endings || {});
     const leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
     const attitude = Object.assign({}, state.attitude || {});
@@ -2573,8 +3141,36 @@
       if (state.clues[id]) cluesKeep[id] = true;
     });
     const cycleCount = (state.cycleCount | 0) + 1;
+    const B = Brotherhood();
+    const S = Seats();
+
+    /* Archive previous campaign before wipe. */
+    const archive = {
+      cycle: cycleCount - 1,
+      at: Date.now(),
+      winningPrisoner: crownName,
+      fallenPrisoners: preservedWall.slice(),
+      rivalOutcomes: Object.assign({}, state.rivalOutcomes || {}),
+      seats: JSON.parse(JSON.stringify(state.seats || {})),
+      brotherhoodTier: (state.brotherhood && state.brotherhood.tier) | 0,
+      bloodGames: !!(state.bloodGames && state.bloodGames.announced),
+      knownVarro: hasSeenVarro,
+    };
+    const priorArchive = (state.campaignArchive || []).concat([archive]).slice(-8);
+
+    /* Permanent meta that survives NG+: Legend (career.js), Hall, techniques/blueprints. */
+    const keepBrotherhoodMeta = state.brotherhood
+      ? {
+          armory: JSON.parse(JSON.stringify(state.brotherhood.armory || {})),
+          techniques: (state.brotherhood.techniques || []).slice(),
+          showboatUnlocked: !!state.brotherhood.showboatUnlocked,
+          showboatDesc: state.brotherhood.showboatDesc || "",
+          chest: Math.floor(((state.brotherhood.chest | 0) * 0.35)),
+        }
+      : null;
 
     state = emptyState();
+    ensureCampaignDomains(state);
     state.cycleCount = cycleCount;
     state.fallenRunners = preservedFallen;
     state.fallenPrisoners = preservedWall;
@@ -2593,11 +3189,40 @@
     state.pendingStreetCheck = false;
     state.rivals = emptyRivals();
     state.rivalPerks = emptyRivalPerks();
-    state.pendingRivalBeat = null;
-    state.pendingRivalFight = null;
+    /* NG+: original Six return; campaign outcomes reset; seats restored to originals. */
+    if (S) {
+      state.seats = S.emptySeatsState();
+      state.champions = S.emptyChampionsRegistry();
+      state.rivalOutcomes = S.emptyOutcomes();
+    }
+    state.bloodGames = { announced: false, districtAck: false };
+    state.worldAct = "I";
+    state.worldFlags = {};
+    state.campaignArchive = priorArchive;
     state.crowdColdBouts = 0;
+    state.coldStandsTotal = 0;
     state.prisonerWins = 0;
     state.pendingPredecessorEcho = (preservedWall.length > 0);
+    state.romancePartnerId = "";
+    state.romancePrisonerId = "";
+    state.sabinaGriefCooldown = 0;
+    if (B) {
+      state.brotherhood = B.emptyBrotherhood();
+      if (keepBrotherhoodMeta) {
+        state.brotherhood.armory = keepBrotherhoodMeta.armory;
+        state.brotherhood.techniques = keepBrotherhoodMeta.techniques;
+        state.brotherhood.showboatUnlocked = keepBrotherhoodMeta.showboatUnlocked;
+        state.brotherhood.showboatDesc = keepBrotherhoodMeta.showboatDesc;
+        state.brotherhood.chest = keepBrotherhoodMeta.chest;
+      }
+      state.brotherhoodTrust = B.emptyTrust();
+      state.personalBonds = B.emptyPersonalBonds();
+      state.prisoner = B.generatePrisoner(nextPrisoner, preservedWall.map((f) => f.name), "ng-" + cycleCount);
+      if (state.brotherhood.showboatUnlocked) {
+        state.rivalPerks.showboatFlourish = true;
+        state.flags["showboat-unlocked"] = true;
+      }
+    }
     state.flags["ng-plus"] = true;
     state.flags["leader-named"] = true;
     state.flags["cycle-" + cycleCount] = true;
@@ -2622,9 +3247,9 @@
     closeStory();
     showToast(
       "New Cycle · " + cycleCount,
-      "The sand resets. The street remembers. " +
+      "A new generation. The Six return. Campaign history archived. " +
         (state.bookieIdentity === "cassius" ? "Cassius holds the slate. " : "Felix is still in town. ") +
-        (state.yardIdentity === "rufus" ? "Rufus has the Yard." : "Bran’s post waits."),
+        (state.yardIdentity === "rufus" ? "Rufus has the Yard." : "Bran's post waits."),
       { kind: "", duration: 5200, portrait: state.yardIdentity === "rufus" ? "bran" : "felix" }
     );
     return state;
@@ -2901,6 +3526,13 @@
     for (const id of Object.keys(roster)) {
       if (roster[id].fightId === fightId || roster[id].kind === fightId) return id;
     }
+    /* Seat successors / procedural champions. */
+    const S = Seats();
+    if (S) {
+      if (S.HANDCRAFTED && S.HANDCRAFTED[fightId]) return fightId;
+      if (S.ORIGINALS && S.ORIGINALS[fightId]) return fightId;
+      if (state.champions && state.champions[fightId]) return fightId;
+    }
     return null;
   }
 
@@ -2995,27 +3627,61 @@
   }
 
   const ACT4_FATE_RIVALS = ["sabina", "titus", "decimus", "quintus", "aurelius"];
+  const ORIGINAL_IDS = ["sabina", "titus", "decimus", "quintus", "drusus", "aurelius"];
 
+  function bloodGamesActive() {
+    ensureCampaignDomains(state);
+    return !!(state.bloodGames && state.bloodGames.announced) || !!state.flags["blood-games-announced"];
+  }
+
+  function isOriginalChampion(id) {
+    return ORIGINAL_IDS.indexOf(id) >= 0;
+  }
+
+  function outcomeStatus(rivalId) {
+    ensureCampaignDomains(state);
+    const o = state.rivalOutcomes && state.rivalOutcomes[rivalId];
+    return (o && o.status) || "unresolved";
+  }
+
+  /**
+   * Permanent Spare/Kill only during Blood Games + arena Act IV vs unresolved originals.
+   * Act I prisoners never execute protected champions just because world Act IV is unlocked.
+   */
   function needsAct4FateChoice(rivalId) {
     if (!rivalId || ACT4_FATE_RIVALS.indexOf(rivalId) < 0) return false;
-    if (actNumber() !== "IV") return false;
+    if (arenaAct() !== "IV") return false;
+    if (!bloodGamesActive()) return false;
+    if (outcomeStatus(rivalId) !== "unresolved") return false;
     const slot = ensureRival(rivalId);
     if (!slot || slot.fallen || slot.fate) return false;
-    /* Rematch after mercy-ladder spare, or Aurelius Act IV centerpiece. */
     return (slot.beaten | 0) > 0 || (slot.spared | 0) > 0 || rivalId === "aurelius";
+  }
+
+  /** Successor / procedural permanent decisions (Blood Games or late campaign). */
+  function needsSuccessorFateChoice(champId) {
+    if (!champId || isOriginalChampion(champId)) return false;
+    if (arenaAct() !== "IV" && arenaAct() !== "V") return false;
+    if (!bloodGamesActive()) return false;
+    const S = Seats();
+    const meta = S && S.championMeta(champId, state.champions);
+    if (!meta || meta.alive === false || meta.retired) return false;
+    return true;
   }
 
   function rivalVictoryLine(rivalId) {
     const table = (Data().RIVAL_VICTORY_LINES) || {};
     const row = table[rivalId];
+    const S = Seats();
+    const champ = S && S.championMeta(rivalId, state.champions);
     const killer = rivalKillerTaunt(rivalId);
-    if (!row && !killer) return null;
+    if (!row && !killer && !(champ && champ.lines)) return null;
+    const entrance = champ && champ.lines && champ.lines.victory;
     return {
       id: rivalId,
-      name: (rivalWho(rivalId) || {}).name || rivalId,
-      kicker: (row && row.kicker) || "Rival",
-      /* Killer of the previous prisoner gets a sharper one-liner. */
-      line: (killer && killer.line) || (row && row.line) || "",
+      name: (champ && champ.name) || (rivalWho(rivalId) || {}).name || rivalId,
+      kicker: (row && row.kicker) || (champ && champ.epithet) || "Rival",
+      line: (killer && killer.line) || (row && row.line) || entrance || "",
       sub: (killer
         ? ("They ended Prisoner #" + Math.max(1, (state.prisonerNumber | 0) - 1) + ".")
         : ((row && row.sub) || "")),
@@ -3026,7 +3692,12 @@
   function rivalFateCopy(rivalId, blood) {
     const table = (Data().RIVAL_FATE_COPY) || {};
     const row = table[rivalId];
-    if (!row) return null;
+    if (!row) {
+      /* Successor fallback copy. */
+      return blood
+        ? { btn: "Kill", toastTitle: "Blood", toast: "The seat opens. Rome pays.", purse: 40, fans: 2 }
+        : { btn: "Spare", toastTitle: "Spare", toast: "They leave the sand. A successor waits.", fans: 1 };
+    }
     return blood ? (row.kill || null) : (row.spare || null);
   }
 
@@ -3036,13 +3707,120 @@
     if (flag) state.flags[flag] = true;
   }
 
+  function grantPermanentRewards(rivalId, blood) {
+    const B = Brotherhood();
+    if (!B) return;
+    state.brotherhood = state.brotherhood || B.emptyBrotherhood();
+    const o = state.rivalOutcomes && state.rivalOutcomes[rivalId];
+    if (o && o.rewardGranted) return; /* idempotent */
+    if (blood) {
+      if (rivalId === "sabina") {
+        B.grantBlueprint(state.brotherhood, "masterwork-riposte", "Masterwork Riposte Blade");
+        setRivalPerk("masterworkRiposte", "perk-masterworkRiposte");
+        B.grantTrophy(state.brotherhood, "sabina-trophy", "Sabina's Needle");
+        B.addChest(state.brotherhood, 55);
+      } else if (rivalId === "titus") {
+        B.grantBlueprint(state.brotherhood, "concealed-weapon", "Concealed Street Blade");
+        setRivalPerk("concealedWeapon", "perk-concealedWeapon");
+        B.addChest(state.brotherhood, 48);
+      } else if (rivalId === "decimus") {
+        B.grantBlueprint(state.brotherhood, "iron-wall-plate", "Iron Wall Plate");
+        setRivalPerk("ironWallPlate", "perk-ironWallPlate");
+        setRivalPerk("veteranKeepsake", "decimus-keepsake");
+        B.addChest(state.brotherhood, 52);
+      } else if (rivalId === "quintus") {
+        B.grantTechnique(state.brotherhood, "advanced-feint", "Advanced Feint", "Geometry learned in blood.");
+        setRivalPerk("advancedFeint", "perk-advancedFeint");
+        B.addChest(state.brotherhood, 50);
+      } else if (rivalId === "aurelius") {
+        B.grantBlueprint(state.brotherhood, "imperial-plate", "Imperial Plate");
+        setRivalPerk("imperialPlate", "perk-imperialPlate");
+        setRivalPerk("gildedTrophy", "aurelius-gilded-trophy");
+        B.grantTrophy(state.brotherhood, "aurelius-gilt", "Gilded Trophy");
+        B.addChest(state.brotherhood, 95);
+      } else if (rivalId === "drusus") {
+        B.grantTechnique(
+          state.brotherhood,
+          "showboat-flourish",
+          "Showboat Flourish",
+          "He said he'd teach you."
+        );
+        setRivalPerk("showboatFlourish", "showboat-unlocked");
+      }
+    } else {
+      if (rivalId === "sabina") {
+        setRivalPerk("sabinaTraining", "perk-sabinaTraining");
+        setRivalPerk("throneCompanion", "sabina-throne");
+        setRivalPerk("debtTorn", "sabina-debt-torn");
+        B.bumpTrust(state.brotherhoodTrust, "sabina", 2);
+      } else if (rivalId === "titus") {
+        setRivalPerk("titusIntel", "perk-titusIntel");
+        setRivalPerk("streetCaptain", "titus-street-captain");
+        B.bumpTrust(state.brotherhoodTrust, "titus", 2);
+      } else if (rivalId === "decimus") {
+        setRivalPerk("decimusKnowledge", "perk-decimusKnowledge");
+        setRivalPerk("cornerRefused", "decimus-corner-refused");
+        B.bumpTrust(state.brotherhoodTrust, "decimus", 1);
+        B.bumpTrust(state.brotherhoodTrust, "yard", 1);
+      } else if (rivalId === "quintus") {
+        setRivalPerk("oddsHacker", "quintus-odds-hacker");
+        setRivalPerk("arenaSaboteur", "quintus-arena-sabotage");
+        B.bumpTrust(state.brotherhoodTrust, "quintus", 2);
+      } else if (rivalId === "aurelius") {
+        setRivalPerk("highBoxIntel", "perk-highBoxIntel");
+        setRivalPerk("drugWreck", "aurelius-drug-wreck");
+        B.bumpTrust(state.brotherhoodTrust, "aurelius", 1);
+      }
+    }
+    if (state.rivalOutcomes && state.rivalOutcomes[rivalId]) {
+      state.rivalOutcomes[rivalId].rewardGranted = true;
+    }
+  }
+
   function applyAct4Fate(rivalId, blood) {
+    ensureCampaignDomains(state);
+    const S = Seats();
+    const B = Brotherhood();
+
+    /* Successor / procedural path. */
+    if (!isOriginalChampion(rivalId)) {
+      const bag = { seats: state.seats, champions: state.champions, outcomes: state.rivalOutcomes };
+      const res = S && S.replaceChampion(bag, rivalId, !!blood, state.prisonerNumber | 0, "campaign-" + (state.cycleCount | 0));
+      if (res && res.ok) {
+        state.seats = bag.seats;
+        state.champions = bag.champions;
+        state.rivalOutcomes = bag.outcomes;
+        B && B.addChest(state.brotherhood, blood ? 28 : 12);
+        showToast(
+          blood ? "Seat Vacant" : "Retired",
+          (S.championMeta(rivalId, state.champions) || {}).name +
+            (blood ? " falls. A new name takes the seat." : " leaves. A new name takes the seat.")
+        );
+        save(state);
+        return { rivalId: rivalId, blood: !!blood, successor: true, next: res.successorId };
+      }
+      return null;
+    }
+
     const slot = ensureRival(rivalId);
-    if (!slot || slot.fate) return null;
+    if (!slot) return null;
+    if (outcomeStatus(rivalId) !== "unresolved" || slot.fate) return null;
+
     const name = (rivalWho(rivalId) || {}).name || rivalId;
     const copy = rivalFateCopy(rivalId, blood) || {};
+
+    /* Atomic campaign resolve: outcome + seat + successor + rewards. */
+    const bag = { seats: state.seats, champions: state.champions, outcomes: state.rivalOutcomes };
+    const resolved = S && S.resolveOriginalOutcome(bag, rivalId, !!blood, state.prisonerNumber | 0);
+    if (resolved && resolved.ok) {
+      state.seats = bag.seats;
+      state.champions = bag.champions;
+      state.rivalOutcomes = bag.outcomes;
+    }
+
     slot.fate = blood ? "kill" : "spare";
     state.flags[rivalId + "-act4-" + (blood ? "killed" : "spared")] = true;
+    state.flags["outcome-" + rivalId + "-" + (blood ? "killed" : "spared")] = true;
     state.callbacks = state.callbacks || {};
 
     if (blood) {
@@ -3074,102 +3852,158 @@
         state.flags["leader-polite-dropped"] = true;
         if (Data().CLUES["aurelius-gilded-trophy"]) state.clues["aurelius-gilded-trophy"] = true;
       }
-      showToast(copy.toastTitle || ("Blood · " + name), copy.toast || (name + " falls. Rome pays."));
+      grantPermanentRewards(rivalId, true);
+      showToast(copy.toastTitle || ("Blood · " + name), copy.toast || (name + " falls. The seat opens."));
       queueRivalBeat("rival-" + rivalId + "-act4-kill");
     } else {
       slot.spared = (slot.spared | 0) + 1;
-      slot.recovering = true;
+      slot.recovering = false;
+      slot.ending = "spared";
       state.flags[rivalId + "-spared"] = true;
+      state.flags["ally-" + rivalId] = true;
       state.flags["rival-clinic-recovery"] = true;
       state.callbacks["rival-clinic-recovery"] = true;
 
       if (rivalId === "sabina") {
+        /* Personal romance with CURRENT prisoner — not transferable. */
         slot.romance = Math.max(slot.romance | 0, 3);
         slot.perk = "throne-companion";
-        setRivalPerk("throneCompanion", "sabina-throne");
-        setRivalPerk("debtTorn", "sabina-debt-torn");
+        state.romancePartnerId = "sabina";
+        state.romancePrisonerId = (state.prisoner && state.prisoner.id) || ("p-" + (state.prisonerNumber | 0));
+        if (state.prisoner) state.prisoner.romancePartner = "sabina";
         state.flags["sabina-ending-romance"] = true;
         if (Data().CLUES["sabina-debt-torn"]) state.clues["sabina-debt-torn"] = true;
+        B && B.bumpPersonal(state.personalBonds, "sabina", 3);
       } else if (rivalId === "titus") {
         slot.perk = "street-captain";
-        setRivalPerk("streetCaptain", "titus-street-captain");
         state.flags["titus-loyal"] = true;
       } else if (rivalId === "decimus") {
         slot.perk = "corner-refused";
-        setRivalPerk("cornerRefused", "decimus-corner-refused");
         state.flags["decimus-bitter"] = true;
       } else if (rivalId === "quintus") {
         slot.notes = true;
         slot.perk = "odds-hacker";
-        setRivalPerk("oddsHacker", "quintus-odds-hacker");
-        setRivalPerk("arenaSaboteur", "quintus-arena-sabotage");
         state.flags["quintus-notes"] = true;
         state.flags["quintus-lives-at-mara"] = true;
         if (Data().CLUES["quintus-odds-edge"]) state.clues["quintus-odds-edge"] = true;
       } else if (rivalId === "aurelius") {
         slot.perk = "drug-wreck";
         slot.mercyGrudge = false;
-        setRivalPerk("drugWreck", "aurelius-drug-wreck");
         state.flags["aurelius-spared"] = true;
         if (Data().CLUES["aurelius-drug-wreck"]) state.clues["aurelius-drug-wreck"] = true;
       }
-      showToast(copy.toastTitle || ("Spare · " + name), copy.toast || (name + " lives. Different kind of debt."));
+      grantPermanentRewards(rivalId, false);
+      showToast(copy.toastTitle || ("Spare · " + name), copy.toast || (name + " lives. A successor takes the seat."));
       queueRivalBeat("rival-" + rivalId + "-act4-spare");
     }
     save(state);
-    return { rivalId: rivalId, blood: !!blood, copy: copy };
+    return { rivalId: rivalId, blood: !!blood, copy: copy, permanent: true };
+  }
+
+  function resolveDrususDeath() {
+    ensureCampaignDomains(state);
+    if (outcomeStatus("drusus") !== "unresolved") return false;
+    const S = Seats();
+    const B = Brotherhood();
+    const slot = ensureRival("drusus");
+    slot.fallen = true;
+    slot.recovering = false;
+    slot.ending = "fallen";
+    slot.fate = "kill";
+    state.flags["drusus-fallen"] = true;
+    state.flags["drusus-killed"] = true;
+    state.flags["drusus-campaign-dead"] = true;
+    state.flags["crowd-betrayed"] = true;
+    /* Cold Stands: set once; remaining ticks persist across deaths. */
+    if ((state.coldStandsTotal | 0) <= 0 && (state.crowdColdBouts | 0) <= 0) {
+      state.crowdColdBouts = 2;
+      state.coldStandsTotal = 2;
+    }
+    state.callbacks = state.callbacks || {};
+    state.callbacks["drusus-fallen"] = true;
+    state.callbacks["crowd-betrayed"] = true;
+
+    const bag = { seats: state.seats, champions: state.champions, outcomes: state.rivalOutcomes };
+    if (S) S.resolveOriginalOutcome(bag, "drusus", true, state.prisonerNumber | 0);
+    state.seats = bag.seats;
+    state.champions = bag.champions;
+    state.rivalOutcomes = bag.outcomes;
+
+    grantPermanentRewards("drusus", true);
+    /* Transition toward Blood Games — Drusus is the first proof the rules are changing. */
+    if (!bloodGamesActive() && (arenaAct() === "III" || arenaAct() === "IV" || worldAct() === "III")) {
+      state.worldAct = state.worldAct === "I" || state.worldAct === "II" ? "III" : state.worldAct;
+      state.flags["world-act3"] = true;
+    }
+    showToast("Crowd Betrayed", "Cold Stands. Their golden boy is dead. Cassian will wear the gilt.");
+    queueRivalBeat("rival-drusus-killed");
+    B && B.addJournalEntry(state.brotherhood, {
+      prisoner: state.prisonerNumber | 0,
+      name: (state.prisoner && state.prisoner.name) || state.fighterName || "",
+      text: "Drusus died on the sand. He said he'd teach the flourish. The stands went cold.",
+    });
+    save(state);
+    return true;
   }
 
   function noteRivalBout(bout) {
+    ensureCampaignDomains(state);
     const fightId = bout && (bout.fightId || bout.id || bout.opponentId);
     const rivalId = rivalIdFromFight(fightId) || rivalIdFromFight(bout && bout.storyRival) ||
       rivalIdFromFight(bout && bout.opponent);
     if (!rivalId) return null;
-    const slot = ensureRival(rivalId);
-    slot.met = true;
-    slot.lastFightRun = Math.max(1, state.runNumber | 0);
-    state.flags["rival-" + rivalId + "-met"] = true;
+
+    /* Ensure rival slot exists for originals; successors tracked via champions. */
+    if (isOriginalChampion(rivalId)) {
+      const slot = ensureRival(rivalId);
+      slot.met = true;
+      slot.lastFightRun = Math.max(1, state.runNumber | 0);
+      state.flags["rival-" + rivalId + "-met"] = true;
+    }
     if (Data().CLUES["rival-cast"]) state.clues["rival-cast"] = true;
+
     if (bout && bout.won) {
-      slot.beaten = (slot.beaten | 0) + 1;
-      state.flags[rivalId + "-beaten"] = true;
-      /* Fight 5 — Drusus: mandatory kill. Crowd betrayal. Permanent fallen this cycle. */
+      if (isOriginalChampion(rivalId)) {
+        const slot = ensureRival(rivalId);
+        slot.beaten = (slot.beaten | 0) + 1;
+        state.flags[rivalId + "-beaten"] = true;
+      }
+
+      /* Drusus mandatory death — ONE-TIME CAMPAIGN EVENT. */
       if (rivalId === "drusus" && bout.blood === true) {
-        slot.fallen = true;
-        slot.recovering = false;
-        slot.ending = "fallen";
-        slot.fate = "kill";
-        state.flags["drusus-fallen"] = true;
-        state.flags["drusus-killed"] = true;
-        state.flags["crowd-betrayed"] = true;
-        state.crowdColdBouts = Math.max(state.crowdColdBouts | 0, 2);
-        state.callbacks = state.callbacks || {};
-        state.callbacks["drusus-fallen"] = true;
-        state.callbacks["crowd-betrayed"] = true;
-        showToast("Crowd Betrayed", "Cold Stands. Their golden boy is dead.");
-        queueRivalBeat("rival-drusus-killed");
-      } else if (slot.fate) {
-        /* Act IV Spare/Kill already resolved this cycle. */
+        if (outcomeStatus("drusus") === "unresolved") {
+          resolveDrususDeath();
+        }
+        /* Already dead this campaign — should not re-fight as Drusus. */
+      } else if (isOriginalChampion(rivalId) && outcomeStatus(rivalId) !== "unresolved") {
+        /* Already permanently resolved — protected rematch shouldn't happen. */
       } else if (bout._fateResolved && ACT4_FATE_RIVALS.indexOf(rivalId) >= 0) {
         applyAct4Fate(rivalId, !!bout.blood);
+      } else if (bout._fateResolved && needsSuccessorFateChoice(rivalId)) {
+        applyAct4Fate(rivalId, !!bout.blood);
       } else {
-        /* Mercy ladder / early rematches: clinic recovery until Act IV fate. */
-        slot.recovering = true;
-        state.flags["rival-clinic-recovery"] = true;
-        state.callbacks = state.callbacks || {};
-        state.callbacks["rival-clinic-recovery"] = true;
-        if (bout.blood === false) {
-          slot.spared = (slot.spared | 0) + 1;
-          state.flags[rivalId + "-spared"] = true;
-          showToast("Clinic", nameOrRival(rivalId) + " walks to Livia’s on your tab. Rematch later.");
-        } else if (!slot.fallen) {
-          showToast("Clinic", nameOrRival(rivalId) + " recovers at Livia’s. No funerals — not yet.");
+        /* Protected bout / mercy ladder: clinic recovery. Champion lives. */
+        if (isOriginalChampion(rivalId)) {
+          const slot = ensureRival(rivalId);
+          slot.recovering = true;
+          state.flags["rival-clinic-recovery"] = true;
+          state.callbacks = state.callbacks || {};
+          state.callbacks["rival-clinic-recovery"] = true;
+          if (bout.blood === false) {
+            slot.spared = (slot.spared | 0) + 1;
+            state.flags[rivalId + "-spared"] = true;
+            showToast("Clinic", nameOrRival(rivalId) + " walks to Livia's on your tab. He's worth more breathing.");
+          } else if (!slot.fallen) {
+            showToast("Protected", nameOrRival(rivalId) + " gets the physicians. You're barely worth the bandages.");
+          }
+          if (rivalId === "quintus") {
+            slot.notes = true;
+            state.flags["quintus-notes"] = true;
+          }
+        } else {
+          showToast("Protected", "Rome patches its investments. The seat holds.");
         }
-        if (rivalId === "quintus") {
-          slot.notes = true;
-          state.flags["quintus-notes"] = true;
-        }
-        if (!state.pendingRivalBeat) {
+        if (!state.pendingRivalBeat && isOriginalChampion(rivalId)) {
           const beat = pickRivalBeatFor(rivalId, actNumber());
           if (beat) queueRivalBeat(beat.id);
         }
@@ -3180,13 +4014,52 @@
   }
 
   function nameOrRival(rivalId) {
+    const S = Seats();
+    const champ = S && S.championMeta(rivalId, state.champions);
+    if (champ && champ.name) return champ.name;
     return (rivalWho(rivalId) || {}).name || rivalId;
   }
 
+  /**
+   * True if this champion id must not appear as an active opponent.
+   * Originals: campaign outcome killed/spared.
+   * Successors: alive===false or retired.
+   */
   function rivalFallen(id) {
     if (!id) return false;
-    const slot = state.rivals && state.rivals[id];
-    return !!(slot && slot.fallen) || !!state.flags[id + "-fallen"] || !!state.flags[id + "-killed"];
+    ensureCampaignDomains(state);
+    if (isOriginalChampion(id)) {
+      const status = outcomeStatus(id);
+      if (status === "killed" || status === "spared") return true;
+      const slot = state.rivals && state.rivals[id];
+      return !!(slot && slot.fallen) || !!state.flags[id + "-fallen"] || !!state.flags[id + "-killed"];
+    }
+    const S = Seats();
+    const meta = S && S.championMeta(id, state.champions);
+    if (meta && (meta.alive === false || meta.retired)) return true;
+    return false;
+  }
+
+  /** Current occupant fight id for a seat / original ladder slot. */
+  function seatOccupantId(seatOrOriginal) {
+    ensureCampaignDomains(state);
+    const S = Seats();
+    if (!S) return seatOrOriginal;
+    let seatId = seatOrOriginal;
+    if (S.SEATS[seatOrOriginal]) seatId = seatOrOriginal;
+    else if (S.seatByOriginal(seatOrOriginal)) seatId = S.seatByOriginal(seatOrOriginal).id;
+    else return seatOrOriginal;
+    return S.resolveOccupant(state.seats, seatId) || seatOrOriginal;
+  }
+
+  function fightCardForSeat(originalId) {
+    ensureCampaignDomains(state);
+    const S = Seats();
+    if (!S) return null;
+    const occ = seatOccupantId(originalId);
+    const meta = S.championMeta(occ, state.champions);
+    const seat = S.seatByOriginal(originalId) || S.seatByChampionId(occ);
+    return S.fightCardForChampion(meta, seat && seat.id);
   }
 
   function crowdCold() {
@@ -3735,27 +4608,78 @@
     card.appendChild(yardWall);
 
     const fallen = el("div", "ledger-block ledger-fallen");
-    fallen.appendChild(el("h3", null, "Fallen Rivals"));
-    const fallenRivals = Object.keys(Data().RIVALS || {}).filter((id) => {
-      const slot = state.rivals && state.rivals[id];
-      return slot && slot.fallen;
+    fallen.appendChild(el("h3", null, "Permanent Rival Outcomes"));
+    ensureCampaignDomains(state);
+    const outcomeIds = Object.keys(state.rivalOutcomes || {}).filter((id) => {
+      const o = state.rivalOutcomes[id];
+      return o && o.status && o.status !== "unresolved";
     });
-    if (!fallenRivals.length) {
-      fallen.appendChild(el("p", "dim", "No fallen rivals this climb. The clinic still has beds."));
+    if (!outcomeIds.length) {
+      fallen.appendChild(el("p", "dim",
+        bloodGamesActive()
+          ? "Blood Games are open. No permanent decisions yet."
+          : "Champions are still protected investments. Blood Games not announced."));
     } else {
       const ul = el("ul", "ledger-list fallen-list");
-      fallenRivals.forEach((id) => {
+      outcomeIds.forEach((id) => {
+        const o = state.rivalOutcomes[id];
         const meta = (Data().RIVALS || {})[id];
-        const slot = state.rivals[id];
         const li = el("li", "fallen-row");
         li.appendChild(el("b", null, (meta && meta.name) || id));
         li.appendChild(document.createTextNode(
-          " · " + ((slot && slot.fate === "kill") ? "Act IV kill" : (slot && slot.ending) || "fallen")));
+          " · " + (o.status === "killed" ? "Killed" : "Spared") +
+          " by Prisoner #" + (o.byPrisoner || "?") +
+          (o.successorId ? (" · Seat → " + o.successorId) : "")));
         ul.appendChild(li);
       });
       fallen.appendChild(ul);
     }
     card.appendChild(fallen);
+
+    /* Six Seats of Rome — permanent champion ledger. */
+    const seatsBlock = el("div", "ledger-block ledger-seats");
+    seatsBlock.appendChild(el("h3", null, "The Six Seats of Rome"));
+    const S = Seats();
+    if (S && state.seats) {
+      const ul = el("ul", "ledger-list seat-list");
+      S.SEAT_ORDER.forEach((seatId) => {
+        const seatMeta = S.SEATS[seatId];
+        const seatState = state.seats[seatId];
+        const occ = seatState && seatState.occupantId;
+        const champ = S.championMeta(occ, state.champions);
+        const li = el("li", "seat-row");
+        li.appendChild(el("b", null, seatMeta.title));
+        const rec = (champ && champ.record) || { wins: 0, losses: 0 };
+        const hist = (seatState && seatState.history) || [];
+        li.appendChild(el("p", "dim",
+          (champ && champ.name ? champ.name : "?") +
+          (champ && champ.epithet ? (" · " + champ.epithet) : "") +
+          " · Record " + (rec.wins | 0) + "–" + (rec.losses | 0) +
+          " · Killed " + ((champ && champ.prisonersKilled) | 0) + " prisoners" +
+          " · " + (seatMeta.discipline || "")));
+        if (hist.length > 1) {
+          const prev = hist.slice(0, -1).map((h) =>
+            (h.name || h.championId) +
+            (h.leftHow && h.leftHow !== "current"
+              ? (" (" + h.leftHow + (h.byPrisoner ? (" #" + h.byPrisoner) : "") + ")")
+              : "")
+          ).join(" → ");
+          li.appendChild(el("p", "dim", "History: " + prev + " → current"));
+        }
+        ul.appendChild(li);
+      });
+      seatsBlock.appendChild(ul);
+    } else {
+      seatsBlock.appendChild(el("p", "dim", "Seats loading…"));
+    }
+    if (state.brotherhood) {
+      seatsBlock.appendChild(el("p", "dim",
+        "Brotherhood tier " + (state.brotherhood.tier | 0) +
+        " · Barracks " + (state.brotherhood.barracksLevel | 0) +
+        " · Chest " + (state.brotherhood.chest | 0) + " denarii" +
+        (bloodGamesActive() ? " · Blood Games open" : "")));
+    }
+    card.appendChild(seatsBlock);
 
     const rivalsBlock = el("div", "ledger-block ledger-rivals");
     const roster = Data().RIVALS || {};
@@ -4753,12 +5677,21 @@
     spawnRivalFight: spawnRivalFight,
     noteRivalBout: noteRivalBout,
     needsAct4FateChoice: needsAct4FateChoice,
+    needsSuccessorFateChoice: needsSuccessorFateChoice,
     applyAct4Fate: applyAct4Fate,
+    resolveDrususDeath: resolveDrususDeath,
     rivalVictoryLine: rivalVictoryLine,
     rivalFateCopy: rivalFateCopy,
     hasRivalPerk: hasRivalPerk,
     rivalIdFromFight: rivalIdFromFight,
     rivalFallen: rivalFallen,
+    seatOccupantId: seatOccupantId,
+    fightCardForSeat: fightCardForSeat,
+    outcomeStatus: outcomeStatus,
+    bloodGamesActive: bloodGamesActive,
+    announceBloodGames: announceBloodGames,
+    arenaAct: arenaAct,
+    worldAct: worldAct,
     crowdCold: crowdCold,
     crowdBetrayalMul: crowdBetrayalMul,
     triggerStreetEvent: triggerStreetEvent,
@@ -4799,6 +5732,8 @@
     fixReady: fixReady,
     actNumber: actNumber,
     actTitle: actTitle,
+    syncWorldActFromArena: syncWorldActFromArena,
+    ensureCampaignDomains: ensureCampaignDomains,
     leaderNickname: leaderNickname,
     leaderDisplayName: leaderDisplayName,
     overheardLine: overheardLine,
