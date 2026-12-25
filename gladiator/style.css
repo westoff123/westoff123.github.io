@@ -694,6 +694,60 @@ a.site-feedback:focus-visible {
   font-size: 12px;
   color: #c9bbb3;
 }
+
+/* New Prisoner · Death / Yard Wall — chunky Fredoka / parchment */
+#panel-dead.new-prisoner {
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  background:
+    linear-gradient(165deg, rgba(42, 24, 28, 0.97), rgba(18, 10, 14, 0.98)),
+    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255, 225, 74, 0.03) 3px, rgba(255, 225, 74, 0.03) 4px);
+}
+#panel-dead.new-prisoner h2 {
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  transform: none;
+  text-shadow: 3px 3px 0 #050308;
+  color: var(--call);
+}
+#panel-dead .dead-prisoner-tag {
+  margin: 4px 0 0;
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-weight: 700;
+  font-size: clamp(16px, 3.2vw, 22px);
+  color: var(--gold);
+  text-shadow: 2px 2px 0 #050308;
+}
+#panel-dead .dead-killer {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink);
+  border-left: 3px solid var(--blood);
+  padding-left: 10px;
+}
+#panel-dead #btn-again {
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-weight: 700;
+  min-width: min(100%, 320px);
+}
+
+.ledger-yard-wall h3 {
+  color: var(--gold);
+}
+.ledger-yard-wall .yard-wall-sub {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.ledger-yard-wall .yard-wall-row {
+  border-left: 3px solid #7a2030;
+  padding-left: 10px;
+  margin-bottom: 14px;
+}
+.predecessor-echo {
+  border-left-color: var(--gold) !important;
+}
 .panel.verdict h2, #banner[data-verdict] h2 {
   margin: 6px auto;
   color: var(--call);
