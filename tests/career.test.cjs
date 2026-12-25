@@ -253,7 +253,7 @@ test("Old trident owners retain the spear lunge and can switch to a net without 
 test("The Smith verifies unlocks, charges once per weapon, and never stacks refits",()=>{
   const {career:C,run:r}=arena();
   const days=r.days;
-  for(const key of ["trident","greatsword","curved","needle","gilt","constructor"]) {
+  for(const key of ["trident","greatsword","curved","needle","gilt","brace","maul","pike","rig","constructor"]) {
     assert.equal(C.perform(r,"weapon",key).ok,false);
   }
   assert.deepEqual([r.gold,r.days],[200,days]);
@@ -332,4 +332,11 @@ test("Counters, spacing, traps, combination hits and well-timed dodges reward th
   assert.equal(hit("shank",{p:{hitsLanded:1}}).factor,1);
   assert.equal(hit("gilt",{hype:70}).factor,1.15);
   assert.equal(hit("gilt",{hype:70,special:true}).factor,1);
+  assert.equal(hit("maul",{e:{crackT:1}}).factor,1.25);
+  assert.equal(hit("maul").factor,1);
+  assert.equal(hit("pike",{d:34}).factor,1.35);
+  assert.equal(hit("spear",{d:34}).factor,1.2);
+  assert.equal(hit("pike",{d:21}).factor,.7);
+  assert.equal(F.profile(F.weapons.rig).specialCd,3);
+  assert.equal(F.profile(F.weapons.trident).specialCd,4);
 });

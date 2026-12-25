@@ -1768,6 +1768,9 @@
       player.hp = Math.min(player.hpMax,player.hp+5);
     }
     if (player.weaponProfile?.weaponId === "rail") addHype(8,"parry");
+    if (player.weaponProfile?.weaponId === "brace") {
+      player.stam = Math.min(player.stamMax, player.stam + 6);
+    }
     sfx("perfect");
     if (window.GS_AUDIO && window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("perfect");
     worldFlash = 1;
