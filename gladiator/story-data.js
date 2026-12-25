@@ -188,7 +188,7 @@
     "aurelius-spared": {
       id: "aurelius-spared",
       title: "Mercy brand",
-      text: "You spared Aurelius — the High Box favorite — and he took it as a forehead brand. Same week the Chair's gilded glove demanded mercy for your dive. Humiliation math he will not forgive.",
+      text: "You spared Aurelius — the High Box favorite — and he took it as a forehead brand. He can’t forgive the crowd for seeing him kneel.",
     },
     "rival-cast": {
       id: "rival-cast",
@@ -6371,7 +6371,7 @@
     ],
     "rival-aurelius": [
       "Favorite got spared. Street argues whether mercy is a brand or a gift. Aurelius voted brand.",
-      "Gilded glove spared the dive. Pit fighter spared the golden boy. Same week. Ugly arithmetic.",
+      "The golden boy owes his life to a prisoner. No wonder he won’t look up.",
     ],
     "rival-quintus": [
       "Wax tablet at Mara's. MEASURED FEINT sketched with three question marks and a clinic column.",
@@ -7637,8 +7637,8 @@
       },
       lines: [
         "Even without a spare, Act IV finds Aurelius outside Livia's with a bandage and a ruined schedule.",
-        "“You beat the favorite.” Bitter. “The Chair still stood up for your dive. Don't think I didn't clock the glove.”",
-        "“Pedigree watched pit-born get mercy from upstairs. Remember that when you sit.”",
+        "“You beat the favorite.” Bitter. “Did you see the Chair turn away?”",
+        "“I spent my whole life earning one nod from that box. You took it in one bout.”",
       ],
       choices: [
         {
@@ -7648,7 +7648,7 @@
           effects: { rivalAct: "IV", flag: "aurelius-act4-beaten", attitude: { spite: 1 }, reputation: { defiant: 1 } },
         },
         {
-          text: "Dive mercy was a deal. Not a love letter.",
+          text: "I came for the purse. You can keep the nod.",
           tone: "pragmatic",
           reply: ["“Deals are how favorites die.”"],
           effects: { rivalAct: "IV", flag: "aurelius-act4-beaten", attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
@@ -8295,7 +8295,7 @@
       when: { requireFlags: ["act4", "aurelius-act4-spared"], forbidFlag: "aurelius-fallen" },
       lines: [
         "You spare the King’s Favorite. Ego doesn’t crack — it detonates.",
-        "Same week the Chair’s glove spared your dive. Humiliation math completes him.",
+        "He looks up at the High Box. The crowd is chanting your name, and he’s still on his knees.",
         "By nightfall he’s laughing wrong in Mara’s back corner — poppy-wine, lotus dust, gilt rings sold for hits.",
       ],
       choices: [

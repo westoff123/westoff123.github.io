@@ -671,18 +671,7 @@
       base.brotherhood.bloodGamesAnnounced = true;
       base.brotherhood.bloodGamesDistrictAck = !!base.bloodGames.districtAck;
     }
-    if (B && B.syncBrotherhoodTier) {
-      base.brotherhood = B.syncBrotherhoodTier(base.brotherhood, {
-        deaths: base.deaths,
-        prisonerNumber: base.prisonerNumber,
-        worldAct: base.worldAct,
-        lifetimeWins: base.lifetimeWins,
-        bloodGamesAnnounced: base.bloodGames.announced,
-        knownVarro: base.hasSeenVarroReveal,
-        secretList: (base.brotherhood && base.brotherhood.secrets) || [],
-      });
-    }
-
+    syncBarracks(base);
     base.version = Data().VERSION;
     return base;
   }
@@ -707,8 +696,26 @@
     }
   }
 
+  // Apply campaign milestones before play as well as on migration. Otherwise
+  // the same drill gains stamina just by loading the saved campaign.
+  function syncBarracks(base) {
+    const B = Brotherhood();
+    if (B && B.syncBrotherhoodTier) {
+      base.brotherhood = B.syncBrotherhoodTier(base.brotherhood, {
+        deaths: base.deaths,
+        prisonerNumber: base.prisonerNumber,
+        worldAct: base.worldAct,
+        lifetimeWins: base.lifetimeWins,
+        bloodGamesAnnounced: base.bloodGames.announced,
+        knownVarro: base.hasSeenVarroReveal,
+        secretList: (base.brotherhood && base.brotherhood.secrets) || [],
+      });
+    }
+  }
+
   function save(state) {
     try {
+      syncBarracks(state);
       const copy = JSON.parse(JSON.stringify(state));
       copy.activeBeatId = null;
       copy.lineIndex = 0;
@@ -1646,6 +1653,12 @@
   /** Launch Act V finale combat (Executioner → Varro), or accession if already cleared. */
   function triggerCrownFinale(opts) {
     opts = opts || {};
+    if (state.flags["act5-varro-defeated"]) {
+      closeStory();
+      if (!state.flags["act5-crowned"]) return beginAct5Accession(opts);
+      if (!state.flags["felix-fate-done"]) return forceBeat("bookie-act5-judgment");
+      return false;
+    }
     if (!opts.dialogueOnly && activeRun()?.felixPlay) {
       showToast("Open ticket","Fight your booked opponent or cancel at the Bookie before you face the Crown.");
       return false;
@@ -1659,10 +1672,6 @@
     state.flags["act5"] = true;
     save(state);
     closeStory();
-    /* Already beat Varro this cycle — go straight to accession. */
-    if (state.flags["act5-varro-defeated"] && !state.flags["crown-taken"]) {
-      return beginAct5Accession(opts);
-    }
     showHighBoxCrown();
     /* Skip combat if caller asks for dialogue-only (legacy / debug). */
     if (opts.dialogueOnly) {
@@ -1776,6 +1785,16 @@
 
   function beginCareer(run) {
     ensureCampaignDomains(state);
+    // The arena pays at knockout. If the player reloaded during the victory
+    // banner, pick up the story at the same milestone without another bout.
+    if (run?.beaten?.["act5-varro"]) {
+      state.flags.act5 = state.flags["act5-varro-defeated"] = true;
+      if (!run.act5Title) {
+        run.titles++;
+        run.act5Title = true;
+      }
+      save(state);
+    }
     const B = Brotherhood();
     if (run && run.name) state.fighterName = String(run.name).slice(0, 40);
     /* Sync prisoner identity — prefer authored Brotherhood identity; allow rename. */
@@ -2955,11 +2974,6 @@
         "You sit. The roar arrives on schedule.",
         { kind: "highbox crown", duration: 4800, portrait: "leader" }
       );
-      setTimeout(() => {
-        if (!state.flags["felix-fate-done"]) {
-          forceBeat("bookie-act5-judgment");
-        }
-      }, 900);
     }
     if (effects.felixFatePit || effects.felixFateLeash || effects.felixFateZero) {
       state.flags["cassius-judged"]=state.bookieIdentity==="cassius";
@@ -3126,9 +3140,61 @@
     return document.getElementById("story-overlay");
   }
 
+  const crownVisits = [
+    ["kaeso", "Smith", "smith-act5-heartbreak"],
+    ["livia", "Healer", "healer-act5-patients"],
+    ["bran", "Yard", "yard-act5-promote"],
+    ["nix", "Market", "market-act5-cheer"],
+    ["mara", "Tavern", "tavern-act5-pour"],
+  ];
+
   function endingsComplete() {
     const e = state.endings || {};
-    return !!(e.kaeso && e.livia && e.bran && e.nix && e.mara && state.flags["felix-fate-done"]);
+    return !!state.flags["felix-fate-done"] && crownVisits.every(([id]) => e[id]);
+  }
+
+  function crownProgress() {
+    const flags = state.flags;
+    if (!flags.act5) return null;
+    const defeated = !!flags["act5-varro-defeated"];
+    const crowned = !!flags["act5-crowned"];
+    const judged = !!flags["felix-fate-done"];
+    const visits = crownVisits.filter(([id]) => !state.endings?.[id]);
+    const ready = state.crownComplete || endingsComplete();
+    const title = ready ? "New Game Plus" : crowned ? "The Crown is yours" :
+      defeated ? (state.cycleCount ? "The last Crown fell" : "Varro defeated") : "The High Box";
+    const message = ready ? "Read the epilogue to start a new cycle." :
+      !defeated ? "Face the Crown when you’re ready for the final arena." :
+      !crowned ? "Choose how you will rule Rome." :
+      !judged ? "Decide " + bookieName() + "’s fate." :
+      "Finish the five district stories to unlock New Game Plus.";
+    return { title, message, defeated, crowned, judged, visits, ready };
+  }
+
+  function paintCrownGoals(sheet, progress) {
+    const box = el("div", "crown-goals");
+    box.appendChild(el("p", "road-note", progress.message));
+    function action(label, op, beat) {
+      const btn = el("button", "hub-btn primary", label);
+      btn.type = "button";
+      btn.dataset.story = op;
+      if (beat) btn.dataset.beat = beat;
+      box.appendChild(btn);
+    }
+    if (progress.ready) {
+      action("Crown Epilogue · New Game Plus", "crown-epilogue");
+    } else if (!progress.judged) {
+      action(progress.crowned ? "Judge " + bookieName() : "Face the Crown", "crown-finale");
+    } else {
+      for (const [id, place, beat] of progress.visits) {
+        if (id === "bran" && state.flags["bran-away"]) {
+          box.appendChild(el("p", null, "The Yard is empty. Fight until the guard returns."));
+        } else {
+          action("Visit " + place, "crown-visit", beat);
+        }
+      }
+    }
+    sheet.appendChild(box);
   }
 
   function maybeCompleteCrown() {
@@ -3328,6 +3394,25 @@
     session.revealTimer = setTimeout(tick, 12);
   }
 
+  function crownDecision(beat) {
+    return beat && !session.showingReply && !session.choiceMade && beat.choices?.length &&
+      (beat.id === "leader-act5-accession" || beat.id === "bookie-act5-judgment" ||
+        crownVisits.some(([, , id]) => id === beat.id));
+  }
+
+  // Player-facing Skip advances to the decision. Internal scene teardown
+  // (such as switching sandbox saves) must still be able to close outright.
+  function skipScene() {
+    if (crownDecision(session.beat)) {
+      session.lineIndex = session.beat.lines.length - 1;
+      finishReveal(true);
+      return;
+    }
+    if (session.beat?.id === "leader-act5-accession" && state.flags["act5-crowned"] &&
+        !state.flags["felix-fate-done"] && forceBeat("bookie-act5-judgment")) return;
+    closeStory();
+  }
+
   function paintDialogue() {
     dismissHighBoxFlash(true);
     dismissToast();
@@ -3464,7 +3549,8 @@
       const keys=beat.choices.map((_,i)=>i+1).join(" / ");
       hintText = keys + " · choose · Esc close";
     } else {
-      const done = el("button", "story-btn primary", "Back to the street");
+      const done = el("button", "story-btn primary", beat.id === "leader-act5-accession"
+        ? "Judge " + bookieName() : "Back to the street");
       done.type = "button";
       done.dataset.story = "close";
       actions.appendChild(done);
@@ -3474,11 +3560,13 @@
     card.appendChild(actions);
     /* Footer row keeps hint + Skip pinned inside the card border with breathing room. */
     const foot = el("div", "story-foot");
+    const decision = crownDecision(beat);
+    if (decision) hintText = atEnd && !revealing ? "Choose your answer" : "Esc · skip to choices";
     foot.appendChild(el("p", "story-hint", hintText));
-    const skip = el("button", "story-skip", "Skip");
+    const skip = el("button", "story-skip", decision ? "Skip to choices" : "Skip");
     skip.type = "button";
     skip.dataset.story = "close";
-    foot.appendChild(skip);
+    if (!decision || revealing || !atEnd) foot.appendChild(skip);
     card.appendChild(foot);
     stage.appendChild(card);
     root.appendChild(stage);
@@ -3522,6 +3610,12 @@
     }
     if (successor && beat.id==="leader-act5-accession") {
       lines=[chair+" kneels. The strip of cloth is in your hand now.",...lines.slice(1)];
+    }
+    if (beat.id === "rival-aurelius-act4-spare" && state.flags["highbox-mercy"]) {
+      lines = [lines[0], "First the Chair raised a glove to spare you. Now you’ve spared the favorite. He can’t bear the comparison.", ...lines.slice(2)];
+    }
+    if (beat.id === "bookie-act5-judgment" && !state.flags["highbox-mercy"] && !state.flags["fix-refused"]) {
+      lines = [lines[0], lines[1], "“My King,” he tries. “I kept the books. You took the Chair. That’s partnership.”", ...lines.slice(3)];
     }
     if (beat.id==="bookie-act5-judgment" && state.flags["fix-refused"]) {
       lines=[lines[0],lines[1],"“I paid for your victory. Every coin. Doesn’t that make us partners?”",...lines.slice(3)];
@@ -4875,8 +4969,9 @@
     }
     card.appendChild(clues);
 
-    if (state.flags["act5"] && !state.flags["crown-taken"] && !state.flags["act5-crowned"]) {
-      const crownBtn = el("button", "story-btn primary crown-cta", "Face the Crown");
+    if (state.flags["act5"] && !state.flags["felix-fate-done"]) {
+      const crownBtn = el("button", "story-btn primary crown-cta",
+        state.flags["act5-crowned"] ? "Judge " + bookieName() : "Face the Crown");
       crownBtn.type = "button";
       crownBtn.dataset.story = "crown-finale";
       addLink(crownBtn);
@@ -4988,7 +5083,9 @@
       state.crownComplete = true;
       state.flags["crown-epilogue"] = true;
       save(state);
-      const ng = el("button", "story-btn primary crown-cta", "Start New Cycle");
+      card.appendChild(el("p", null,
+        "New Game Plus starts a new prisoner in Fight I. The Six return and your champion becomes the masked ruler. You keep Legend, the Hall, techniques, blueprints and 35% of the Brotherhood chest."));
+      const ng = el("button", "story-btn primary crown-cta", "Start New Cycle · New Game Plus");
       ng.type = "button";
       ng.dataset.story = "new-cycle";
       card.appendChild(ng);
@@ -5490,12 +5587,13 @@
     ensureOverheard(dock);
     if ((state.pendingRivalBeat || state.pendingStreetCheck) && !isOpen()) {
       /* Prefer queued rival beats (Aurelius Act IV centerpiece, post-bout arcs). */
+      const campaign = state;
       const rivalId = state.pendingRivalBeat;
       const streetPending = !!state.pendingStreetCheck;
       state.pendingStreetCheck = false;
       save(state);
       setTimeout(() => {
-        if (isOpen()) return;
+        if (state !== campaign || activeRun() !== run || isOpen() || !document.body.classList.contains("hub-on")) return;
         if (rivalId) {
           state.pendingRivalBeat = rivalId;
           if (tryPendingRivalBeat()) return;
@@ -5509,7 +5607,7 @@
     const row = dock.querySelector(".hub-row");
     ensureBookieAndLedgerTabs(row);
     decorateHubTabs(row);
-    if (sheet==="gate" && state.flags["games-notice-pending"]) {
+    if (sheet==="gate" && !state.flags.act5 && state.flags["games-notice-pending"]) {
       const notice=el("div","games-notice");
       notice.appendChild(makePortraitImg("leader","bh-face"));
       notice.appendChild(el("p",null,"Blood Games · From Act IV, your choice to kill or spare changes a Seat for good. A new prisoner still starts on protected cards."));
@@ -5649,6 +5747,12 @@
       paintLedger();
       return true;
     }
+    if (op === "crown-visit") {
+      const progress = crownProgress();
+      const visit = progress?.visits.find(([, , beat]) => beat === t.dataset.beat);
+      if (progress?.judged && visit && !(visit[0] === "bran" && state.flags["bran-away"])) forceBeat(visit[2]);
+      return true;
+    }
     if (op === "crown-finale") {
       triggerCrownFinale();
       return true;
@@ -5675,7 +5779,7 @@
       return true;
     }
     if (op === "close") {
-      closeStory();
+      skipScene();
       return true;
     }
     if (op === "donate-clinic") {
@@ -5705,7 +5809,7 @@
       return true;
     }
     if (e.code === "Escape") {
-      closeStory();
+      skipScene();
       return true;
     }
     if (session.beat && (session.beat.id === "__ledger__" || session.beat.id === "__epilogue__")) {
@@ -5722,7 +5826,7 @@
       }
       const atEnd = session.lineIndex >= session.beat.lines.length - 1;
       const hasChoices = session.beat.choices && session.beat.choices.length && !session.showingReply;
-      if (session.choiceMade || (atEnd && (session.showingReply || !hasChoices))) closeStory();
+      if (session.choiceMade || (atEnd && (session.showingReply || !hasChoices))) skipScene();
       else if (!atEnd) advanceLine();
       return true;
     }
@@ -5791,6 +5895,7 @@
     load: load,
     save: save,
     getState: getState,
+    crownProgress, paintCrownGoals,
     beginCareer: beginCareer,
     noteDeath: noteDeath,
     beginNewPrisonerSeason: beginNewPrisonerSeason,

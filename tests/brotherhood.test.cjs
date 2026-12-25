@@ -451,7 +451,7 @@ test("prisoner identities are distinct from the cast and have modest traits", ()
     data.LEADER.realName, "Livia", "Cassia", "Marcia",
   ]);
   const names = new Set();
-  for (let i = 1; i <= 41; i++) {
+  for (let i = 1; i <= 500; i++) {
     const p = brotherhood.generatePrisoner(i, [...names], "t" + i);
     assert.ok(p.name);
     assert.equal(reserved.has(p.name), false, p.name);

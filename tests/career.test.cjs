@@ -72,6 +72,25 @@ test("Mercy pays no purse and the rematch and Under Fire bonuses pay once", () =
   assert.equal(career.perform(run,"fight",fight.id).ok,false);
 });
 
+test("the receipt itemizes each award and includes outside credits exactly once", () => {
+  const { career, run } = arena();
+  const fight = career.card(run)[0];
+  const start = run.gold;
+  Object.assign(run, {season:2, fans:6, grudge:fight.id, fire:true, patron:"gallus", partyTip:7, villa:2});
+  run.ranks.idol = 2;
+  run.gold += 110;
+  const receipt = career.onWin(run,fight,65,100,[["Tavern",40],["Bet payout",70]]);
+  const fire = Math.ceil(fight.purse/2);
+  assert.equal(receipt.purse,fight.purse + 10 + 2 + 25 + 12 + 7 + 18 + fire + 10);
+  assert.equal(receipt.total,receipt.purse + 110);
+  assert.equal(receipt.total,run.gold - start);
+  for (const item of ["Season +10","Fans +2","Grudge +25","Gallus +12","Party +7","Idol +18",
+    "Under fire +" + fire,"Rent +10","Tavern +40","Bet payout +70","Total +" + receipt.total]) {
+    assert.ok(receipt.note.includes(item),item);
+    assert.ok(run.journal[0].includes(item),item);
+  }
+});
+
 test("every season has a route to the crown and defenses keep the fighter", () => {
   const { career, run } = arena();
   career.perform(run,"weapon","hammer");

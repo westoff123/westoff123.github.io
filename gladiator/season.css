@@ -66,6 +66,15 @@
   color:#e6dadf;font:14px/1.4 Arial,sans-serif;
 }
 #hub-dock .hub-sheet .road-note {color:var(--acid);font-weight:bold}
+#hub-dock .crown-goals {
+  display:flex;flex-wrap:wrap;gap:6px;
+  padding:10px 12px;margin-bottom:12px;border-left:3px solid var(--acid);
+  background:#33252a;
+}
+#hub-dock .crown-goals .road-note {width:100%;margin:0 0 4px}
+#hub-dock .crown-goals .hub-btn {flex:1 1 auto;background:var(--acid);color:#20151b;border:0}
+#hub-dock .crown-goals .hub-btn:is(:hover,:focus-visible) {background:var(--paper)}
+#hub-dock .optional-bouts summary {padding:10px 0;cursor:pointer;font-weight:bold}
 #hub-dock .hub-line {border-bottom:1px solid var(--edge);padding:7px 0;gap:10px;flex-wrap:nowrap}
 #hub-dock .hub-line span {min-width:0}
 #hub-dock .hub-line button {max-width:40%}

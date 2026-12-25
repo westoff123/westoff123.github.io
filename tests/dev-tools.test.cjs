@@ -126,6 +126,9 @@ test("sandbox writes never touch real save keys", () => {
 
   D.resetSandbox();
   D.loadPreset("act1_fresh");
+  assert.equal(C.loadRun(), null, "a prisoner has not yet earned a career");
+  assert.equal(S.getState().careerTagged, false);
+  D.loadPreset("act3_foreshadow");
   S.save(S.getState());
   const run = C.loadRun();
   if (run) {
@@ -230,12 +233,17 @@ test("checkpoint save / load / delete round-trip", () => {
   assert.ok(list.some((c) => c.name === "roundtrip"));
 
   const exported = D.exportCheckpoint("roundtrip");
-  assert.ok(exported.includes("gs-story-v1") || exported.includes("keys"));
+  const { v, keys } = JSON.parse(exported);
+  assert.equal(v, 2);
+  D.loadPreset("act1_fresh");
+  assert.equal(D.importCheckpoint("legacy", { v: 1, keys }).ok, true);
+  assert.equal(S.arenaAct(), "IV");
+  assert.equal(S.getState().fighterName || C.loadRun().name, beforeName);
+  assert.equal(C.loadRun().gold, 320);
 
   D.deleteCheckpoint("roundtrip");
   assert.equal(D.listCheckpoints().some((c) => c.name === "roundtrip"), false);
   assert.equal(handle.rawGet(handle.checkpointPrefix + "roundtrip"), null);
-  void beforeName;
 });
 
 test("simulateDeaths, NG+, seat and relationship mutations", () => {

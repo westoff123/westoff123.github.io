@@ -72,9 +72,9 @@
     return career().loadRun() || createDevRun({});
   }
 
-  function reloadGame() {
+  function reloadGame(fight) {
     var h = hooks();
-    if (h && h.reloadFromStorage) h.reloadFromStorage();
+    if (h && h.reloadFromStorage) h.reloadFromStorage(fight);
     if (root.__RWB_DEV_UI__) root.__RWB_DEV_UI__.onReload();
   }
 
@@ -224,9 +224,8 @@
       label: "Act I · Bout 1",
       blurb: "Fresh prisoner, Act I climb.",
       apply: function () {
-        resetCampaignBase({ name: "Dev Fresh", gold: 40, hp: 100 });
-        setActFlags("I", "I");
-        return { arenaAct: "I", bout: 1 };
+        resetCampaignBase();
+        return { arenaAct: "I", bout: 1, prisoner: true };
       },
     },
     fight5_drusus: {
@@ -449,7 +448,8 @@
     storage.rawRemove(storage.sandboxKey("gs-story-v1"));
     career().clearRun();
     story().load();
-    return createDevRun(opts);
+    if (opts) return createDevRun(opts);
+    saveStory(st());
   }
 
   function spawnFight(fightId) {
@@ -472,6 +472,23 @@
     return fightId;
   }
 
+  function checkpoint(name) {
+    var h = hooks();
+    return {
+      v: 2, at: Date.now(), name: name,
+      keys: storage.snapshotSandbox(),
+      fight: h && h.captureFight ? h.captureFight() : null,
+    };
+  }
+
+  function setOverride(flag, action, on) {
+    api._flags[flag] = !!on;
+    if (root.document) root.document.querySelectorAll('[data-dev="' + action + '"]').forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(!!on));
+    });
+    return !!on;
+  }
+
   /* ---------- public API ---------- */
   var api = {
     version: 1,
@@ -482,20 +499,17 @@
     setGodMode: function (on) {
       var h = hooks();
       if (h && h.setGodMode) h.setGodMode(!!on);
-      api._flags.godMode = !!on;
-      return api._flags.godMode;
+      return setOverride("godMode", "god-mode", on);
     },
     setUnlimitedStamina: function (on) {
       var h = hooks();
       if (h && h.setUnlimitedStamina) h.setUnlimitedStamina(!!on);
-      api._flags.unlimitedStamina = !!on;
-      return api._flags.unlimitedStamina;
+      return setOverride("unlimitedStamina", "unlimited-stamina", on);
     },
     setAutoWin: function (on) {
       var h = hooks();
       if (h && h.setAutoWin) h.setAutoWin(!!on);
-      api._flags.autoWin = !!on;
-      return api._flags.autoWin;
+      return setOverride("autoWin", "auto-win", on);
     },
     instantWin: function () {
       var h = hooks();
@@ -556,6 +570,7 @@
       /* Nested presets share setup, but only the requested bout should start. */
       reloadGame();
       var h = hooks();
+      if (result.prisoner && h) h.startPrisoner();
       if (result.fight && !spawnFight(result.fight)) return { ok: false, reason: "fight-not-started" };
       if (result.phase === 2) {
         if (!h) story().markVarroRevealSeen();
@@ -871,14 +886,13 @@
     saveCheckpoint: function (name) {
       name = String(name || "quick").replace(/[^\w\-]+/g, "_").slice(0, 48);
       if (!storage) return { ok: false, reason: "no-storage" };
-      var payload = {
-        v: 1,
-        at: Date.now(),
-        name: name,
-        keys: storage.snapshotSandbox(),
-      };
-      storage.rawSet(CP_PREFIX + name, JSON.stringify(payload));
-      return { ok: true, name: name };
+      try {
+        var payload = checkpoint(name);
+        storage.rawSet(CP_PREFIX + name, JSON.stringify(payload));
+        return { ok: true, name: name, fight: !!payload.fight };
+      } catch (err) {
+        return { ok: false, reason: err.message };
+      }
     },
     loadCheckpoint: function (name) {
       name = String(name || "quick").replace(/[^\w\-]+/g, "_").slice(0, 48);
@@ -888,7 +902,14 @@
       try {
         var payload = JSON.parse(raw);
         var keys = payload.keys;
-        if (!keys || typeof keys !== "object") return { ok: false, reason: "bad-payload" };
+        if (!keys || typeof keys !== "object" || Array.isArray(keys)) return { ok: false, reason: "bad-payload" };
+        if (payload.fight) {
+          // A generated opponent may not exist in the campaign we're leaving.
+          var savedStory = JSON.parse(keys["gs-story-v1"] || "{}");
+          if (!hooks() || !hooks().validFight(payload.fight, savedStory.champions || {})) {
+            return { ok: false, reason: "Invalid encounter. Checkpoint was not loaded." };
+          }
+        }
         storage.gameKeys.forEach(function (key) {
           var sk = storage.sandboxKey(key);
           if (keys[key] == null) storage.rawRemove(sk);
@@ -896,9 +917,9 @@
         });
         /* Reload in-memory modules from sandbox. */
         if (story() && story().load) story().load();
-        reloadGame();
+        reloadGame(payload.fight);
         var smoke = runSmokeCheck();
-        return { ok: smoke.ok, name: name, smoke: smoke };
+        return { ok: smoke.ok, name: name, fight: !!payload.fight, smoke: smoke };
       } catch (err) {
         return { ok: false, reason: String(err && err.message || err) };
       }
@@ -927,10 +948,7 @@
       var raw = storage.rawGet(CP_PREFIX + name);
       if (!raw) {
         /* Export current sandbox as unnamed blob. */
-        return JSON.stringify({
-          v: 1, at: Date.now(), name: name,
-          keys: storage.snapshotSandbox(),
-        }, null, 2);
+        return JSON.stringify(checkpoint(name), null, 2);
       }
       try { return JSON.stringify(JSON.parse(raw), null, 2); } catch (err) { return raw; }
     },
@@ -962,6 +980,9 @@
       if (!storage) return { ok: false, reason: "no-storage" };
       var before = storage.snapshotReal();
       var removed = storage.resetSandbox();
+      api.setGodMode(false);
+      api.setUnlimitedStamina(false);
+      api.setAutoWin(false);
       if (story() && story().load) story().load();
       reloadGame();
       var untouched = storage.realUntouched(before);
@@ -1202,22 +1223,8 @@
     });
 
     /* Quick bar */
-    var qGod = quick.querySelector('[data-dev="god-mode"]');
-    var qAuto = quick.querySelector('[data-dev="auto-win"]');
-    bindAction(qGod, "god-mode", function () {
-      var on = api.setGodMode(!api._flags.godMode);
-      qGod.setAttribute("aria-pressed", on ? "true" : "false");
-      var panel = drawer.querySelector('[data-dev="god-mode"]');
-      if (panel) panel.setAttribute("aria-pressed", on ? "true" : "false");
-      return on;
-    });
-    bindAction(qAuto, "auto-win", function () {
-      var on = api.setAutoWin(!api._flags.autoWin);
-      qAuto.setAttribute("aria-pressed", on ? "true" : "false");
-      var panel = drawer.querySelector('[data-dev="auto-win"]');
-      if (panel) panel.setAttribute("aria-pressed", on ? "true" : "false");
-      return on;
-    });
+    bindAction(quick.querySelector('[data-dev="god-mode"]'), "god-mode", function () { return api.setGodMode(!api._flags.godMode); });
+    bindAction(quick.querySelector('[data-dev="auto-win"]'), "auto-win", function () { return api.setAutoWin(!api._flags.autoWin); });
     bindAction(quick.querySelector('[data-dev="instant-win"]'), "instant-win", function () { return api.instantWin(); });
     bindAction(quick.querySelector('[data-dev="instant-defeat"]'), "instant-defeat", function () { return api.instantDefeat(); });
     bindAction(quick.querySelector('[data-dev="quick-save"]'), "quick-save", function () { return api.saveCheckpoint("quick"); });
@@ -1287,19 +1294,13 @@
     section.appendChild(log);
 
     bindAction(section.querySelector('[data-dev="god-mode"]'), "god-mode", function () {
-      var on = api.setGodMode(!api._flags.godMode);
-      section.querySelector('[data-dev="god-mode"]').setAttribute("aria-pressed", on ? "true" : "false");
-      return on;
+      return api.setGodMode(!api._flags.godMode);
     });
     bindAction(section.querySelector('[data-dev="unlimited-stamina"]'), "unlimited-stamina", function () {
-      var on = api.setUnlimitedStamina(!api._flags.unlimitedStamina);
-      section.querySelector('[data-dev="unlimited-stamina"]').setAttribute("aria-pressed", on ? "true" : "false");
-      return on;
+      return api.setUnlimitedStamina(!api._flags.unlimitedStamina);
     });
     bindAction(section.querySelector('[data-dev="auto-win"]'), "auto-win", function () {
-      var on = api.setAutoWin(!api._flags.autoWin);
-      section.querySelector('[data-dev="auto-win"]').setAttribute("aria-pressed", on ? "true" : "false");
-      return on;
+      return api.setAutoWin(!api._flags.autoWin);
     });
     bindAction(section.querySelector('[data-dev="instant-win"]'), "instant-win", function () { return api.instantWin(); });
     bindAction(section.querySelector('[data-dev="instant-defeat"]'), "instant-defeat", function () { return api.instantDefeat(); });

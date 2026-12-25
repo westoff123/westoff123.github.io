@@ -1455,11 +1455,23 @@
     return Math.min(8,run.season-1);
   }
 
+  function purseItems(run, fight, fire) {
+    const base = fight.side ? fightById(fight.id).purse : fight.purse;
+    return [
+      ["Purse", base], ["Vendetta", fight.purse - base],
+      ["Season", pressure(run)*10], ["Fans", Math.min(16, Math.floor(run.fans/3))],
+      ["Grudge", run.grudge === fight.id ? 25 : 0], ["Gallus", run.patron === "gallus" ? 12 : 0],
+      ["Party", run.partyTip], ["Boasts", fight.kind === "varro" ? (run.rivalHeat | 0)*15 : 0],
+      ["Idol", run.ranks.idol >= 2 ? 18 : 0], ["Under fire", fire ? Math.ceil(fight.purse/2) : 0],
+    ].filter(([,amount]) => amount);
+  }
+
+  function sumItems(items) {
+    return items.reduce((sum,[,amount]) => sum + amount,0);
+  }
+
   function purseFor(run, fight, fire) {
-    return fight.purse + pressure(run)*10 + Math.min(16, Math.floor(run.fans/3)) +
-      (run.grudge === fight.id ? 25 : 0) + (run.patron === "gallus" ? 12 : 0) +
-      (run.partyTip || 0) + (fight.kind === "varro" ? (run.rivalHeat | 0)*15 : 0) +
-      (run.ranks.idol >= 2 ? 18 : 0) + (fire ? Math.ceil(fight.purse/2) : 0);
+    return sumItems(purseItems(run,fight,fire));
   }
 
   function route(run) {
@@ -1521,9 +1533,15 @@
     run.journal.forEach(entry=>sheet.appendChild(el("p","history",entry)));
   }
 
-  function paintRoute(run,mods) {
+  function paintRoute(run,mods,crown) {
     const board = document.getElementById("career-strip");
-    const r = route(run);
+    const r = crown ? {
+      stages:["Duel","Crown","Verdict","District"],
+      cleared:[Number(crown.defeated),Number(crown.crowned),Number(crown.judged),5-crown.visits.length],
+      goal:[1,1,1,5],
+      target:!crown.defeated ? 0 : !crown.crowned ? 1 : !crown.judged ? 2 : crown.ready ? -1 : 3,
+      message:crown.title + " · " + crown.message,
+    } : route(run);
     board.replaceChildren();
     const portrait = window.GS_ASSETS?.portrait(WEAPONS[run.weapon].style + "0");
     if (portrait) board.appendChild(portrait);
@@ -1539,10 +1557,19 @@
     board.append(track,el("p","objective",r.message));
   }
 
-  function paintCards(sheet,run,meta) {
+  function paintCards(sheet,run,meta,crown) {
+    if (crown) {
+      window.GS_STORY.paintCrownGoals(sheet,crown);
+      if (crown.defeated) {
+        const optional = el("details","optional-bouts");
+        optional.appendChild(el("summary",null,"Other arena bouts"));
+        sheet.appendChild(optional);
+        sheet = optional;
+      }
+    }
     const offers = card(run);
     const r = route(run);
-    sheet.appendChild(el("p","road-note",r.message + " " + r.cleared[r.target] + "/" + r.goal[r.target]));
+    if (!crown) sheet.appendChild(el("p","road-note",r.message + " " + r.cleared[r.target] + "/" + r.goal[r.target]));
     if (run.heatPending) sheet.appendChild(el("p", null, RIVAL + " paid the next ordinary opponent. Expect extra health."));
     if (run.season > 1) sheet.appendChild(el("p",null,"Title defense · Enemy health +" + pressure(run)*15 + "% · Damage +" + pressure(run)*8 + "%"));
     window.GS_GLORY_UI.booked(sheet,run);
@@ -1631,12 +1658,12 @@
     return "Freedman";
   }
 
-  function fightById(id) {
+  function fightById(id, champions) {
     const fixed=FIGHTS.find(f=>f.id===id);
     if (fixed) return fixed;
     // The occupant may already have been replaced when the verdict settles.
     // Resolve the booked identity from its own registry entry, never its heir.
-    const guest=window.GS_STORY?.getState?.().champions?.[id];
+    const guest=(champions || window.GS_STORY?.getState?.().champions)?.[id];
     return guest?.generation==="procedural" ? window.GS_SEATS.fightCardForChampion(guest,guest.seatId) : null;
   }
 
@@ -2109,18 +2136,24 @@
     saveRun(run);
   }
 
-  function onWin(run, fight, hp, fightMax) {
-    const purse = purseFor(run,fight,run.fire);
+  function onWin(run, fight, hp, fightMax, otherCredits = []) {
+    const items = purseItems(run,fight,run.fire);
     const grudge = run.grudge === fight.id;
     if (grudge) run.grudge = null;
-    logBout(run,fight.title,(fight.side ? "Vendetta" : run.fire ? "Under fire" : grudge ? "Revenge" : "Win") + " · +" + purse);
     run.fire = false;
     const rent = (VILLA[run.villa] && VILLA[run.villa].rent) || 0;
+    if (rent) items.push(["Rent",rent]);
+    const purse = sumItems(items);
     run.partyTip = 0;
-    run.gold += purse + rent;
+    run.gold += purse;
     run.fans += run.ranks.idol >= 2 ? 4 : 2;
     run.fame += 1;
     run.wins += 1;
+    if (fight.act5Bout === "varro" && !run.act5Title) {
+      // This is a story title. The ordinary season title opens a defense screen.
+      run.act5Title = true;
+      run.titles++;
+    }
     if (!run.beaten) run.beaten = {};
     if (fight.id && !fight.side) run.beaten[fight.id] = true;
     run.returning = false;
@@ -2129,15 +2162,23 @@
     if (hp < fightMax * 0.45) run.deepCut = true;
     run.hp = Math.max(1, Math.min(hpMax(run), Math.round(hp)));
     freshness(run);
-    const bits = [fight.title + " is down. Purse +" + purse + "."];
-    if (grudge) bits.push("Grudge settled. The purse includes 25 extra denarii.");
-    if (rent) bits.push("The house added " + rent + ".");
-    else if (run.fans >= 4) bits.push("The cheap seats shouted the name.");
+    // Glory, the crowd and the bookie have already paid their shares.
+    items.push(...otherCredits);
+    const total = sumItems(items);
+    const payout = items.map(([label,n]) => label + " +" + n).join(" · ");
+    const summary = (payout || "Purse +0") + (items.length > 1 ? " · Total +" + total : "") + " denarii";
+    logBout(run,fight.title,summary);
+    const bits = [summary + ".", fight.title + " is down."];
+    if (fight.act5Bout === "varro") {
+      bits.push("You earned a title. Rome awaits your verdict.");
+      return { purse, total, payout, note: bits.join(" ") };
+    }
+    if (run.fans >= 4) bits.push("The cheap seats shouted the name.");
     const maxNow = hpMax(run);
     if (run.deepCut && hp < fightMax * 0.45) bits.push("A deep cut. You are at " + run.hp + "/" + maxNow + ". The physician, the bed, or the gate.");
     else if (run.hp < maxNow) bits.push("You are at " + run.hp + "/" + maxNow + ". Heal, or go back in hurt.");
     else bits.push("You are whole. The card is already arguing about you.");
-    return { purse: purse + rent, note: bits.join(" ") };
+    return { purse, total, payout, note: bits.join(" ") };
   }
 
   function hasRelic(run, id) {
@@ -2225,14 +2266,15 @@
     root.replaceChildren();
     const max = hpMax(run);
     const mods = combatMods(run, meta);
-    paintRoute(run,mods);
+    const crown = window.GS_STORY?.crownProgress?.();
+    paintRoute(run,mods,crown);
     const top = el("div", "hub-top");
     top.append(el("b",null,"Season " + run.season), el("span",null, run.days + (run.days===1 ? " day" : " days")),
       el("span","money",run.gold + " denarii"), el("span",run.hp<max*0.4?"wounded":null,run.hp + "/" + max + " HP" + (run.deepCut?" · Cut":"")));
     root.appendChild(top);
     root.appendChild(el("p", "hub-note", run.note || ""));
     const row = el("div","hub-row");
-    const tabs = [["gate","Fights"],["fighter","Fighter" + (talentPoints(run) ? " +" + talentPoints(run) : "")],
+    const tabs = [["gate",crown?.defeated ? "Crown" : "Fights"],["fighter","Fighter" + (talentPoints(run) ? " +" + talentPoints(run) : "")],
       ["yard","Yard"],["smith","Smith"],["market","Market"],["heal","Heal"],["home","Home"],["court","Court"]];
     const calls = Object.values(run.glory.records).filter(r=>r.open).length;
     tabs.splice(2,0,["rivals","Rivals" + (calls ? " +" + calls : "")],
@@ -2250,7 +2292,7 @@
     const station = STATIONS.find((s) => s.id === sheet);
     const labels = {tavern:"The Crooked Crown",rivals:"Rivalries",home:"Arena names"};
     sheetEl.appendChild(el("h3", null, labels[sheet] || (sheet==="fighter" ? [run.name,Glory.count(run.wins,"win"),Glory.count(run.titles,"title"),Glory.count(run.fans,"fan")].join(" · ") :
-      sheet==="gate" ? "Fight card" : station ? station.name : "The street")));
+      sheet==="gate" ? (crown?.title || "Fight card") : station ? station.name : "The street")));
     const noDay = run.days < 1;
 
     if (sheet === "tavern") window.GS_GLORY_UI.tavern(sheetEl,run);
@@ -2363,7 +2405,7 @@
       boast.appendChild(actButton("Provoke", "party", "boast", noDay || run.gold < 25));
       sheetEl.appendChild(boast);
     } else if (sheet === "gate") {
-      paintCards(sheetEl,run,meta);
+      paintCards(sheetEl,run,meta,crown);
     }
     const close = actButton("Back to the street", "close", "", false);
     sheetEl.appendChild(close);

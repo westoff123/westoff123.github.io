@@ -713,7 +713,7 @@
     if (mode !== "fight" && mode !== "intro") return;
     let mul = (run && window.GS_CAREER.combatMods(run, meta).hypeMul) || 1;
     /* Cold Stands after Drusus kill — crowd trust broken for a couple bouts. */
-    if (window.GS_STORY && typeof window.GS_STORY.crowdBetrayalMul === "function") {
+    if (!riot && !exhibition && window.GS_STORY?.crowdBetrayalMul) {
       mul *= window.GS_STORY.crowdBetrayalMul() || 1;
     }
     const before = hype;
@@ -1032,7 +1032,7 @@
     p.weaponLook = mods.weaponLook;
     p.look = mods.look;
     /* Story missions: Kaeso returned-kit edge bonus (no sprite changes). */
-    if (!riot && window.GS_STORY && window.GS_STORY.missionBonus) {
+    if (!riot && !exhibition && window.GS_STORY?.missionBonus) {
       p.dmg += window.GS_STORY.missionBonus().dmg | 0;
     }
     if (riot) prepareRiotFighter(p);
@@ -1221,6 +1221,7 @@
   // The HUD and the single roll at knockout use the same whole percentages.
   function bloodChance(won=false) {
     if (spectator) return 0;
+    if (won && currentCard()?.act5) return 100;
     // The reprieve covers the player alone.
     if (!won && run && window.GS_BETTING && window.GS_BETTING.activePlay(run)?.type === "dive") return 0;
     return act === 1 ? 100 : Math.round(95 - Math.round(hype) * 35 / 100);
@@ -1313,33 +1314,38 @@
     verdict.receipt = Glory.settle(next,f,detail);
     if (!won) return;
     // Apply fate rewards to the durable winner, not the outgoing arena view.
+    const credits = [];
     const reward=verdict.act4Fate && window.GS_STORY.rivalFateCopy(f.storyRival,blood);
     if (!verdict.act4Fate || window.GS_STORY_DATA.RIVALS[f.storyRival]) {
-      if (blood) next.gold+=reward ? Math.max(10,reward.purse||36) : 10;
-      else {
-        next.fans+=reward?.fans ?? 2;
-        next.gold+=reward?.purse || 0;
-      }
+      const bonus = blood ? (reward ? Math.max(10,reward.purse || 36) : 10) : reward?.purse || 0;
+      if (!blood) next.fans += reward?.fans ?? 2;
+      next.gold += bonus;
+      if (bonus) credits.push([blood ? "Kill bounty" : "Spare reward", bonus]);
     }
-    const result = window.GS_CAREER.onWin(next,f,player.hp,player.hpMax);
-    next.note = result.note;
+    if (verdict.receipt.bonus) credits.push(["Tavern", verdict.receipt.bonus]);
     const desk=window.GS_BETTING;
+    const back = desk?.settleBackYourself(next,true);
+    if (back) {
+      credits.push(["Bet payout", back.payout]);
+      verdict.betLine = " " + back.msg;
+    }
+    const result = window.GS_CAREER.onWin(next,f,player.hp,player.hpMax,credits);
+    next.note = result.note;
     if (desk) {
-      const back=desk.settleBackYourself(next,true);
       const play=desk.activePlay(next);
-      if (back) verdict.betLine=" "+back.msg;
       if (play?.type==="dive") {
         desk.clearPlay(next);
         verdict.betLine=play.fix && window.GS_STORY.refuseFix()
           ? " You defied the Chair. No hush money. The bookie owes the House."
           : " You won. No dive payout.";
+        next.note += verdict.betLine;
       }
-      next.note+=verdict.betLine || "";
       desk.resetPitBets(next);
     }
     if (f.final) next.pendingCrown = true;
     verdict.winner = next;
-    verdict.purse = result.purse;
+    verdict.purse = result.total;
+    verdict.payout = result.payout;
     window.GS_CAREER.saveRun(next);
   }
 
@@ -1431,12 +1437,6 @@
         odds = 0;
       }
     }
-    /* Act V finale bouts: no thumbs — the house already chose blood. */
-    if (won && card && card.act5) {
-      blood = true;
-      odds = 100;
-      fateChoice = false;
-    }
     const wave = run && run.endless ? run.endlessWave + 1 : 0;
     const deciding = (won && card && card.storyRival === "drusus")
       ? "The stands beg… you do not."
@@ -1446,7 +1446,7 @@
           ? "Thumbs rise. The crowd spares them."
           : "Rome decides…";
     verdict = {
-      won, blood, wave,
+      won, blood, wave, bloodPercent: odds,
       odds: "Hype " + Math.round(hype) + " · Blood " + odds + "% · Mercy " + (100 - odds) + "%",
       storyRival: card && card.storyRival || null,
       act4Fate: fateChoice,
@@ -2276,7 +2276,7 @@
           floater(enemy.x, enemy.y - 34, "CONTESTED", "#ffe14a");
         }
         /* Act III foreshadow: High Box may silently mirror a marble Q salute. */
-        if (window.GS_STORY && window.GS_STORY.noteSalute) {
+        if (!riot && !exhibition && window.GS_STORY?.noteSalute) {
           const cf = (typeof currentCareerFight === "function") ? currentCareerFight() : null;
           window.GS_STORY.noteSalute({
             venue: venue,
@@ -2559,6 +2559,20 @@
   }
 
   function updateEnemy(dt) {
+    // Keep ally interventions on the bout clock so a checkpoint also restores
+    // any help that hasn't arrived yet.
+    if (enemy?.titusIn > 0 && (enemy.titusIn -= dt) <= 0) {
+      floater(ARENA.cx, 52, "TITUS · BLIND SPOT", "#ff3db8");
+      window.GS_STORY.showToast("Titus", "From the grates — his left after the slam! Take the opening!",
+        { duration: 4000 });
+      enemy.titusTip = true;
+    }
+    if (enemy?.sabinaIn > 0 && (enemy.sabinaIn -= dt) <= 0) {
+      floater(ARENA.cx, 64, "SABINA · STEADY", "#7ef0f0");
+      window.GS_STORY.showToast("Sabina", "She watches from the rail. One crisp look. Your nerve holds.",
+        { duration: 3800 });
+      hype = Math.min(100, hype + 12);
+    }
     if (enemy) updateOneFoe(enemy, dt);
     if (partner) updateOneFoe(partner, dt);
   }
@@ -3232,6 +3246,8 @@
     if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
     bump(0.12, 0.9);
     worldFlash = 0.55;
+    lessonI = 0;
+    e.revealedAt = fightTime;
     mode = "fight";
     syncHud();
   }
@@ -3379,9 +3395,15 @@
     }
     if (mode === "intro") { el.hidden = true; return; }
     el.hidden = false;
+    if (enemy?.waitingForAttack) {
+      el.textContent = "Practice safely · WASD to move · Right-click to block · Space to dodge · Aim and left-click to start fighting.";
+      return;
+    }
     if (id === "tip") {
       const f = currentCareerFight();
-      el.textContent = f ? f.tip : "";
+      el.textContent = f?.act5Bout === "varro" && enemy?.legendPhase === 2
+        ? "Phase 2 · Dodge the rush. Wait for the last strike before you counter."
+        : f?.tip || "";
       return;
     }
     el.textContent = LESSONS[id] || "";
@@ -3398,7 +3420,7 @@
     if (id === "block" && (player.perfects > 0 || (player.blockHits > 0 && fightTime > 6))) done = true;
     if (id === "dodge" && player.dodgeAvoids > 0) done = true;
     if (id === "boss" && fightTime > 8.5) done = true;
-    if (id === "tip" && fightTime > 6.5) done = true;
+    if (id === "tip" && fightTime - (enemy?.revealedAt || 0) > 6.5) done = true;
     if (!done) return;
     lessonI += 1;
     hitsAtLesson = player.hitsLanded;
@@ -3496,6 +3518,7 @@
     player.attackHit = false;
     player.blockStart = -10;
     enemy = spawnEnemy(f.kind);
+    if (i === 0) enemy.waitingForAttack = true;
     partner = null;
     corpses = [];
     venue = "pit";
@@ -3533,6 +3556,7 @@
     stats = { dealt: 0, taken: 0, perfects: 0, cleared: 0 };
     act = 1;
     run = null;
+    window.GS_STORY?.setRun(null);
     careerIndex = 0;
     banked = 0;
     partner = null;
@@ -3668,8 +3692,10 @@
       return;
     }
 
-    if (!riot && !exhibition) window.GS_CAREER.saveRun(run);
-    if (window.GS_STORY) window.GS_STORY.clearTownHooks();
+    if (!riot && !exhibition) {
+      window.GS_CAREER.saveRun(run);
+      window.GS_STORY?.clearTownHooks();
+    }
     const paid = !!(run.heatPending && f.id !== "varro" && f.id !== "aelia");
     const oiled = run.oil > 0;
     venue = f.venue;
@@ -3782,7 +3808,7 @@
       sub = "“" + bout.memory.voice + "” " + bout.memory.read.tip;
       introT = 2.45;
     }
-    if (window.GS_STORY && window.GS_STORY.crowdCold && window.GS_STORY.crowdCold()) {
+    if (!riot && !exhibition && window.GS_STORY?.crowdCold()) {
       sub = "Cold Stands. Hype crawls. " + sub;
     }
     const occupant=f.storyRival && window.GS_STORY?.getState().champions[f.storyRival];
@@ -3812,12 +3838,11 @@
     }
     showBanner(f.kicker, f.title, sub, introT);
     announce(f.kicker + ". " + f.title + ".");
-    if (window.GS_STORY && window.GS_STORY.crowdCold && window.GS_STORY.crowdCold()) {
+    if (!riot && !exhibition && window.GS_STORY?.crowdCold()) {
       floater(ARENA.cx, 44, "COLD STANDS", "#9a9088");
       crowdBoo(0.35);
     }
     if (f.act5Bout === "executioner") {
-      const executioner = enemy;
       const perks = act5RivalPerks();
       if (perks.arenaSaboteur) {
         floater(ARENA.cx, 40, "QUINTUS · GATE MATH", "#3ecfcf");
@@ -3829,34 +3854,8 @@
           );
         }
       }
-      if (perks.streetCaptain) {
-        setTimeout(() => {
-          if (enemy !== executioner) return;
-          floater(ARENA.cx, 52, "TITUS · BLIND SPOT", "#ff3db8");
-          if (window.GS_STORY && window.GS_STORY.showToast) {
-            window.GS_STORY.showToast(
-              "Titus",
-              "From the grates — his left after the slam! Take the opening!",
-              { kind: "", duration: 4000 }
-            );
-          }
-          if (enemy) enemy.titusTip = true;
-        }, 900);
-      }
-      if (perks.throneCompanion) {
-        setTimeout(() => {
-          if (enemy !== executioner) return;
-          floater(ARENA.cx, 64, "SABINA · STEADY", "#7ef0f0");
-          if (window.GS_STORY && window.GS_STORY.showToast) {
-            window.GS_STORY.showToast(
-              "Sabina",
-              "She watches from the rail. One crisp look. Your nerve holds.",
-              { kind: "", duration: 3800 }
-            );
-          }
-          hype = Math.min(100, hype + 12);
-        }, 1400);
-      }
+      if (perks.streetCaptain) enemy.titusIn = 0.9;
+      if (perks.throneCompanion) enemy.sabinaIn = 1.4;
       /* Without Quintus, traps stay dirty. With him, first open gets jammed. */
       if (!perks.arenaSaboteur) {
         floater(120, 70, "WEIGHTED SAND", "#e23b32");
@@ -3875,9 +3874,8 @@
   function concludeCareerFight() {
     const f = currentCareerFight();
     if (!f) return;
-    const {winner,purse} = verdict;
+    const {winner,purse,payout} = verdict;
     run = winner;
-    const betLine=verdict.betLine || "";
     if (window.GS_STORY) {
       const d = verdict.detail || {};
       window.GS_STORY.noteBout({
@@ -3997,8 +3995,8 @@
     }
     returnToTown();
     const earned = run.glory.last.unlocked;
-    showBanner("Purse +" + purse, earned.length ? "Earned · " + earned.join(" / ") : f.title,
-      (earned.length ? "Equip a name at Home." : run.hp + " health left on you.") + betLine, 1.8);
+    showBanner("Total +" + purse + " denarii", earned.length ? "Earned · " + earned.join(" / ") : f.title,
+      payout, 2.8);
   }
 
   function returnToTown() {
@@ -4590,6 +4588,18 @@
     }
 
     const inp = gather();
+    if (enemy?.waitingForAttack) {
+      if (inp.attack || inp.special) {
+        enemy.waitingForAttack = false;
+        if (mode === "fight") refreshLesson();
+      } else if (mode === "fight") {
+        // The first dare and opponent wait while the player tries the controls.
+        lastFightActionT = time;
+        stepPlayer(inp,step);
+        separate();
+        return;
+      }
+    }
     if (mode === "intro") {
       // Starting early also releases the opposing fighter.
       if (act === 2 && (inp.attack || inp.special)) {
@@ -6090,8 +6100,12 @@
     app.dataset.pattern = enemy && enemy.pattern ? enemy.pattern.id : "";
     app.dataset.lesson = lessonId() || "";
     const level = String(Math.round(hype));
-    const protectedFall=run?.felixPlay?.type==="dive" && !spectator;
-    const odds=protectedFall ? "Fall insured" : "Blood " + bloodChance() + "%";
+    // A dive ticket is consumed on settlement. Keep the actual roll on the
+    // HUD through the verdict instead of recalculating it from a cleared ticket.
+    const scriptedWin = !verdict && act === 2 && !spectator && currentCard()?.act5;
+    const odds = verdict?.act4Fate
+      ? (verdict._fatePicked ? (verdict.blood ? "Killed" : "Spared") : "Your call")
+      : (scriptedWin ? "Win · " : "") + "Blood " + (verdict?.bloodPercent ?? bloodChance(scriptedWin)) + "%";
     if (app.dataset.hype !== level || $("blood-odds").textContent !== odds) {
       app.dataset.hype = level;
       $("hype-value").textContent = level;
@@ -6265,6 +6279,7 @@
         return;
       }
       key[e.code] = true;
+      if ((mode === "intro" || mode === "fight") && e.code === "Space") taps.add("dodge");
       if (e.code === "Space" && (mode === "title" || mode === "dead" || mode === "free" || mode === "champion")) {
         prevDodge = true;
         if (mode === "title" && !$("btn-resume-career").hidden) resumeCareer();
@@ -6454,7 +6469,7 @@
     // Direct preset links must run after bootTitle, even on a slow asset load.
     if (rwbDev) {
       const tools = document.createElement("script");
-      tools.src = "dev-tools.js?v=sandbox2";
+      tools.src = "dev-tools.js?v=round2";
       document.body.appendChild(tools);
     }
   }
@@ -6624,7 +6639,72 @@
 
   /* Dev Tools bridge — only when ?dev=1. RWBDev UI wraps these hooks. */
   if (rwbDev) {
+    // Normal career saves intentionally strip booking and arena state. Only
+    // sandbox checkpoints carry a running bout alongside those storage keys.
+    function captureFight() {
+      const phase = mode === "paused" ? pausedFrom : mode;
+      if (phase !== "fight" && phase !== "intro") return null;
+      return {
+        phase, paused: mode === "paused", act, fightIndex, time, fightTime, introT,
+        run, prisonerName, banked, stats, careerIndex, venue, gateOpen,
+        player: { ...player, swingFoe: null },
+        target: player.swingFoe === enemy ? "enemy" : partner && player.swingFoe === partner ? "partner" : null,
+        enemy, partner, corpses, riot, exhibition, spectator,
+        bout, rally: bout ? null : rally, dare, arenaEvent, hazardClock, hazards,
+        waveIndex, waveQueue, gifts, giftT, throwArcs, frenzyT, hype, comboHits, comboT,
+        specialCd, slowMoT, timeScale, hitstop, crowdMood, stallT, lastFightActionT,
+        lessonI, hitsAtLesson, attackBuffer, emptyT,
+        banner: !$("banner").hidden && bannerT > 0
+          ? { kicker: $("banner-kicker").textContent, title: $("banner-title").textContent,
+              sub: $("banner-sub").textContent, left: bannerT } : null,
+      };
+    }
+
+    function validFight(s, champions) {
+      return ["intro", "fight"].includes(s.phase) && s.player?.alive && s.enemy?.alive &&
+        Object.hasOwn(KINDS, s.enemy.kind) && Number.isFinite(s.time) && Number.isFinite(s.fightTime) &&
+        Number.isFinite(s.player.hp) && Number.isFinite(s.player.stam) && Number.isFinite(s.enemy.hp) &&
+        [s.hazards, s.corpses, s.gifts, s.throwArcs, s.player.swings].every(Array.isArray) &&
+        (s.act === 1 ? !s.run && FIGHTS[s.fightIndex]?.kind === s.enemy.kind :
+          s.act === 2 && s.run?.glory && (s.riot || s.exhibition || s.spectator || s.run.endless ||
+            !!window.GS_CAREER.fightById(s.run.currentId, champions)));
+    }
+
+    function restoreFight(s) {
+      // Restore the paid-for fight directly. Starting a new bout here would
+      // consume oil and tickets again, roll new hazards and reset both fighters.
+      ({ act, fightIndex, time, fightTime, introT, run, prisonerName, banked, stats, careerIndex,
+        venue, gateOpen, player, enemy, partner, corpses, riot, exhibition, spectator,
+        bout, rally, dare, arenaEvent, hazardClock, hazards, waveIndex, waveQueue, gifts,
+        giftT, throwArcs, frenzyT, hype, comboHits, comboT, specialCd, slowMoT, timeScale,
+        hitstop, crowdMood, stallT, lastFightActionT, lessonI, hitsAtLesson, attackBuffer, emptyT } = s);
+      mode = s.phase;
+      player.swingFoe = s.target === "enemy" ? enemy : s.target === "partner" ? partner : null;
+      if (exhibition) exhibition.glory = run.glory;
+      if (bout) {
+        // Glory checks object identity for wagers and crowd challenges.
+        bout.choice = Glory.deals[run.glory.choice];
+        bout.crowd = Glory.crowds[venue];
+        rally = bout;
+      }
+      if (spectator) ensureSpectatorHud();
+      window.GS_STORY.setRun(riot || exhibition ? null : run);
+      hideOverlay();
+      if (s.banner) showBanner(s.banner.kicker, s.banner.title, s.banner.sub, s.banner.left);
+      else refreshLesson();
+      if (enemy.revealPending) {
+        const revealing = enemy;
+        window.GS_STORY.onClose(() => finishVarroReveal(revealing));
+        if (!window.GS_STORY.forceBeat("leader-act5-reveal")) finishVarroReveal(revealing);
+      }
+      syncMusicScene(true);
+      if (s.paused) pause();
+      syncHud();
+    }
+
     window.__RWB_DEV_HOOKS__ = {
+      captureFight, validFight,
+      startPrisoner: startRun,
       flags: rwbDev,
       setGodMode: (on) => { rwbDev.godMode = !!on; return rwbDev.godMode; },
       setUnlimitedStamina: (on) => { rwbDev.unlimitedStamina = !!on; return rwbDev.unlimitedStamina; },
@@ -6741,7 +6821,7 @@
         if (mode === "codex" && !$("panel-legend").hidden) window.GS_CAREER.paintLegend($("legend-body"), meta);
         if (mode === "codex" && !$("panel-hall").hidden) window.GS_CAREER.paintHall($("hall-body"), meta);
       },
-      reloadFromStorage: () => {
+      reloadFromStorage: (fight) => {
         // Discard the previous scene without committing its run or reveal.
         mode = "title";
         window.GS_STORY.onClose(onStoryClose);
@@ -6753,8 +6833,13 @@
         const specHud = $("spectator-hud");
         if (specHud) specHud.hidden = true;
         meta = window.GS_CAREER.load();
+        taps.clear();
+        Object.keys(key).forEach(k => { key[k] = false; });
+        mouse.left = mouse.right = attackWas = prevDodge = prevSpecial = false;
+        hitstop = 0;
         bootTitle();
-        if (window.GS_CAREER.loadRun()) resumeCareer();
+        if (fight) restoreFight(fight);
+        else if (window.GS_CAREER.loadRun()) resumeCareer();
         return true;
       },
       hub: () => { if (run) returnToTown(); },

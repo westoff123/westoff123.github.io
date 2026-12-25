@@ -39,8 +39,9 @@ const check = await page.evaluate(() => {
 ```
 
 - **Clone Real Save → Sandbox**: `RWBDev.cloneRealSaveToSandbox()` (read-only copy of real keys into sandbox)
-- **Reset Sandbox**: `RWBDev.resetSandbox()` (wipes sandbox keys + checkpoints only)
-- **Quick Save / Quick Load** use the named checkpoint `quick`. Checkpoints restore the saved career in town, or the title if there is no career. They do not capture a running combat frame. Use a preset to jump into a specific fight.
+- **Reset Sandbox** clears sandbox keys and checkpoints and switches off God Mode, Unlimited Stamina and Auto Win. Normal saves stay intact.
+- **Quick Save / Quick Load** use the named checkpoint `quick`. Version 2 checkpoints made during an entrance, a fight or a combat pause include both fighters, their resources, the boss phase, the arena and the fight clock. They work after a page reload and through export/import. A save during the Varro reveal restarts that dialogue.
+- Checkpoints outside combat and older version 1 files restore persistent progress in town, or the title if no career exists. Ordinary game saves keep their usual behavior. Combat overrides belong to the current sandbox session and are independent of the checkpoint.
 
 ## Playwright cheat sheet
 
@@ -137,7 +138,7 @@ UI controls use stable `data-dev="<action>"` attributes (e.g. `data-dev="instant
 
 | ID | Boots into |
 | --- | --- |
-| `act1_fresh` | Act I Bout 1 |
+| `act1_fresh` | Enter the Pit against the Weak Prisoner. Practice moving, blocking and dodging safely until the first attack. |
 | `fight5_drusus` | Drusus mandatory kill |
 | `act3_foreshadow` | Act III Leader salute / glove |
 | `act4_blood_games` | Blood Games + Act IV rematches |
@@ -224,4 +225,4 @@ node --test tests/*.cjs
 
 `tests/dev-tools.test.cjs` covers sandbox isolation, clone, every preset’s smoke check, checkpoints, deaths, NG+, and seat/relationship mutations.
 
-For a browser pass, run `node --test tests/gladiator.browser.js` from the repository root with Playwright and Chromium installed. Set `CHROMIUM_PATH` if using a system Chromium. The test loads repository files into a disposable browser context, seeds a normal save, and verifies that it survives sandbox reloads and resets unchanged. It exercises the actual drawer, checkpoints, Hall navigation, all ten scenarios, the direct Phase 2 URL, Blood Games choices, both Rigged Dive outcomes and the Act V combat sequence through accession.
+For a browser pass, run `node --test tests/gladiator.browser.js` from the repository root with Playwright and Chromium installed. Set `CHROMIUM_PATH` if using a system Chromium. The test loads repository files into a disposable browser context, seeds a normal save, and verifies that it survives sandbox reloads and resets unchanged. It covers all ten scenarios, mid-fight checkpoints, the direct Phase 2 URL, Hall navigation, rival outcomes and payouts, both Rigged Dive outcomes, the Crown through New Game Plus, and career isolation during Riot Run and Exhibition.

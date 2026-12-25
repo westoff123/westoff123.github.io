@@ -71,13 +71,29 @@
 
   function rivals(sheet,run) {
     const g=run.glory;
+    const story = window.GS_STORY;
+    const campaign = story?.getState();
+    if (campaign) {
+      sheet.append(node("h3",null,"Campaign rivals"));
+      const rivals = story.listRivals().filter(r => r.met || r.beaten || story.outcomeStatus(r.id) !== "unresolved");
+      if (!rivals.length) sheet.append(node("p",null,"The six champions enter your record when you meet them."));
+      for (const rival of rivals) {
+        const outcome = campaign.rivalOutcomes[rival.id];
+        const successor = campaign.champions[outcome?.successorId];
+        const status = outcome?.status === "killed" ? "Killed" : outcome?.status === "spared" ? "Spared" :
+          rival.beaten ? "Defeated · Protected" : "Met";
+        const row = node("p","history");
+        row.append(node("b",null,rival.name), " · " + status);
+        if (successor) row.append(" · Seat passed to " + successor.name);
+        sheet.append(row);
+      }
+    }
+    sheet.append(node("h3",null,"Arena duelists"));
     const roster = Object.keys(g.records).sort((a,b)=>Number(g.records[b].open)-Number(g.records[a].open) ||
       g.records[b].order-g.records[a].order);
     sheet.append(node("p",null,"A spared duelist can demand one Vendetta. Their return bout pays 30 extra denarii and counts toward talents. Your route to the crown stays the same."));
     if (!roster.length) {
-      const tip=node("div","rivals-empty");
-      tip.append(image("varro"),node("b",null,"Lucius Varro"),node("p",null,"“Win twice on the marble. Then we’ll see how loud they are.”"));
-      sheet.append(tip,node("p",null,"Meet a duelist to start your record. House heirs study your last fight, too."),button("Find a rival →","open","gate"));
+      sheet.append(node("p",null,"No arena duels recorded this season. Campaign champions have a separate record."),button("View fights →","open","gate"));
     }
     for (const id of roster) {
       const f=C.fightById(id);
