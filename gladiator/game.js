@@ -260,6 +260,10 @@
   const particles = [];
   const numbers = [];
   const decals = [];
+  /* Dev sandbox combat flags — only allocated when ?dev=1 (see dev-sandbox.js). */
+  const rwbDev = window.__RWB_DEV_ACTIVE__
+    ? { godMode: false, unlimitedStamina: false, autoWin: false }
+    : null;
 
   const key = {};
   const mouse = { wx: 160, wy: 90, aimOk: false, left: false, right: false };
@@ -1708,6 +1712,7 @@
 
   function hurtPlayer(dmg, srcX, srcY, hitstun, kb) {
     if (!player.alive) return;
+    if (rwbDev && rwbDev.godMode && !spectator) return;
     if (spectator && enemy && enemy.dmgMul) dmg = Math.max(1, Math.round(dmg * enemy.dmgMul));
     if (dmg > 0 && player.def) dmg = Math.max(1, Math.round(dmg) - player.def);
     player.hp = Math.max(0, player.hp - dmg);
@@ -2344,6 +2349,7 @@
       const frenzyMul = frenzyT > 0 ? 1.25 : 1;
       player.stam = Math.min(player.stamMax, player.stam + STAM.regen * hypeMul * frenzyMul * dt);
     }
+    if (rwbDev && rwbDev.unlimitedStamina) player.stam = player.stamMax;
     player.stam = clamp(player.stam, 0, player.stamMax);
   }
 
@@ -4450,6 +4456,14 @@
     shakeX *= Math.exp(-8 * dt);
     shakeY *= Math.exp(-8 * dt);
     worldFlash = Math.max(0, worldFlash - dt * 3.2);
+    if (rwbDev && rwbDev.autoWin && mode === "fight" && enemy && enemy.alive && !enemy.revealPending) {
+      if (enemy.kind === "firstLegend" && (enemy.legendPhase | 0) < 2) beginVarroReveal(enemy);
+      else {
+        waveQueue = null;
+        partner = null;
+        killEnemy(enemy);
+      }
+    }
     if (frenzyT > 0 && (mode === "fight" || mode === "intro")) {
       frenzyT -= dt;
       if (frenzyT <= 0) hype = Math.max(0, hype - 35);
@@ -6580,6 +6594,141 @@
       };
     },
   };
+
+  /* Dev Tools bridge — only when ?dev=1. RWBDev UI wraps these hooks. */
+  if (rwbDev) {
+    window.__RWB_DEV_HOOKS__ = {
+      flags: rwbDev,
+      setGodMode: (on) => { rwbDev.godMode = !!on; return rwbDev.godMode; },
+      setUnlimitedStamina: (on) => { rwbDev.unlimitedStamina = !!on; return rwbDev.unlimitedStamina; },
+      setAutoWin: (on) => { rwbDev.autoWin = !!on; return rwbDev.autoWin; },
+      snapshot: () => ({
+        mode,
+        hype,
+        act,
+        run,
+        meta,
+        player: player ? { hp: player.hp, hpMax: player.hpMax, stam: player.stam, alive: player.alive } : null,
+        enemy: enemy ? {
+          kind: enemy.kind, hp: enemy.hp, hpMax: enemy.hpMax,
+          legendPhase: enemy.legendPhase | 0, alive: enemy.alive,
+        } : null,
+      }),
+      setHype: (n) => { hype = clamp(+n || 0, 0, 100); return hype; },
+      setPlayerHp: (n) => {
+        if (!player) return false;
+        player.hp = clamp(+n || 0, 0, player.hpMax);
+        return player.hp;
+      },
+      setPlayerMaxHp: (n) => {
+        if (!player) return false;
+        player.hpMax = Math.max(1, +n || player.hpMax);
+        player.hp = clamp(player.hp, 0, player.hpMax);
+        return player.hpMax;
+      },
+      setEnemyHp: (n) => {
+        if (!enemy) return false;
+        enemy.hp = clamp(+n || 0, 0, enemy.hpMax);
+        return enemy.hp;
+      },
+      patchRun: (patch) => {
+        if (!run || !patch) return false;
+        Object.assign(run, patch);
+        if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+        if (mode === "hub") refreshHub();
+        return true;
+      },
+      ensureCareer: (name) => {
+        if (run && act === 2) return true;
+        const saved = window.GS_CAREER.loadRun && window.GS_CAREER.loadRun();
+        if (saved) { resumeCareer(); return true; }
+        run = window.GS_CAREER.createRun({ name: name || "Dev", hp: 100, gold: 500 });
+        prisonerName = run.name;
+        act = 2;
+        player = makePlayer();
+        if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+        if (window.GS_STORY && window.GS_STORY.beginCareer) window.GS_STORY.beginCareer(run);
+        returnToTown();
+        return true;
+      },
+      startFight: (id) => {
+        if (!window.GS_CAREER || !window.GS_CAREER.fightById(id)) return false;
+        if (!run) window.__RWB_DEV_HOOKS__.ensureCareer();
+        if (!run) return false;
+        if (window.GS_STORY && window.GS_STORY.close) window.GS_STORY.close();
+        exhibition = null;
+        riot = null;
+        spectator = null;
+        Object.assign(run, { currentId: id, endless: false, returning: false, fire: false });
+        if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+        beginCareerFight();
+        return id;
+      },
+      instantWin: () => {
+        if (!enemy || (mode !== "fight" && mode !== "intro")) return false;
+        mode = "fight";
+        if (enemy.kind === "firstLegend" && (enemy.legendPhase | 0) < 2 && !enemy.revealPending) {
+          beginVarroReveal(enemy);
+          return true;
+        }
+        waveQueue = null;
+        partner = null;
+        killEnemy(enemy);
+        return true;
+      },
+      instantDefeat: () => {
+        if (!player || !player.alive || (mode !== "fight" && mode !== "intro")) return false;
+        mode = "fight";
+        killPlayer();
+        return true;
+      },
+      triggerVerdict: (kind) => {
+        const blood = String(kind || "").toLowerCase() !== "mercy";
+        if (mode === "rival-fate") {
+          if (verdict) verdict._fatePicked = true;
+          resolveRivalFateChoice(!!blood);
+        }
+        return { mode, blood };
+      },
+      forceVarroReveal: () => {
+        if (!enemy || enemy.kind !== "firstLegend") return false;
+        beginVarroReveal(enemy);
+        return true;
+      },
+      finishVarroReveal: () => {
+        if (!enemy || enemy.kind !== "firstLegend") return false;
+        finishVarroReveal(enemy);
+        return true;
+      },
+      forceVarroPhase2: () => {
+        if (!enemy || enemy.kind !== "firstLegend") {
+          window.__RWB_DEV_HOOKS__.startFight("act5-varro");
+        }
+        if (!enemy || enemy.kind !== "firstLegend") return false;
+        if ((enemy.legendPhase | 0) < 2) finishVarroReveal(enemy);
+        return true;
+      },
+      reloadFromStorage: () => {
+        meta = window.GS_CAREER.load();
+        const saved = window.GS_CAREER.loadRun && window.GS_CAREER.loadRun();
+        if (saved) {
+          run = saved;
+          prisonerName = saved.name;
+          act = 2;
+          player = makePlayer();
+          if (mode === "hub" || mode === "title") {
+            if (mode === "title") resumeCareer();
+            else refreshHub();
+          }
+        } else if (mode === "hub") {
+          bootTitle();
+        }
+        return true;
+      },
+      hub: () => { if (run) returnToTown(); },
+      title: () => bootTitle(),
+    };
+  }
 
   document.documentElement.classList.add("gs-booting");
   if (window.GS_ASSETS && window.GS_ASSETS.loadAll) {

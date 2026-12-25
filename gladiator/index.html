@@ -223,6 +223,8 @@
   </div>
 </div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
+<!-- Dev sandbox boot: inert unless ?dev=1 / ?devtools=1. Must precede save modules. -->
+<script src="dev-sandbox.js?v=sandbox1"></script>
 <script src="sprites.js"></script>
 <script src="assets.js?v=motion"></script>
 <script src="frames.js?v=1"></script>
@@ -240,5 +242,15 @@
 <script src="story.js?v=hall1"></script>
 <script src="betting.js?v=hall1"></script>
 <script src="game.js?v=hall1"></script>
+<script>
+/* Dynamically load Dev Tools only when the sandbox is active. */
+(function () {
+  if (!window.__RWB_DEV_ACTIVE__) return;
+  var s = document.createElement("script");
+  s.src = "dev-tools.js?v=sandbox1";
+  s.defer = true;
+  document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>
