@@ -449,14 +449,16 @@
     const f = typeof currentCareerFight === "function" ? currentCareerFight() : null;
     if (!f) return "mid";
     if (run && run.fire) return "big";
-    if (f.final || f.kind === "aelia" || f.kind === "varro" || f.kind === "vesper" || f.tier === "booked" || f.venue === "finals") return "big";
+    if (f.final || f.kind === "aelia" || f.kind === "varro" || f.kind === "vesper" ||
+        f.kind === "executioner" || f.kind === "firstLegend" ||
+        f.tier === "booked" || f.venue === "finals" || f.venue === "rigged") return "big";
     if (run && run.endless && (run.endlessWave | 0) >= 5) return "big";
     return "mid";
   }
 
   function arenaKey() {
     if (riot || venue === "riot") return "riot";
-    if (venue === "finals") return "finals";
+    if (venue === "finals" || venue === "rigged") return "finals";
     if (venue === "colosseum") return "colosseum";
     if (venue === "provincial") return "provincial";
     if (venue === "street") return "street";
@@ -935,6 +937,12 @@
       if (kind === "pillar") hazards.push({ kind: "pillar", x: s.x, y: s.y, r: 10, solid: true });
       else if (kind === "brazier") hazards.push({ kind: "brazier", x: s.x, y: s.y, r: 12, burn: 0, heat: 6 });
       else if (kind === "spikes") hazards.push({ kind: "spikes", x: s.x, y: s.y, r: 16, phase: 0, on: false, dmg: 10 });
+      else if (kind === "trapdoor") {
+        hazards.push({
+          kind: "trapdoor", x: s.x, y: s.y, r: 18, phase: i * 0.7, on: false, dmg: 14,
+          jammed: false, cycles: 0,
+        });
+      }
     });
   }
 
@@ -999,7 +1007,10 @@
 
   function spawnEnemy(kind) {
     const k = KINDS[kind];
-    const level = run && !riot && !exhibition && !spectator && !run.endless
+    const card = (typeof currentCareerFight === "function") ? currentCareerFight() : null;
+    const act5 = !!(card && card.act5);
+    /* Act V finale uses fixed HP — Phase 1 stays intentionally trivial. */
+    const level = (!act5 && run && !riot && !exhibition && !spectator && !run.endless)
       ? window.GS_CAREER.pressure(run) : 0;
     const hp = Math.round(k.hp * (1 + level * 0.15));
     const grudge = run?.grudge && run.grudge === run.currentId;
@@ -1012,6 +1023,8 @@
       pattern: null, phase: 0, phaseT: 0, phaseEntered: false, didHit: false,
       parryOpen: false, thinkT: 0.85, lastPat: null, spinT: 0,
       speedBoostT: 0, prideReady: false,
+      legendPhase: kind === "firstLegend" ? 1 : 0,
+      mirrorAnswered: false,
     };
   }
 
@@ -1063,6 +1076,7 @@
       sandKick: !!src.sandKick,
       veteranBrace: !!src.veteranBrace,
       prideFury: !!src.prideFury,
+      mirrorSalute: !!src.mirrorSalute,
     };
     e.phase = 0;
     e.phaseT = 0;
@@ -1098,7 +1112,8 @@
     bump(0.12, 0.85, fallen.x - player.x, fallen.y - player.y);
     sfx("heavy");
     addHype(18, "kill");
-    const bossy = fallen.kind === "boss" || fallen.kind === "aelia" || fallen.kind === "varro" || fallen.kind === "lion";
+    const bossy = fallen.kind === "boss" || fallen.kind === "aelia" || fallen.kind === "varro" ||
+      fallen.kind === "lion" || fallen.kind === "executioner" || fallen.kind === "firstLegend";
     if (bossy) {
       slowMoT = 0.85;
       timeScale = 0.35;
@@ -1323,6 +1338,12 @@
         odds = 0;
       }
     }
+    /* Act V finale bouts: no thumbs — the house already chose blood. */
+    if (won && card && card.act5) {
+      blood = true;
+      odds = 100;
+      fateChoice = false;
+    }
     const wave = run && run.endless ? run.endlessWave + 1 : 0;
     const deciding = (won && card && card.storyRival === "drusus")
       ? "The stands beg… you do not."
@@ -1450,6 +1471,17 @@
         (riot.round < 4 ? " · +" + (blood ? 16 : 34) + " HP" : "");
     } else if (act === 1) {
       result = gateOpen ? "The Pit Boss falls. You are free." : "No mercy in the pit. You advance.";
+    } else if (currentCard() && currentCard().act5Bout === "executioner") {
+      call = "House beaten!";
+      result = "The stands realize you beat Rome's rigged house. Nix leads the roar.";
+      floater(ARENA.cx, 48, "NUCLEAR", "#ff2d4a");
+      crowdReact(1);
+      sfx("roar");
+    } else if (currentCard() && currentCard().act5Bout === "varro") {
+      call = "The First Legend falls!";
+      result = "“I hope you're stronger than I was.”";
+      floater(ARENA.cx, 48, "VARRO FALLS", "#ffe14a");
+      crowdReact(1);
     } else if (storyRival === "drusus" && blood) {
       call = "Blood!";
       run.gold += 10;
@@ -1830,11 +1862,22 @@
       e.vy += Math.sin(ang) * 100 * kbMul;
       if (wasShowboat) {
         interruptShowboat(e);
+      } else if (e.pattern && e.pattern.mirrorSalute) {
+        floater(e.x, e.y - 36, "MIRROR BROKEN", "#3ecfcf");
+        e.mirrorOpen = false;
+        e.pattern = null;
+        e.hitstun = Math.max(e.hitstun, 0.4);
+        addHype(10, "hit");
+        sfx("crit");
       } else if (e.pattern && !e.pattern.superArmor) {
         e.pattern = null;
       }
     }
     if (e.hp <= 0) {
+      if (e.kind === "firstLegend" && (e.legendPhase | 0) < 2 && !e.revealPending) {
+        beginVarroReveal(e);
+        return;
+      }
       killEnemy(e);
       return;
     }
@@ -2111,6 +2154,12 @@
         player.action = "none";
         rally.salutes++;
         sing(bout?.title === "star" ? 35 : 20);
+        /* Answer Varro's Mirror Salute mid-windup with Q. */
+        if (enemy && enemy.alive && enemy.mirrorOpen) {
+          enemy.mirrorAnswered = true;
+          floater(player.x, player.y - 34, "ANSWERED", "#3ecfcf");
+          floater(enemy.x, enemy.y - 34, "CONTESTED", "#ffe14a");
+        }
         /* Act III foreshadow: High Box may silently mirror a marble Q salute. */
         if (window.GS_STORY && window.GS_STORY.noteSalute) {
           const cf = (typeof currentCareerFight === "function") ? currentCareerFight() : null;
@@ -2189,9 +2238,34 @@
     if (ph && ph.sigCall) {
       floater(e.x, e.y - 36, ph.sigCall, ph.sigColor || "#ffe14a");
       if (ph.sigSfx) sfx(ph.sigSfx);
-    } else if (ph && ph.feintCall && e && e.kind === "quintus") {
-      floater(e.x, e.y - 36, "MEASURED FEINT!", "#e8c070");
+    } else if (ph && ph.feintCall && e && (e.kind === "quintus" || e.kind === "firstLegend")) {
+      floater(e.x, e.y - 36, "FEINT!", e.kind === "firstLegend" ? "#ffe14a" : "#e8c070");
       sfx("feint");
+    }
+    if (ph && ph.mirrorWindup && e) {
+      e.mirrorAnswered = false;
+      e.mirrorOpen = true;
+      floater(e.x, e.y - 44, "ANSWER WITH Q?", "#ffe14a");
+    }
+    if (ph && ph.mirrorSteal && e) {
+      e.mirrorOpen = false;
+      if (e.mirrorAnswered) {
+        floater(e.x, e.y - 36, "CONTESTED!", "#3ecfcf");
+        addHype(8, "salute");
+        e.hitstun = Math.max(e.hitstun, 0.35);
+        e.pattern = null;
+        e.thinkT = 0.4;
+        sfx("crowd");
+      } else {
+        const stolen = Math.min(28, Math.max(12, Math.round(hype * 0.35)));
+        hype = Math.max(0, hype - stolen);
+        e.speedBoostT = Math.max(e.speedBoostT || 0, 3.2);
+        floater(e.x, e.y - 36, "HYPE STOLEN", "#ff2d4a");
+        floater(ARENA.cx, 48, "VAR-RO", "#ffe14a");
+        crowdBoo(0.4);
+        sfx("crowd");
+        if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.55);
+      }
     }
     if (ph && ph.showboatFinish) finishShowboat(e);
     if (ph && ph.tag === "strike" && ph.hit && ph.hit.sandBlind) {
@@ -2872,7 +2946,7 @@
     const index = riot ? [0,1,2,4,3][riot.round] : act === 1 ? [0,3,2,1][fightIndex] :
       (run.wins + (run.endless ? run.endlessWave : 0) + 1) % DARES.length;
     let request = DARES[index];
-    if (bout) {
+    if (bout && bout.crowd) {
       // The permanent crowd goal and timed dare should invite different moves.
       const gift = bout.crowd.gift;
       if (gift==="rose" && request[0]==="combo") request=DARES[0];
@@ -2928,6 +3002,145 @@
     announce(warning + ". Phase " + stage);
     burst(e.x,e.y-12,"#ff397a",28,66);
     bump(0.1,0.8);
+  }
+
+  /** Act V · 0%-HP fakeout: Phase 1 empty bar → glove/scar reveal → Phase 2 refill. */
+  function beginVarroReveal(e) {
+    if (!e || e.revealPending) return;
+    e.revealPending = true;
+    e.hp = 0;
+    e.alive = true;
+    e.pattern = null;
+    e.hitstun = 0;
+    e.vx = e.vy = 0;
+    player.action = "none";
+    player.vx = player.vy = 0;
+    taps.clear();
+    slowMoT = 1.1;
+    timeScale = 0.28;
+    bump(0.14, 1.0);
+    sfx("horn");
+    if (window.GS_AUDIO) {
+      if (window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.8);
+      if (window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("finisher");
+    }
+    showBanner(
+      "Empty bar",
+      "The Leader of Rome",
+      "He does not fall. The gilded left glove starts to come off…",
+      2.4
+    );
+    floater(e.x, e.y - 40, "…?", "#ffe14a");
+    announce("The bar is empty. He is not.");
+    if (window.GS_STORY) {
+      const st = window.GS_STORY.getState && window.GS_STORY.getState();
+      if (st) {
+        st.flags["act5-varro-revealing"] = true;
+        if (window.GS_STORY.save) window.GS_STORY.save(st);
+      }
+      if (window.GS_STORY.showHighBoxScar) window.GS_STORY.showHighBoxScar();
+      window.GS_STORY.onClose(() => {
+        finishVarroReveal(e);
+      });
+      const opened = window.GS_STORY.forceBeat && window.GS_STORY.forceBeat("leader-act5-reveal");
+      if (!opened) {
+        /* Fallback if beat missing — still enter Phase 2. */
+        setTimeout(() => finishVarroReveal(e), 2200);
+      }
+    } else {
+      setTimeout(() => finishVarroReveal(e), 2200);
+    }
+  }
+
+  function finishVarroReveal(e) {
+    if (!e || (e.legendPhase | 0) >= 2) return;
+    e.revealPending = false;
+    e.legendPhase = 2;
+    e.stage = 2;
+    e.alive = true;
+    /* Phase 2 health bar refills from 0% → 100% — bigger, meaner bar. */
+    e.hpMax = Math.max(e.hpMax, 340);
+    e.hp = e.hpMax;
+    e.speed = Math.round(Math.max(e.speed, 26) * 1.55);
+    e.thinkGap = 0.14;
+    e.prefer = 30;
+    e.enraged = true;
+    e.pattern = null;
+    e.thinkT = 0.55;
+    e.weapon = {
+      len: 26, thick: 1, color: "#ffe14a", edge: "#ff2d4a", jagged: true,
+    };
+    if (window.GS_STORY) {
+      const st = window.GS_STORY.getState && window.GS_STORY.getState();
+      if (st) {
+        st.flags["crown-scar-revealed"] = true;
+        st.flags["leader-named"] = true;
+        st.flags["act5-varro-phase2"] = true;
+        st.leaderName = (window.GS_STORY_DATA && window.GS_STORY_DATA.LEADER &&
+          window.GS_STORY_DATA.LEADER.realName) || "Varro";
+        if (window.GS_STORY.save) window.GS_STORY.save(st);
+      }
+      /* Restore default hub-refresh close hook after the reveal. */
+      window.GS_STORY.onClose(() => {
+        if (mode === "hub") refreshHub();
+      });
+    }
+    hideBanner();
+    showBanner(
+      "VARRO — THE FIRST LEGEND",
+      "Champion of Rome — Twenty Years Undefeated",
+      "VAR-RO. VAR-RO. VAR-RO.",
+      2.6
+    );
+    floater(ARENA.cx, 44, "VAR-RO", "#ffe14a");
+    floater(ARENA.cx, 58, "PHASE 2", "#ff2d4a");
+    announce("Varro. The First Legend. Phase two.");
+    sfx("roar");
+    sfx("crowd");
+    if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
+    bump(0.12, 0.9);
+    worldFlash = 0.55;
+    mode = "fight";
+    syncHud();
+  }
+
+  function act5RivalPerks() {
+    if (!window.GS_STORY || !window.GS_STORY.missionBonus) {
+      return { arenaSaboteur: false, streetCaptain: false, throneCompanion: false };
+    }
+    try { return window.GS_STORY.missionBonus(); } catch (err) {
+      return { arenaSaboteur: false, streetCaptain: false, throneCompanion: false };
+    }
+  }
+
+  function jamRiggedTraps(reason) {
+    let n = 0;
+    hazards.forEach((h) => {
+      if (h.kind !== "trapdoor") return;
+      h.jammed = true;
+      h.on = false;
+      n += 1;
+    });
+    if (n) {
+      floater(ARENA.cx, 42, reason || "TRAP JAMMED", "#3ecfcf");
+      sfx("feint");
+      if (window.GS_STORY && window.GS_STORY.showToast) {
+        window.GS_STORY.showToast("Quintus", "Gate weights — jammed. Surveyor math.", {
+          kind: "", duration: 3600, portrait: "nix",
+        });
+      }
+    }
+    return n;
+  }
+
+  function spawnAct5Fight(fightId) {
+    if (!run || !window.GS_CAREER) return false;
+    const f = window.GS_CAREER.fightById(fightId);
+    if (!f) return false;
+    run.currentId = fightId;
+    if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    beginCareerFight();
+    return true;
   }
 
   // A telegraphed projectile hangs in the air for one second. A wave can hit only once.
@@ -3433,11 +3646,67 @@
     if (f.storyRival === "drusus") {
       sub = "They will beg for him. You will not spare him. " + sub;
     }
+    if (f.act5Bout === "executioner") {
+      sub = "Felix's last proxy. Rigged sand. " + sub;
+      introT = 2.2;
+    }
+    if (f.act5Bout === "varro") {
+      sub = "Gilded glove on. Holding back. " + sub;
+      introT = 2.2;
+    }
     showBanner(f.kicker, f.title, sub, introT);
     announce(f.kicker + ". " + f.title + ".");
     if (window.GS_STORY && window.GS_STORY.crowdCold && window.GS_STORY.crowdCold()) {
       floater(ARENA.cx, 44, "COLD STANDS", "#9a9088");
       crowdBoo(0.35);
+    }
+    if (f.act5Bout === "executioner") {
+      const perks = act5RivalPerks();
+      if (perks.arenaSaboteur) {
+        floater(ARENA.cx, 40, "QUINTUS · GATE MATH", "#3ecfcf");
+        if (window.GS_STORY && window.GS_STORY.showToast) {
+          window.GS_STORY.showToast(
+            "Quintus",
+            "Trapdoor weights — I know these gates. Wait for the house to tip its hand.",
+            { kind: "", duration: 4200 }
+          );
+        }
+      }
+      if (perks.streetCaptain) {
+        setTimeout(() => {
+          floater(ARENA.cx, 52, "TITUS · BLIND SPOT", "#ff3db8");
+          if (window.GS_STORY && window.GS_STORY.showToast) {
+            window.GS_STORY.showToast(
+              "Titus",
+              "From the grates — his left after the slam! Take the opening!",
+              { kind: "", duration: 4000 }
+            );
+          }
+          if (enemy) enemy.titusTip = true;
+        }, 900);
+      }
+      if (perks.throneCompanion) {
+        setTimeout(() => {
+          floater(ARENA.cx, 64, "SABINA · STEADY", "#7ef0f0");
+          if (window.GS_STORY && window.GS_STORY.showToast) {
+            window.GS_STORY.showToast(
+              "Sabina",
+              "She watches from the rail. One crisp look. Your nerve holds.",
+              { kind: "", duration: 3800 }
+            );
+          }
+          hype = Math.min(100, hype + 12);
+        }, 1400);
+      }
+      /* Without Quintus, traps stay dirty. With him, first open gets jammed. */
+      if (!perks.arenaSaboteur) {
+        floater(120, 70, "WEIGHTED SAND", "#e23b32");
+      }
+    }
+    if (f.act5Bout === "varro" && enemy) {
+      enemy.legendPhase = 1;
+      enemy.bossTitle = "THE LEADER OF ROME";
+      enemy.bossSub = "Gilded Glove On";
     }
     sfx("horn");
     syncMusicScene(true);
@@ -3481,7 +3750,92 @@
         storyRival: f.storyRival || null,
         act4Fate: !!verdict.act4Fate,
         _fateResolved: !!verdict.act4Fate,
+        act5Bout: f.act5Bout || null,
       });
+    }
+    /* Act V Bout 1 → nuclear crowd → Bout 2 Varro. */
+    if (f.act5Bout === "executioner") {
+      if (window.GS_STORY) {
+        const st = window.GS_STORY.getState && window.GS_STORY.getState();
+        if (st) {
+          st.flags["act5-executioner-done"] = true;
+          if (window.GS_STORY.save) window.GS_STORY.save(st);
+        }
+        if (window.GS_STORY.showToast) {
+          window.GS_STORY.showToast(
+            "Nix · The stands",
+            "You beat Rome's rigged house. Nix leads the roar. The High Box has no proxies left.",
+            { kind: "highbox", duration: 4800, portrait: "nix" }
+          );
+        }
+      }
+      showBanner(
+        "House beaten",
+        "The stands go nuclear",
+        "Nix leads the roar. The Chair steps down.",
+        2.4
+      );
+      floater(ARENA.cx, 44, "HOUSE BEATEN", "#ff2d4a");
+      crowdReact(1);
+      sfx("roar");
+      sfx("crowd");
+      /* Heal a notch before the real final. */
+      if (player) {
+        player.hp = Math.min(player.hpMax, Math.max(player.hp, Math.round(player.hpMax * 0.72)));
+        if (run) run.hp = Math.ceil(player.hp);
+      }
+      setTimeout(() => {
+        spawnAct5Fight("act5-varro");
+      }, 2400);
+      return;
+    }
+    /* Act V Bout 2 → accession / Felix judgment. */
+    if (f.act5Bout === "varro") {
+      if (window.GS_STORY) {
+        const st = window.GS_STORY.getState && window.GS_STORY.getState();
+        if (st) {
+          st.flags["act5-varro-defeated"] = true;
+          st.flags["crown-scar-revealed"] = true;
+          st.flags["leader-named"] = true;
+          if (window.GS_STORY.save) window.GS_STORY.save(st);
+        }
+      }
+      showBanner(
+        "VARRO FALLS",
+        "“I hope you're stronger than I was.”",
+        "The Chair waits. Take it.",
+        2.8
+      );
+      floater(ARENA.cx, 48, "THE CHAIR", "#ffe14a");
+      sfx("horn");
+      if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.7);
+      setTimeout(() => {
+        resetArenaFx();
+        hideBanner();
+        enemy = null;
+        partner = null;
+        corpses = [];
+        venue = "street";
+        mode = "hub";
+        hubSheet = "gate";
+        player.x = 160;
+        player.y = 128;
+        player.vx = player.vy = 0;
+        player.action = "none";
+        player.alive = true;
+        if (run) {
+          run.hp = Math.ceil(player.hp);
+          if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+        }
+        refreshHub();
+        syncMusicScene(true);
+        if (window.GS_STORY && window.GS_STORY.beginAct5Accession) {
+          window.GS_STORY.beginAct5Accession();
+        } else if (window.GS_STORY && window.GS_STORY.forceBeat) {
+          window.GS_STORY.forceBeat("leader-act5-accession");
+        }
+      }, 2800);
+      return;
     }
     if (f.final) {
       finishChampion();
@@ -3810,12 +4164,40 @@
             }
           }
         }
+      } else if (h.kind === "trapdoor") {
+        if (h.jammed) {
+          h.on = false;
+          return;
+        }
+        const prev = h.on;
+        h.phase = (h.phase || 0) + dt;
+        h.on = (h.phase % 3.2) > 2.15;
+        if (h.on && !prev) {
+          h.cycles = (h.cycles | 0) + 1;
+          sandBurst(h.x, h.y, 8);
+          floater(h.x, h.y - 18, "TRAPDOOR", "#e23b32");
+          /* Quintus arena saboteur: jam after the house tips its hand once. */
+          const perks = act5RivalPerks();
+          if (perks.arenaSaboteur && h.cycles >= 1 && !hazards.some((x) => x.kind === "trapdoor" && x.jammed)) {
+            jamRiggedTraps("QUINTUS · JAMMED");
+          }
+        }
+        if (h.on && mode === "fight" && player && player.alive && player.iFrames <= 0) {
+          if (Math.hypot(player.x - h.x, player.y - h.y) < h.r) {
+            if (!h._tick || time - h._tick > 0.55) {
+              h._tick = time;
+              hurtPlayer(h.dmg || 14, h.x, h.y, 0.22, 80);
+              burst(player.x, player.y, "#9a1028", 8, 36);
+              player.slowT = Math.max(player.slowT || 0, 1.1);
+            }
+          }
+        }
       }
     });
   }
 
   function updateParticles(dt) {
-    if (mode !== "hub" && (venue === "pit" || venue === "finals" || venue === "colosseum")) {
+    if (mode !== "hub" && (venue === "pit" || venue === "finals" || venue === "rigged" || venue === "colosseum")) {
       hazards.forEach((h) => {
         if (h.kind === "brazier" && Math.random() < dt * 8) ember(h.x, h.y - 6);
       });
@@ -3927,6 +4309,14 @@
       return;
     }
     if (mode === "paused" || mode === "dead" || mode === "mercy" || mode === "rival-fate" || mode === "free" || mode === "champion" || mode === "codex") return;
+    /* Mid-fight Act V reveal dialogue freezes the sand. */
+    if (window.GS_STORY && window.GS_STORY.isOpen() && (mode === "fight" || mode === "intro")) {
+      if (bannerT > 0) {
+        bannerT -= step;
+        if (bannerT <= 0) hideBanner();
+      }
+      return;
+    }
 
     if (mode === "hub") {
       if (bannerT > 0) {
@@ -4162,7 +4552,8 @@
     let tint = null;
     if (!isPlayer && ent.enraged) tint = "rgba(255,50,30,0.38)";
     if (!isPlayer && ph && ph.tag === "roar") tint = "rgba(255,40,20,0.55)";
-    if (!isPlayer && (ent.kind === "boss" || ent.kind === "aelia" || ent.kind === "varro")) {
+    if (!isPlayer && (ent.kind === "boss" || ent.kind === "aelia" || ent.kind === "varro" ||
+        ent.kind === "executioner" || ent.kind === "firstLegend")) {
       tint = tint || "rgba(255,225,74,0.18)";
     }
     const flash = isPlayer ? player.flash : ent.flash;
@@ -4187,7 +4578,8 @@
     const pounce = fx && !reduceMotion && striking && (ent.kind === "hound" || ent.kind === "lion");
     const air = pounce ? Math.sin(Math.PI * clamp(ent.phaseT / ph.t, 0, 1)) * 7 : 0;
     const windup = fx && !dead && ph?.tag === "windup" && ph.flare && ph.t - ent.phaseT <= ph.flare;
-    const bossScale = (!isPlayer && (ent.kind === "boss" || ent.kind === "aelia" || ent.kind === "varro")) ? 1.18 : 1;
+    const bossScale = (!isPlayer && (ent.kind === "boss" || ent.kind === "aelia" || ent.kind === "varro" ||
+      ent.kind === "executioner" || ent.kind === "firstLegend")) ? 1.18 : 1;
 
     if (isPlayer && player.action === "dodge") {
       player.trail.forEach((tr, i) => {
@@ -4516,7 +4908,7 @@
   }
 
   function drawMarbleStands(g) {
-    const finals = venue === "finals";
+    const finals = venue === "finals" || venue === "rigged";
     g.fillStyle = finals ? "#140810" : "#121018";
     g.fillRect(0, 0, W, 38);
     drawCrowdRow(g, 18, 1);
@@ -4556,7 +4948,7 @@
 
   function drawStands(g) {
     if (venue === "provincial") { drawWoodStands(g); return; }
-    if (venue === "colosseum" || venue === "finals") { drawMarbleStands(g); return; }
+    if (venue === "colosseum" || venue === "finals" || venue === "rigged") { drawMarbleStands(g); return; }
     g.fillStyle = "#08060a";
     g.fillRect(0, 0, W, 40);
     drawCrowdRow(g, 18, 1);
@@ -5020,7 +5412,7 @@
     } else if (!painted && venue === "colosseum") {
       g.fillStyle = "rgba(46, 240, 224, 0.04)";
       g.fillRect(0, 0, W, H);
-    } else if (!painted && venue === "finals") {
+    } else if (!painted && (venue === "finals" || venue === "rigged")) {
       g.fillStyle = "rgba(255, 61, 184, 0.07)";
       g.fillRect(0, 0, W, H);
     }
@@ -5098,6 +5490,21 @@
             g.fillRect(sx, sy, 3, 2);
             g.fillStyle = "#ff2d4a";
           }
+        }
+      } else if (h.kind === "trapdoor") {
+        const on = h.on && !h.jammed;
+        g.fillStyle = h.jammed ? "#1a3a3a" : (on ? "#3a0810" : "#1a1218");
+        g.fillRect(Math.round(h.x - 14), Math.round(h.y - 6), 28, 12);
+        g.fillStyle = h.jammed ? "#3ecfcf" : (on ? "#ff2d4a" : "#5a4038");
+        g.fillRect(Math.round(h.x - 14), Math.round(h.y - 6), 28, 2);
+        g.fillRect(Math.round(h.x - 14), Math.round(h.y + 4), 28, 2);
+        if (on) {
+          g.fillStyle = "#9a1028";
+          g.fillRect(Math.round(h.x - 10), Math.round(h.y - 3), 20, 6);
+        }
+        if (h.jammed) {
+          g.fillStyle = "#3ecfcf";
+          g.fillRect(Math.round(h.x - 2), Math.round(h.y - 8), 4, 4);
         }
       }
     });
@@ -5248,7 +5655,7 @@
 
     livingFoes().forEach((foe) => {
       const ph = currentPhase(foe);
-      const boss = ["boss","varro","aelia","vesper"].includes(foe.kind);
+      const boss = ["boss","varro","aelia","vesper","executioner","firstLegend"].includes(foe.kind);
       const spec = window.GS_ASSETS?.DRAW[artSpriteKey(foe,false)];
       const barW = boss ? 34 : 22;
       const headH = Math.ceil((spec?.h || 32) * (boss && foe.kind !== "vesper" ? 1.18 : 1)) + 6;
@@ -5397,11 +5804,43 @@
       pips[i].classList.toggle("done", act === 1 && (i < fightIndex || (mode === "free" && i <= fightIndex)));
     }
     const bossEl = $("boss-bar");
-    const bossy = enemy && enemy.alive && (enemy.kind === "boss" || enemy.kind === "aelia" || enemy.kind === "varro" || enemy.kind === "lion" || enemy.kind === "vesper" || (run && run.endless && (run.endlessWave | 0) >= 5));
+    const bossy = enemy && enemy.alive && (enemy.kind === "boss" || enemy.kind === "aelia" || enemy.kind === "varro" ||
+      enemy.kind === "lion" || enemy.kind === "vesper" || enemy.kind === "executioner" || enemy.kind === "firstLegend" ||
+      (run && run.endless && (run.endlessWave | 0) >= 5));
     if (bossEl) {
-      bossEl.hidden = !(bossy && (mode === "fight" || mode === "intro"));
+      bossEl.hidden = !(bossy && (mode === "fight" || mode === "intro" || (enemy && enemy.revealPending)));
       if (!bossEl.hidden) {
-        $("boss-name").textContent = (enemy.kind === "vesper" ? "Phase " + enemy.stage + " · " : "") + Math.ceil(enemy.hp) + " HP";
+        let label = Math.ceil(Math.max(0, enemy.hp)) + " HP";
+        if (enemy.kind === "vesper") label = "Phase " + enemy.stage + " · " + label;
+        else if (enemy.kind === "executioner") label = "HIGH BOX EXECUTIONER · " + label;
+        else if (enemy.kind === "firstLegend") {
+          if ((enemy.legendPhase | 0) >= 2) {
+            label = "VARRO — THE FIRST LEGEND · " + label;
+            bossEl.dataset.phase = "2";
+          } else {
+            label = "THE LEADER OF ROME · " + label;
+            bossEl.dataset.phase = "1";
+          }
+        } else {
+          bossEl.removeAttribute("data-phase");
+        }
+        $("boss-name").textContent = label;
+        const sub = $("boss-sub");
+        if (sub) {
+          if (enemy.kind === "firstLegend" && (enemy.legendPhase | 0) >= 2) {
+            sub.hidden = false;
+            sub.textContent = "Champion of Rome — Twenty Years Undefeated";
+          } else if (enemy.kind === "firstLegend") {
+            sub.hidden = false;
+            sub.textContent = "Gilded Glove On";
+          } else if (enemy.kind === "executioner") {
+            sub.hidden = false;
+            sub.textContent = "Praetorian Brute · Rigged House";
+          } else {
+            sub.hidden = true;
+            sub.textContent = "";
+          }
+        }
         $("boss-fill").style.transform = "scaleX(" + Math.max(0, enemy.hp / enemy.hpMax) + ")";
       }
     }
@@ -5719,6 +6158,9 @@
       phaseTag: enemy.pattern && enemy.pattern.phases[enemy.phase] && enemy.pattern.phases[enemy.phase].tag,
       speedBoostT: enemy.speedBoostT || 0,
       prideReady: !!enemy.prideReady,
+      legendPhase: enemy.legendPhase | 0,
+      revealPending: !!enemy.revealPending,
+      mirrorOpen: !!enemy.mirrorOpen,
     } : null,
     player: () => player ? {
       hp: player.hp,
@@ -5781,6 +6223,27 @@
         deadBlurb: $("dead-blurb") && $("dead-blurb").textContent,
       };
     },
+    /* Act V finale QA helpers. */
+    spawnAct5: (id) => spawnAct5Fight(id || "act5-executioner"),
+    forceVarroReveal: () => {
+      if (!enemy || enemy.kind !== "firstLegend") return false;
+      beginVarroReveal(enemy);
+      return true;
+    },
+    finishVarroReveal: () => {
+      if (!enemy || enemy.kind !== "firstLegend") return false;
+      finishVarroReveal(enemy);
+      return true;
+    },
+    jamTraps: () => jamRiggedTraps("DEBUG JAM"),
+    bossHud: () => ({
+      name: $("boss-name") && $("boss-name").textContent,
+      sub: $("boss-sub") && !$("boss-sub").hidden ? $("boss-sub").textContent : null,
+      phase: $("boss-bar") && $("boss-bar").dataset.phase || null,
+      hp: enemy ? enemy.hp : null,
+      hpMax: enemy ? enemy.hpMax : null,
+      legendPhase: enemy ? enemy.legendPhase : null,
+    }),
   };
 
   document.documentElement.classList.add("gs-booting");

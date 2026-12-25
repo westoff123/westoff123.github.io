@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Acts I–V playable in code (Crown narrative + NG+). **Six named rivals** locked: fights 1–4 mercy streak, Drusus fight-5 kill, **Act IV Spare/Kill permadeath** for the five survivors, rival-beats-you lines. Leader **final boss combat** remains deferred.  
+**Status:** Acts I–V playable in code (Crown narrative + NG+). **Six named rivals** locked: fights 1–4 mercy streak, Drusus fight-5 kill, **Act IV Spare/Kill permadeath** for the five survivors, rival-beats-you lines. **Act V Rigged Executioner + two-phase Varro finale** are live.  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---
@@ -101,27 +101,33 @@ Two small, crucial beats (player picked **1/2** for Act III):
 - Steps forward for the **first time ever** to demand **mercy** for you during Felix’s rigged-loss mission.
 - Then **double-crosses** you with Felix to rig the final Crown bout.
 
-#### Act V — The Crown (narrative climax in code; boss fight deferred)
+#### Act V — The Crown (finale combat + accession · **live**)
 
-**Built now (narrative / dialogue):**
+**Bout 1 — The Rigged Executioner**
 
-- Face-to-face High Box confrontation (portrait stage + crown flash).
-- Gilded left glove comes off → **torn-shackle scar** reveal → he was the First Legend.
-- Real name revealed for the first time: **Severus** (stayed nickname-only through Acts I–IV).
-- Unsentimental truth of the cycle (crowd hunger + Empire blood tax).
+- Before the Leader steps down, Felix and the High Box send a juiced **High Box Executioner / Praetorian Brute** with dirty arena rigging (trapdoors / weighted gates).
+- **Spared rival payoffs** (`rivalPerks`):
+  - **Quintus** (`arenaSaboteur`): jams trapdoor / gate weights mid-fight after the house tips its hand.
+  - **Titus** (`streetCaptain`): shouts the Executioner's blind spot from the grates.
+  - **Sabina** (`throneCompanion`): steadying look from the rail — nerve holds.
+- Winning sends the stands nuclear — Nix leads the roar; the High Box has no proxies left.
+
+**Bout 2 — Two-phase final boss: VARRO — THE FIRST LEGEND**
+
+- **Phase 1 — THE LEADER OF ROME (gilded glove on):** almost trivial — stiff, ceremonial, predictable. Empty the bar thinking *“Wait, that's it?!”*
+- **0%-HP fakeout (the big moment):** he does **not** die. Combat pauses. Glove off → torn-shackle scar → left hand raised in your `Q` salute. Arena silent.
+  - *“Twenty years. Twenty years since anyone in this city has spoken my name…”*
+  - *“My name is Varro. And once, I was you.”*
+- **Boss bar refills to 100%** and renames live: **VARRO — THE FIRST LEGEND** / *Champion of Rome — Twenty Years Undefeated* (+ `VAR-RO` chant).
+- **Phase 2:** much harder — aggressive combos, feints, exclusive **Mirror Salute** (steals hype unless you punish or answer with `Q`).
+- Defeat line: **“I hope you're stronger than I was.”** → accession / Felix judgment / endings / New Cycle.
+
+**Also live (narrative):**
+
 - Accession: you take the Chair with good intentions; the weight closes around you.
 - Felix fate choice (pit kill → **Cassius** replaces him next cycle; spare/leash/zero → Felix returns humbled).
-- Character endings (Kaeso heartbreak, Livia pragmatic, Bran personal guard → son **Rufus** on NG+, Nix cheering, Mara pours for the new Crown).
-- New Cycle / NG+ continuity (`cycleCount`, cross-cycle echoes).
-
-> **Future feature note — Leader final boss combat not built yet.**  
-> Easton deferred the full boss fight. Slot it in later between the Crown summons and the accession / scar beat (or as a mid-confrontation phase). Canon below stays locked.
-
-- The Leader steps down from the High Box as the game’s **final boss**.
-- Combat phases use the Legend’s salute / moves; glove / scar can land mid-fight or at phase break.
-- Yields / falls → player inherits the Chair (existing narrative accession continues after).
-
-See also: [Future Gameplay & Feature Notes](#5-future-gameplay--feature-notes-not-built-yet).
+- Character endings (Kaeso heartbreak / twenty new prisoner blades, Livia pragmatic, Bran → **Rufus** on NG+, Nix cheering, Mara pours, Sabina throne companion if spared).
+- New Cycle / NG+ continuity (`cycleCount`, cross-cycle echoes). Real name: **Varro** (nickname-only through Acts I–IV).
 
 ---
 
@@ -418,12 +424,11 @@ These are **design locks / backlog**, not current scope.
 
 ### Leader of Rome — final boss fight
 
-> Deferred. Narrative Act V climax (scar reveal + accession) ships without this fight.
+> **Live.** Rigged Executioner bout → two-phase Varro (0%-HP fakeout refill) → accession handoff. VERSION 11+.
 
-- Multi-phase **Act V** finale fight (to slot into the Crown confrontation later).
-- Gilded glove removal / **torn-shackle scar** reveal mid-fight or at phase break.
-- Uses the Legend’s own **salute / moves** against you.
-- Ends with yield / fall → player inherits the Chair and the blood tax (handoff into existing accession / Felix judgment / endings).
+- Phase 1 trivial (gilded glove); Phase 2 unleashed with **Mirror Salute**.
+- Glove / torn-shackle scar / name reveal at the 0% fakeout beat.
+- Defeat → “I hope you're stronger than I was.” → Chair / Felix / endings / New Cycle.
 
 ### Post-freedom betting system (via Felix)
 
@@ -454,7 +459,7 @@ Landed in code (Act I alignment + Act II missions pass):
 | **II** | 3–5 | Legend hunt begins; bonds open | Silent High Box + sealed decree | Curiosity, first cracks |
 | **III** | Mid career | Relics, cuff, salute myth | Mirrors `Q`; glove rumor at Mara’s | Hope + unease |
 | **IV** | Late career | Rigged Dive; huge payout | First public mercy → double-cross | Love, leverage, betrayal |
-| **V** | Finale | Crown confrontation → throne → same cycle (boss fight later) | Scar reveal + yield (combat deferred) | Kaeso crushed; Nix cheering; Bran promoted; Livia pragmatic; Felix choice |
+| **V** | Finale | Rigged Executioner → two-phase Varro → throne → New Cycle | 0% fakeout scar reveal + Phase 2 | Kaeso crushed; Nix cheering; Bran promoted; Livia pragmatic; Felix choice |
 
 ---
 
@@ -466,9 +471,9 @@ Landed in code (Act I alignment + Act II missions pass):
 - Kaeso’s son (not brother) is locked.
 - Bran’s vacation / son-as-guard is the intentional “small happy” counterweight.
 - Felix never gets a tragic backstory that excuses the hustle.
-- Leader **final boss combat** and post-freedom betting are **explicitly deferred**.
-- Act V narrative climax + New Cycle continuity are **in code**; do not re-defer the scar / accession / Felix fate beats.
-- Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. Leader’s revealed name: **Severus**.
+- Act V **Rigged Executioner + two-phase Varro finale** are **in code**; do not re-defer them. Post-freedom betting remains deferred.
+- Act V accession / Felix fate / New Cycle continuity are **in code**; do not re-defer those beats.
+- Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. Leader’s revealed name: **Varro** (not Lucius Varro the marble rival).
 - Six named rivals are **canon**. **Fights 1–4 mercy streak** + **Drusus fight-5 mandatory kill / crowd betrayal** + **Act IV Spare/Kill** (both rewarded; Kill = fallen) are locked.
 - Aurelius Act IV is a **Spare/Kill centerpiece** (spare → drug-wreck comedy; kill → gilded trophy) — not clinic-only anti-mercy.
 - All six rival **signature moves** are exclusive; no sprite/frame animation changes for them.
@@ -481,4 +486,4 @@ Landed in code (Act I alignment + Act II missions pass):
 
 Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
 
-*Last updated: Act II–V Spare/Kill arcs for five survivors (permadeath on Kill); Sabina throne / Titus street captain / Decimus keepsake / Quintus odds+sabotage / Aurelius drug wreck; rival victory lines; VERSION 10.*
+*Last updated: Act V Rigged Executioner + two-phase Varro finale (0%-HP fakeout); Leader renamed Varro; Act IV Spare/Kill + rivalPerks; VERSION 11.*
