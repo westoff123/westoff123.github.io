@@ -14,8 +14,7 @@
 //   prompt: "What kind of visit?",
 //   lede: "One more question.",
 //   options: [
-//     { label: "The games", emoji: "🎮", href: "games.html" },
-//     { label: "The list", emoji: "🎁", href: "christmas.html" },
+//     { label: "The games", emoji: "🎮", href: "./" },
 //     { label: "Start over", next: "here-for" }
 //   ]
 // }
@@ -34,13 +33,7 @@ window.EASTON_GATE_CONFIG = {
           label: "Pleasure / games",
           detail: "Easton's Games. One live, two still plotting.",
           emoji: "🎮",
-          href: "games.html"
-        },
-        {
-          label: "Christmas list",
-          detail: "The wish list, and a place to request something.",
-          emoji: "🎁",
-          href: "christmas.html"
+          href: "./"
         }
       ]
     }
