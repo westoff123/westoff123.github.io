@@ -3722,10 +3722,9 @@
       once: true,
       when: { requireFlags: ["act4"], forbidFlag: "kaeso-finale-forged" },
       lines: [
-        "Kaeso’s forge is clean. Not tidy — intentional. His son’s kit sits whole on the cleared bench, dust wiped off the pegs.",
-        "He’s already shaping something new, pausing to measure it against an empty hook meant for hinges.",
-        "“When this is done, take it. After that I’m making plow blades. Door hinges. Boring beautiful things.”",
-        "He sets the hammer down like he’s already living in that week. “I cleared the bench for them.”",
+        "Kaeso’s forge is clean on purpose. Son’s kit whole on the bench. Empty hook waiting for hinges.",
+        "“When this is done, take it. After that: plow blades. Door hinges. Boring beautiful things.”",
+        "Sets the hammer down. “I cleared the bench for them.”",
       ],
       choices: [
         {
@@ -3870,10 +3869,9 @@
       once: true,
       when: { requireFlags: ["act4"] },
       lines: [
-        "Nix is chalking a fresh bracket on a crate lid, fingers stained red from pomegranate juice—or rust.",
-        "“Missed the third bout yesterday. Almost lost my mind.”",
-        "He grins and slides a wooden peg down into the dead column. “People act like it’s a sickness. I slept great last night. Best week I’ve had all year.”",
-        "“Anyway, front row’s sold out for Saturday, so I kept a stool by the rail. You’re still bleeding in the second match, right?”",
+        "Nix chalks a bracket, fingers stained pomegranate — or rust. Peg into the dead column.",
+        "“Missed the third bout yesterday. Almost lost my mind.” Grin. “Slept great. Best week all year.”",
+        "“Front row’s sold out Saturday. Kept you a stool by the rail. Still bleeding in the second match, right?”",
       ],
       choices: [
         {
@@ -3924,10 +3922,9 @@
         requireClue: "left-glove",
       },
       lines: [
-        "Mara closes the back room. One clean glass. She doesn’t bother with a smile.",
-        "“Drunk elites talk. I’ve been stitching their sentences together.”",
-        "“Felix’s palace deal. The left glove that never comes off. The prisoner who tore a cuff twenty years ago and taught the stands that salute.”",
-        "She taps the glass once. “Same scar. Same Chair. You’re not inventing anything — you’re walking into a hand-me-down.”",
+        "Mara closes the back room. One clean glass. No smile.",
+        "“Drunk elites talk. Felix’s palace deal. The left glove that never comes off. The prisoner who tore a cuff and taught that salute.”",
+        "Taps the glass. “Same scar. Same Chair. You’re walking into a hand-me-down.”",
       ],
       choices: [
         {
@@ -4012,10 +4009,9 @@
       once: true,
       when: { requireFlags: ["act4"], forbidFlag: "felix-fix-accepted" },
       lines: [
-        "Felix looks illegally rich. Silk that knows senators. Rings that know your odds before you do.",
-        "“Big job. You lose a high-stakes bout on purpose — fall pretty, crowd screams for blood.”",
-        "“My friend upstairs — call him {leaderNick} if you like nicknames — steps in for the first time and demands mercy. Per our deal.”",
-        "“You walk with a massive purse. House cap dies. Top-tier steel becomes affordable. I walk richer. Everybody eats.”",
+        "Felix looks illegally rich. Silk that knows senators.",
+        "“Big job. You lose pretty. Crowd screams blood. My friend upstairs — {leaderNick} — demands mercy. Per our deal.”",
+        "“You walk fat. House cap dies. I walk richer. Everybody eats.”",
       ],
       choices: [
         {
@@ -4275,10 +4271,9 @@
       stageClass: "crown-stage",
       when: { requireFlags: ["act5"], forbidFlag: "crown-scar-revealed" },
       lines: [
-        "The High Box is empty. The rail still holds the shape of a gilded left glove.",
-        "Then he is simply there — closer than rumor ever allowed. No clap. No decree. A man who has been watching you die and climb for seasons.",
-        "“You’ve worn every nickname they gave me,” he says. Voice dry as chalk. “High Box. Crown. Chair. Pale Man. None of them were mine.”",
-        "He raises the gilded left glove. For the first time in twenty years, he starts to pull it off.",
+        "Empty High Box. Then he’s simply there — closer than rumor allowed.",
+        "“You’ve worn every nickname they gave me,” he says. “High Box. Crown. Chair. Pale Man. None of them were mine.”",
+        "He raises the gilded left glove. Starts to pull it off.",
       ],
       choices: [
         {
@@ -5431,10 +5426,8 @@
       title: "Debt at Livia’s door",
       ledger: "A sweaty collector leaned on the clinic counter over unpaid linen while Livia stitched a dockworker’s forearm.",
       lines: [
-        "The clinic smells like vinegar and wet linen.",
-        "A man in a damp tunic leans his elbows on Livia’s counter, thumb pressing a wax tablet like it owes him rent. Sweat darkens the collar. Coin-pouch fat.",
-        "Livia doesn’t look up. She’s mid-stitch on a dockworker’s forearm — needle, wipe, pull. The dockworker stares at the ceiling and pretends this is someone else’s arm.",
-        "“Interest compounds,” the collector says. “Linen doesn’t. Pay the bill or I inventory the thread.”",
+        "Collector elbows Livia’s counter, wax tablet out, coin-pouch fat. She’s mid-stitch. Doesn’t look up.",
+        "“Interest compounds,” he says. “Linen doesn’t. Pay up or I inventory the thread.”",
       ],
       choices: [
         {
@@ -5485,10 +5478,8 @@
       title: "Grain cart riot",
       ledger: "Bread wagons stalled at the south arch. Dockworkers threw crusts and paving stones while guards held the gate.",
       lines: [
-        "South of the Yard, bread wagons sit crooked against the arch. Axle stuck. Canvas flaps. Flies doing honest work.",
-        "Dockworkers fill the alley — empty hands, loud mouths. Someone lobs a crust. Someone else finds a paving stone with better aim.",
-        "Guards hold the gate like furniture. Spears horizontal. Faces bored in the expensive way.",
-        "Bran leans on the sundial post and watches without watching. “Don’t pick a side unless you like both kinds of bruise.”",
+        "Bread wagons stuck at the south arch. Dockworkers lob crusts — then paving stones. Guards hold the gate like furniture.",
+        "Bran leans on the sundial. “Don’t pick a side unless you like both kinds of bruise.”",
       ],
       choices: [
         {
@@ -5539,11 +5530,9 @@
       title: "Drunk magistrate at Mara’s",
       ledger: "A red-striped magistrate waved his signet at The Crooked Crown and explained net work to people who bleed for a living.",
       lines: [
-        "The Crooked Crown is thick with lamp smoke and wet wool.",
-        "A magistrate in a red-striped toga owns a corner stool like it’s a throne he rented by the hour. Heavy signet ring. Wine breath. Finger pointing at nothing that asked.",
-        "He’s explaining — loudly — how to throw a net. Footwork. Timing. “Like fishing, but with men.”",
-        "The room full of people who actually bleed for a living goes quiet in the polite way that means someone is about to get a new scar.",
-        "Mara wipes a cup that doesn’t need wiping. “He’s paying. That’s the tragedy.”",
+        "Red-striped magistrate owns a corner stool, wine-breath lecturing the room on nets. “Like fishing, but with men.”",
+        "People who actually bleed for a living go politely quiet.",
+        "Mara wipes a clean cup. “He’s paying. That’s the tragedy.”",
       ],
       choices: [
         {
@@ -5594,11 +5583,9 @@
       title: "Bad iron & the forge inspector",
       ledger: "Imperial iron split under Kaeso’s hammer. A treasury clerk fined him for “spoiled quota” while sparks cooled on the bench.",
       lines: [
-        "Kaeso’s hammer comes down. The billet doesn’t sing — it coughs.",
-        "Iron splits wrong. Sparks spray the bench, the floor, the front of your shins. The smell is wet metal and somebody’s quota dying.",
-        "A clipped treasury clerk steps through the doorway already writing. Stylus. Tablet. Smile that never reaches anything.",
-        "“Spoiled imperial allotment,” he says. “Fine assessed. Pay or I padlock the quench.”",
-        "Kaeso’s tongs flex once. He doesn’t look at you. He looks at the crack in the iron like it insulted his dead.",
+        "Kaeso’s hammer comes down. The billet coughs and splits wrong. Sparks hit your shins.",
+        "Treasury clerk already writing. “Spoiled imperial allotment. Pay or I padlock the quench.”",
+        "Kaeso’s tongs flex. He stares at the crack like it insulted his dead.",
       ],
       choices: [
         {
@@ -5649,10 +5636,8 @@
       title: "Rain-soaked funeral cart",
       ledger: "A wooden cart hauled a dead fighter past the Yard in the drizzle. Alley kids tried the greaves. Bran stared at the sundial.",
       lines: [
-        "Drizzle turns the Yard stones the color of old knives.",
-        "A quiet wooden cart rolls past the gate. Canvas over a shape that used to argue. Bronze greaves still buckled — someone forgot, or someone didn’t care.",
-        "Two alley kids keep pace, fingers already working a strap. Soft clicks. Soft greed.",
-        "Bran stares at the sundial like it’s a report he has to finish. Doesn’t look at the cart. Doesn’t look at the kids. Jaw set for weather.",
+        "Funeral cart in the drizzle. Bronze greaves still buckled. Alley kids already working a strap.",
+        "Bran stares at the sundial. Doesn’t look at the cart. Doesn’t look at the kids.",
       ],
       choices: [
         {
@@ -5702,10 +5687,9 @@
       title: "Forged slips behind Nix’s stall",
       ledger: "A chalk-boy ran counterfeit betting slips behind Nix’s crate. Felix’s enforcers pinned him. Nix watched like a side match.",
       lines: [
-        "Behind Nix’s crate: brick, chalk dust, and a boy who chose the wrong afternoon to get clever.",
-        "Two of Felix’s enforcers have him pinned — forearm, throat, the polite violence of men on salary. Counterfeit slips flutter from a dropped satchel. Odds written in a hand that almost matches Felix’s. Almost.",
-        "Nix watches from the stall lip like it’s a side match with no purse. Chin on fist. Interested.",
-        "Felix arrives late enough to look important. Silk cuff. Soft voice. “Counterfeit chalk. Cute. Expensive cute.”",
+        "Behind Nix’s crate: Felix’s enforcers pin a boy. Counterfeit slips everywhere. Almost his handwriting.",
+        "Nix watches chin-on-fist. Felix arrives late enough to look important.",
+        "“Counterfeit chalk,” Felix says soft. “Cute. Expensive cute.”",
       ],
       choices: [
         {
@@ -5756,10 +5740,9 @@
       title: "Festival levy sweep",
       ledger: "Treasury clerks slapped wax seals on shutters for an “extraordinary festival levy” before the big card. Livia, Mara, and Kaeso watched from their doors.",
       lines: [
-        "Armored treasury clerks roll the street in a line — tablet, wax, torch, the choreography of official theft.",
-        "Shutters get slapped with seals. “Extraordinary festival levy.” The word extraordinary always means ordinary hunger with better stationery.",
-        "Livia stands in her clinic doorway, arms folded over a stained apron. Kaeso’s tongs hang forgotten at his side. Mara leans on The Crooked Crown’s frame like she might hinge it shut forever.",
-        "A clerk’s eyes catch on you — pit fame is a kind of address. “Fighter. Contribute. Or we seal the places that keep you standing.”",
+        "Treasury clerks roll the street — tablet, wax, torch. Shutters get seals. “Extraordinary festival levy.”",
+        "Livia in her doorway. Kaeso’s tongs forgotten. Mara holding the Crown’s frame like she might shut it forever.",
+        "A clerk clocks your pit fame. “Fighter. Contribute. Or we seal the places that keep you standing.”",
       ],
       choices: [
         {
@@ -5810,11 +5793,8 @@
       title: "One-eyed veteran on the steps",
       ledger: "An older one-eyed ex-gladiator sat on warm grandstand stone, tapping his knee with a willow switch, measuring your shoulders before the Fix.",
       lines: [
-        "The grandstand steps hold the day’s heat like a grudge.",
-        "An older man sits with one eye and a lot of calendar. Willow switch tapping his knee — tick, tick — measuring something that isn’t time. Scar through the brow where the other eye used to argue.",
-        "He looks at your shoulders the way smiths look at stock. Not hungry. Professional.",
-        "Nix’s chalk dust still ghosts the rail above. Somewhere a porter practices a cheer for a fall that hasn’t been scheduled out loud yet.",
-        "“Before the pretty dive,” the veteran says. “Or after. Either way, keep your knees soft. Rome loves a stiff corpse.”",
+        "One-eyed veteran on the grandstand steps. Willow switch ticking his knee. Eyes your shoulders like stock.",
+        "“Before the pretty dive,” he says. “Or after. Keep your knees soft. Rome loves a stiff corpse.”",
       ],
       choices: [
         {
@@ -5865,11 +5845,9 @@
       title: "Kid at the Yard gate",
       ledger: "A skinny runaway clutched a bent practice sword at the Yard gate and asked who signs the chalk list — while the Crown’s weight sat on your shoulders.",
       lines: [
-        "The Yard gate is the same height it always was. You are not.",
-        "A skinny runaway stands just off the chalk line, clutching a practice sword bent near the tip like it lost an argument with a cart wheel. Wrists raw. Eyes too awake.",
-        "“Who signs the list for the sand?” The question is small. It isn’t.",
-        "Bran’s sundial shadow cuts the kid’s feet in half. Somewhere above, the High Box is a shape you now understand too well.",
-        "The sword tip ticks against stone. Tick. Tick. Waiting for a name that isn’t mercy and isn’t a recruitment speech.",
+        "Skinny runaway at the Yard chalk line. Bent practice sword. Wrists raw. “Who signs the list for the sand?”",
+        "Bran’s sundial cuts the kid’s feet in half. The High Box is a shape you understand too well now.",
+        "Sword tip ticks stone. Waiting for a name that isn’t mercy and isn’t a recruitment speech.",
       ],
       choices: [
         {
@@ -6215,10 +6193,8 @@
       once: true,
       scene: "district",
       lines: [
-        "Sabina wraps a linen scrap around her knuckles without looking at you.",
-        "Sand still stuck in the weave. House-deed ink stains the edge of her belt pouch — the kind of stain that doesn't wash for rent.",
-        "“You took the purse I needed.” Flat. Not theatrical. She hates theatrical.",
-        "“Headline card. Fat chalk. My landlord doesn't clap for undercards.”",
+        "Sabina wraps linen around her knuckles. House-deed ink on the pouch edge.",
+        "“You took the purse I needed.” Flat. “Headline card. Fat chalk. My landlord doesn’t clap for undercards.”",
       ],
       choices: [
         {
@@ -6265,10 +6241,9 @@
       scene: "district",
       when: { requireFlag: "rival-sabina-met" },
       lines: [
-        "Livia's clinic: vinegar, wet linen, a stool that knows every weight class.",
-        "Sabina sits half-patched — shoulder wrapped, jaw set. She watches your reflection in a basin like it's an opponent that paid admission.",
-        "Livia ties a knot. “She walks. You paid the tab. Try not to make me invent a third chair.”",
-        "Sabina: “Buy me a drink that isn't medicine. Mara's. Don't make a speech.”",
+        "Sabina half-patched in Livia’s clinic, watching your reflection like it paid admission.",
+        "Livia ties a knot. “She walks. You paid the tab.”",
+        "Sabina: “Buy me a drink that isn’t medicine. Mara’s. Don’t make a speech.”",
       ],
       choices: [
         {
@@ -6316,10 +6291,8 @@
       scene: "tavern",
       when: { requireFlag: "rival-sabina-met", requireFlags: ["act3"] },
       lines: [
-        "Late. Crooked Crown mostly empty. Lamp smoke doing more work than the wine.",
-        "Sabina's sleeve is rolled. Old scout brand on the forearm — not arena ink. Family work. She doesn't hide it; she also doesn't present it.",
-        "“You flinch left when you're tired.” Soft. Precise. “I flinch when someone mentions deeds.”",
-        "Outside, a cart axle complains. Inside, the quiet gets personal without asking permission.",
+        "Late at the Crown. Sabina’s sleeve rolled — old scout brand, family work, not arena ink.",
+        "“You flinch left when you’re tired.” Soft. “I flinch when someone mentions deeds.”",
       ],
       choices: [
         {
@@ -7258,22 +7231,17 @@
         requireFlags: ["act4", "rival-aurelius-met", "aurelius-spared"],
       },
       lines: [
-        "Marble still hot from the bout. Aurelius on one knee because his body quit before his pride did.",
-        "You spared him. Pit-born mercy. Livia's clinic already has a stool with his name imaginary on it.",
-        "He looks at your offered hand like it spat on his pedigree.",
-        "“Don't.” Voice shredded. “Don't you dare make me grateful.”",
+        "Marble still hot. Aurelius on one knee — body quit before pride. Looks at your hand like it spat on pedigree.",
+        "“Don’t.” Voice shredded. “Don’t you dare make me grateful.”",
       ],
       choices: [
         {
           text: "Stand up. Hate me standing.",
           tone: "defiant",
           reply: [
-            "He stands without your hand. Imperial steel trembling.",
-            "“You humiliate me with breath. A loss I could frame. Mercy is a brand on the forehead.”",
-            "His eyes cut toward the High Box — empty tonight, or pretending.",
-            "“And that same Chair stood up to spare *you* in Felix's pretty dive. Gilded glove. Mercy salute. For pit meat.”",
-            "“I am the favorite. I am the schedule. And I get clinic linen while you get the Box's first public kindness?”",
-            "He laughs once — ugly, ungilt. “Spare me again and I'll make the stands choke on it.”",
+            "He stands without your hand. “Mercy is a brand on the forehead.”",
+            "Eyes cut to the High Box. “That Chair spared *you* in Felix’s dive. Gilded glove. For pit meat.”",
+            "Ugly laugh. “I get clinic linen. You get the Box’s first kindness. Spare me again and the stands choke on it.”",
           ],
           effects: {
             rivalAct: "IV", flag: "aurelius-mercy-grudge", flag2: "aurelius-act4-centerpiece",
@@ -7282,11 +7250,9 @@
           },
           followUp: {
             lines: [
-              "Private trainer reaches. Aurelius knocks the hand away hard enough to echo.",
-              "“Tell the Chair their golden boy was spared by a shackle brand.” He points at your wrist without looking soft.",
-              "“Tell them the dive mercy was a love letter to the wrong blood.”",
-              "Crowd noise filters back in — confused, entertained, already rewriting the bout as theater.",
-              "Aurelius leans close enough that polish smells like fear. “I will not thank you. I will not forget. Next time, kill the schedule.”",
+              "Private trainer reaches. Aurelius knocks the hand away.",
+              "“Tell the Chair their golden boy was spared by a shackle brand.” Points at your wrist.",
+              "“I will not thank you. Next time, kill the schedule.”",
             ],
             choices: [
               {
@@ -7464,9 +7430,8 @@
       once: true,
       scene: "tavern",
       lines: [
-        "Quintus at Mara's bar with a wax tablet propped like scripture. Stylus ticking. Diagrams of feet.",
-        "“Your stance. Forty-degree open. Recovery frame — sorry — recovery *pause* after the cut looks long.”",
-        "He blushes at the jargon. Keeps writing.",
+        "Quintus at Mara’s bar. Wax tablet like scripture. Stylus ticking. Foot diagrams.",
+        "“Stance. Forty-degree open. Recovery — sorry — pause after the cut looks long.” Blushes. Keeps writing.",
       ],
       choices: [
         {

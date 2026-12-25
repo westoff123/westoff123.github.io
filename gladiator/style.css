@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Share+Tech+Mono&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Share+Tech+Mono&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap");
 
 @font-face {
   font-family: Anton;
@@ -1020,22 +1020,23 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  margin: 0 0 8px;
-  padding-right: 4px;
+  margin: 0 0 10px;
+  padding-right: 6px;
   scrollbar-width: thin;
   scrollbar-color: #4a3040 transparent;
+  cursor: pointer;
 }
 .story-stage:has(.dialogue-bust) .story-line {
-  margin: 0 0 6px;
-  line-height: 1.4;
+  margin: 0 0 12px;
+  line-height: 1.6;
 }
 .story-stage:has(.dialogue-bust) .story-actions {
   flex: 0 0 auto;
-  gap: 7px;
+  gap: 9px;
   margin-bottom: 0;
 }
 .story-stage:has(.dialogue-bust) .story-btn.choice {
-  padding: 8px 11px;
+  padding: 10px 12px;
 }
 .story-stage:has(.dialogue-bust) .story-foot {
   flex: 0 0 auto;
@@ -1044,7 +1045,7 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   justify-content: space-between;
   gap: 12px;
   margin-top: 12px;
-  padding: 4px 0 2px;
+  padding: 6px 0 4px;
 }
 .story-stage:has(.dialogue-bust) .story-foot .story-hint {
   margin: 0;
@@ -1056,6 +1057,11 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 .story-portrait.dialogue-bust {
   transform: translate(0, -18px);
   margin-right: 0;
+  transition: box-shadow 160ms ease, filter 160ms ease;
+}
+.story-portrait.dialogue-bust.is-talking {
+  animation: portrait-talk 520ms ease-in-out infinite;
+  filter: brightness(1.06) saturate(1.08);
 }
 .story-portrait img {
   display: block;
@@ -1082,6 +1088,10 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   from { opacity: 0; transform: translate(0, 8px) scale(0.94); }
   to { opacity: 1; transform: translate(0, -18px) scale(1); }
 }
+@keyframes portrait-talk {
+  0%, 100% { box-shadow: 6px 6px 0 #000, 0 0 14px rgba(245, 239, 226, 0.18); }
+  50% { box-shadow: 6px 6px 0 #000, 0 0 26px rgba(245, 239, 226, 0.42); }
+}
 
 .story-card {
   width: min(560px, 100%);
@@ -1103,13 +1113,19 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 .story-card.accent-neon { border-color: #ff3db8; box-shadow: 8px 8px 0 #000, -3px -3px 0 #ff3db8; }
 .story-card.accent-wine { border-color: #ff2d4a; box-shadow: 8px 8px 0 #000, -3px -3px 0 var(--lime); }
 .story-card.accent-gilt { border-color: #d4b45a; box-shadow: 8px 8px 0 #000, -3px -3px 0 #d4b45a; }
+.story-card.accent-gilded { border-color: #f0d78a; box-shadow: 8px 8px 0 #000, -3px -3px 0 #f0d78a; }
 @keyframes card-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+.story-card.no-enter,
+.story-portrait.no-enter {
+  animation: none !important;
+}
 
 .story-kicker {
   margin: 0;
+  font-family: "Share Tech Mono", "Courier New", monospace;
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1138,6 +1154,7 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   border: 1px solid #4a3040;
   background: #140a12;
   color: var(--magenta);
+  font-family: "Share Tech Mono", "Courier New", monospace;
   font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1148,16 +1165,56 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 }
 .story-lines { margin: 0 0 12px; }
 .story-line {
-  margin: 0 0 8px;
-  color: var(--dim);
-  font-size: 14px;
-  line-height: 1.45;
+  margin: 0 0 10px;
+  color: #b3a89b;
+  font-family: "Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
 }
-.story-line.is-now { color: var(--ink); }
+.story-line.is-now {
+  color: #b3a89b;
+}
+.story-line.has-spoken.is-now {
+  border-left: 3px solid rgba(245, 239, 226, 0.42);
+  padding-left: 12px;
+  margin-left: 1px;
+}
+.story-line .seg-stage {
+  color: #b3a89b;
+  font-style: italic;
+  font-weight: 400;
+  opacity: 0.92;
+}
+.story-line .seg-spoken {
+  color: #f5efe2;
+  font-style: normal;
+  font-weight: 700;
+}
+.story-line.is-now .seg-spoken {
+  color: #fff6e8;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+.story-line .reveal-caret {
+  display: inline-block;
+  width: 0.55ch;
+  margin-left: 1px;
+  color: #f5efe2;
+  opacity: 0.75;
+  animation: reveal-caret 480ms steps(1) infinite;
+}
+@keyframes reveal-caret {
+  0%, 49% { opacity: 0.85; }
+  50%, 100% { opacity: 0; }
+}
 .story-actions {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.story-actions.is-revealing {
+  opacity: 0.78;
 }
 .story-btn {
   appearance: none;
@@ -1165,9 +1222,9 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   color: var(--ink);
   border: 2px solid var(--cyan);
   padding: 10px 12px;
-  font-family: inherit;
-  font-size: 13px;
-  letter-spacing: 0.03em;
+  font-family: "Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.02em;
   text-align: left;
   cursor: pointer;
   box-shadow: 3px 3px 0 #000;
@@ -1184,22 +1241,48 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 }
 .story-btn.choice {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 4px;
-  padding: 10px 12px;
-  border-color: #4a3040;
-  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+  gap: 6px 10px;
+  padding: 11px 12px;
+  border-color: #5a3a48;
+  color: #f5efe2;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease, transform 120ms ease;
 }
 .story-btn.choice .tone-tag {
+  flex: 1 1 100%;
+  font-family: "Share Tech Mono", "Courier New", monospace;
   font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: #cbb7a8;
+}
+.story-btn.choice .choice-key {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.55em;
+  height: 1.55em;
+  padding: 0 5px;
+  margin-top: 1px;
+  border: 1px solid #6a5048;
+  background: #0c080a;
+  box-shadow: 1px 1px 0 #000;
+  font-family: "Share Tech Mono", "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #ffe14a;
+  line-height: 1;
 }
 .story-btn.choice .choice-text {
-  color: inherit;
-  line-height: 1.35;
+  flex: 1 1 0;
+  min-width: 0;
+  color: #f5efe2;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .story-btn.choice.tone-defiant { border-color: #ff2d4a; }
 .story-btn.choice.tone-defiant .tone-tag { color: #ff2d4a; }
@@ -1212,29 +1295,45 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 .story-btn.choice:hover,
 .story-btn.choice:focus-visible {
   outline: none;
-  background: #221018;
+  background: #2a141c;
   border-color: var(--lime);
-  color: var(--lime);
+  color: #f8f4ea;
+  transform: translateX(2px);
 }
 .story-btn.choice:hover .tone-tag,
 .story-btn.choice:focus-visible .tone-tag { color: var(--lime); }
+.story-btn.choice:hover .choice-key,
+.story-btn.choice:focus-visible .choice-key {
+  border-color: var(--lime);
+  color: #050308;
+  background: var(--lime);
+}
+.story-btn.choice:hover .choice-text,
+.story-btn.choice:focus-visible .choice-text { color: #fff8ee; }
 .story-hint {
   margin: 4px 0 0;
-  color: var(--dim);
+  color: #b3a89b;
+  font-family: "Share Tech Mono", "Courier New", monospace;
   font-size: 11px;
   letter-spacing: 0.06em;
 }
 .story-skip {
   appearance: none;
   background: transparent;
-  border: 2px solid var(--dim);
-  color: var(--dim);
+  border: 2px solid #8a7870;
+  color: #d8cfc4;
   padding: 4px 10px;
-  font-family: inherit;
+  font-family: "Share Tech Mono", "Courier New", monospace;
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
+}
+.story-skip:hover,
+.story-skip:focus-visible {
+  outline: none;
+  border-color: var(--lime);
+  color: var(--lime);
 }
 #story-overlay .story-card { position: relative; }
 #story-overlay .story-skip {
