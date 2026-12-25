@@ -159,8 +159,12 @@ Two points and a unique lead activate a trait. A tie suspends the bonus. The Led
 
 ---
 
+## Developer Tools Sandbox
+
+For agent- and human-friendly QA, open `gladiator/index.html?dev=1` (or `?devtools=1`). Saves route to an isolated `rwb_dev_sandbox_*` localStorage namespace; real player keys stay untouched. See **[`AI_DEV_TOOLS.md`](./AI_DEV_TOOLS.md)** for the full `window.RWBDev` API, preset IDs, Playwright one-liners, and how to add new presets.
+
 ## Verification
 
-Run `node --test tests/*.cjs` from the repository root. The district suite covers upgrades, save continuity, the six generated opponents, combat patterns, town responses, tickets, the Fix and the next cycle.
+Run `node --test tests/*.cjs` from the repository root. The district suite covers upgrades, save continuity, the six generated opponents, combat patterns, town responses, tickets, the Fix and the next cycle. Dev Tools coverage lives in `tests/dev-tools.test.cjs`.
 
 For a browser pass use a disposable profile. Open all six stations with the keyboard and mouse. Check **Ledger → Six Seats** and the Blood Games notice. Follow a successor fight through **Take Up the Legend**, reload, and check the Fallen Wall. Test both outcomes of the Rigged Dive. Check **Ledger → Face the Crown**, the glove reveal, accession and the epilogue. On a touch-only device the desktop notice must fit in both orientations.
