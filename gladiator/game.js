@@ -1102,7 +1102,7 @@
       superArmor: !!src.superArmor,
       showboat: !!src.showboat,
       measuredFeint: !!src.measuredFeint,
-      needleRiposte: !!src.needleRiposte,
+      needleRiposte: !!(src.needleRiposte || src.valeriaNeedle),
       sandKick: !!src.sandKick,
       veteranBrace: !!src.veteranBrace,
       prideFury: !!src.prideFury,
@@ -1298,8 +1298,14 @@
 
   function rivalFatePending(card) {
     if (!wonCardStory(card)) return false;
-    if (!window.GS_STORY || typeof window.GS_STORY.needsAct4FateChoice !== "function") return false;
-    try { return !!window.GS_STORY.needsAct4FateChoice(card.storyRival); } catch (err) { return false; }
+    if (!window.GS_STORY) return false;
+    try {
+      if (typeof window.GS_STORY.needsAct4FateChoice === "function" &&
+          window.GS_STORY.needsAct4FateChoice(card.storyRival)) return true;
+      if (typeof window.GS_STORY.needsSuccessorFateChoice === "function" &&
+          window.GS_STORY.needsSuccessorFateChoice(card.storyRival)) return true;
+    } catch (err) { return false; }
+    return false;
   }
 
   function wonCardStory(card) {
@@ -1357,7 +1363,9 @@
        Act IV rematch: player Spare/Kill choice when the crowd demands blood. */
     let fateChoice = false;
     if (won && card && card.storyRival) {
-      if (card.storyRival === "drusus") {
+      const drususAlive = !(window.GS_STORY && window.GS_STORY.outcomeStatus &&
+        (function () { try { return window.GS_STORY.outcomeStatus("drusus") !== "unresolved"; } catch (e) { return false; } })());
+      if (card.storyRival === "drusus" && drususAlive) {
         blood = true;
         odds = 100;
       } else if (rivalFatePending(card)) {
@@ -1365,6 +1373,7 @@
         blood = false;
         odds = 100;
       } else {
+        /* Protected bout — champion lives; prisoner would not. */
         blood = false;
         odds = 0;
       }
@@ -3988,11 +3997,11 @@
     const n = summary && summary.number ? summary.number : 1;
     const next = summary && summary.nextPrisoner ? summary.nextPrisoner : (n + 1);
     const who = (summary && summary.killedBy) || "the sand";
-    if (eyebrow) eyebrow.textContent = "New Prisoner · Season Reset";
+    if (eyebrow) eyebrow.textContent = "Take Up the Legend";
     if (title) title.textContent = "Fallen";
     if (tag) {
       tag.hidden = false;
-      tag.textContent = "Prisoner #" + n + " ends in the sand.";
+      tag.textContent = "Prisoner #" + n + " ends in the sand. The Brotherhood remembers.";
     }
     if (killer) {
       killer.hidden = false;
@@ -4000,9 +4009,10 @@
         (summary && summary.actReached ? (" · Act " + summary.actReached) : "") +
         (summary && summary.wins != null ? (" · " + summary.wins + " wins") : "") + ".";
     }
-    $("dead-blurb").textContent =
-      "+" + pts + " Legend banked. The ladder resets — all six rivals live again. No skipping. Earn every bout.";
-    if (btn) btn.textContent = "Step Into the Yard (Prisoner #" + next + ")";
+    const succession = (summary && summary.succession) ||
+      ("+" + pts + " Legend banked. The world does not rewind. You lose the ladder — never the impact. No skipping.");
+    $("dead-blurb").textContent = succession;
+    if (btn) btn.textContent = "Take Up the Legend (Prisoner #" + next + ")";
   }
 
   function bankDeath() {

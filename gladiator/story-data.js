@@ -8632,7 +8632,7 @@
   ];
 
   window.GS_STORY_DATA = {
-    VERSION: 12,
+    VERSION: 13,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
