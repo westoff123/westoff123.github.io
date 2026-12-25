@@ -7,6 +7,14 @@
 }
 .frame::before {display:none}
 #game,canvas.portrait {image-rendering:auto}
+#btn-continue {
+  pointer-events:auto;margin:9px auto 0;padding:4px 10px;
+  font:bold 12px "Share Tech Mono",monospace;text-transform:uppercase;
+  color:var(--call);background:#0b060c;border:1px solid currentColor;box-shadow:none;
+}
+#btn-continue kbd {font:inherit;color:#fff6df;padding-left:6px}
+#btn-continue:hover,#btn-continue:focus-visible {color:#0b060c;background:var(--call)}
+#btn-continue:is(:hover,:focus-visible) kbd {color:inherit}
 canvas.portrait {cursor:inherit;background:none;pointer-events:none;object-fit:contain}
 .controls-line {
   color:#d8c9cb;
@@ -99,12 +107,18 @@ canvas.portrait {cursor:inherit;background:none;pointer-events:none;object-fit:c
   }
   #special-hint.charging:not(:empty) {color:#f0ced8}
   #special-hint.charging:not(:empty)::before {background:#f0ced8}
+  #special-hint.exhausted:not(:empty) {color:#ffb578}
+  #special-hint.exhausted:not(:empty)::before {background:#ffb578}
   #dare,#score-tag {
     right:var(--gutter);top:calc(var(--gutter) + 74px);
     font-size:clamp(11px,.98vw,16px);
     background:#0b060cf5;
   }
   #score-tag {top:calc(var(--gutter) + 111px);font-size:clamp(12px,1.1vw,18px)}
+  #score-tag::after {
+    content:"";position:absolute;inset:auto 0 0;height:2px;background:currentColor;
+    transform-origin:left;transform:scaleX(var(--chain,0));
+  }
   #dare[hidden] + #score-tag {top:calc(var(--gutter) + 74px)}
   #prompt {
     bottom:2%;padding:9px 20px;

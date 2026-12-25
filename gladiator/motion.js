@@ -160,12 +160,13 @@
 
   function tick(dt,mode,player,enemy,partner,corpses) {
     const settling=mode==="judging" || mode==="victory";
-    if (!settling && mode!=="fight" && mode!=="intro") return;
+    if (!settling && mode!=="fight" && mode!=="intro" && mode!=="hub") return;
     clock+=dt;
     age(prints,dt,0.33);
     age(hits,dt,0.19);
     age(ghosts,dt,ghostLife);
     tickActor(player,dt,true,settling);
+    if (mode==="hub") return;
     if (enemy) tickActor(enemy,dt,false,settling);
     if (partner) tickActor(partner,dt,false,settling);
     for (const body of corpses) tickActor(body,dt,false,settling);

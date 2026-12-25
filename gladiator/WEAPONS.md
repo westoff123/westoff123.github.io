@@ -27,6 +27,10 @@ Values are for an untrained career fighter in rags. Reach uses arena units. Reco
 
 Use **F** for the special. The hint shows the stamina requirement when ready and the cooldown while recharging. Enemy size adds to contact distance. A timed guard sets up a counter for 0.85 seconds. All weapons benefit, with a larger multiplier for shield users.
 
+Click during the gold counter timer to strike without releasing guard. Hold left click to chain attacks, or tap near the end of a move to queue one follow-up. The last press within 0.14 seconds wins. A new dodge, guard or special still has to wait for the weapon’s lock to end.
+
+Use **WASD + Space** to roll in a chosen direction. Space alone rolls away from your aim. A roll costs 26 stamina and returns 8 if it evades a hit, once per roll. Flash Step halves both numbers. Stamina begins recovering after 0.35 seconds when you are free to move.
+
 ## Unlocks and tactics
 
 The talent effects below start at the first rank of the named path. Strength and Honed Edge give smaller amounts per hit on faster weapons to limit their effect on damage per second.

@@ -211,9 +211,11 @@
   function stands(mode,rally,bout,player,seconds,hype,dare) {
     const active = mode==="fight" || mode==="intro";
     const status=$("stand-rule"), salute=$("salute"), chant=$("chant");
-    status.hidden = !active || !bout;
-    salute.hidden = !active || !rally;
-    chant.hidden = !active || !rally || !rally.chant;
+    const showGoal = active && !!bout, showSalute = active && !!rally;
+    const showChant = showSalute && !!rally.chant;
+    if (status.hidden === showGoal) status.hidden = !showGoal;
+    if (salute.hidden === showSalute) salute.hidden = !showSalute;
+    if (chant.hidden === showChant) chant.hidden = !showChant;
     if (!active || !rally) return;
     if (!chant.hidden) update(chant,rally.shout);
     if (bout) {
