@@ -269,8 +269,9 @@ Named sand cast for Acts I–V. They recur across runs, recover when defeated, a
 
 **Hard locks:**
 
-- **No rival permadeath (for now).** A beaten rival is patched at **Livia’s clinic** / walked back through town. Every rival’s full five-act line must play cleanly.  
-  > **Future rework note — rival permadeath deferred.** Soft-lock “kill and erase” outcomes are out of scope until a later pass redesigns clinic tabs, ledger ghosts, and Act V empty-chair beats.
+- **Fights 1–4 mercy streak.** First four non-Drusus rival bouts (preferred order: **Sabina → Titus → Decimus → Quintus**) always end with **crowd mercy** + **Livia’s clinic** recovery. Sets the expectation that early rivals live — and lets the player bond with them in town.
+- **Fight 5 — Drusus mandatory kill.** When you beat Drusus, the crowd begs for their darling — and you **never spare him**. Killing him is required to progress. Marks Drusus **permanently fallen** for the rest of the cycle (Ledger “Fallen,” no Act III–V living beats, no rematch). **Aftermath:** temporary **Cold Stands / Crowd Betrayed** (slower hype for ~2 bouts) plus sharp Nix / Mara / Felix reactions.
+- **Later-act permadeath for the other five rivals is still deferred.** Sabina, Titus, Decimus, Quintus, and Aurelius keep clinic recovery and their existing post-first-bout arcs (including Aurelius’s Act IV anti-mercy centerpiece).
 - **Dialogue personality traits** (`Defiant` / `Pragmatic` / `Kind` / `Greedy`) stay **out of combat stats** (deferred).
 - **Fighter sprite / frame animation** stays Easton’s lane. Rival combat flavor = AI timing, telegraphs, HUD callouts, palette/title — not new sprite work.
 
@@ -337,13 +338,17 @@ Former legionary scout’s daughter. Pit debt to buy the house back. Fast. Dry h
 
 **Romance track:** Clinic / tavern / post-bout choices can keep the bond as **rival respect** or deepen into a **real romance**. Neither path is mandatory. Ledger shows romance state.
 
-### Drusus — The Crowd’s Darling
+### Drusus — The Crowd’s Darling · **early minor · Fight 5 betrayal**
 
-| Act | Arc |
+Tight early-game showman. Arc climaxes at **rival fight 5**, not stretched through Acts III–V.
+
+| Beat | Arc |
 | --- | --- |
-| **I–II** | Arrogant crowd pleaser. Plays the stands. Felix juices his odds. |
-| **III–IV** | Ego cracks after losses to you — admits he’s terrified of aging out with nothing but chalk dust. |
-| **V** | Watches the crowd move on to you. Nix already hawked new merchandise with your silhouette. |
+| **I** | Meet the gilt darling. Felix juices his odds. Merch already priced for *your* fall. |
+| **II · pre-fight** | Notices your mercy streak. Warns that when it’s him, the stands will beg — that isn’t a contract. |
+| **Fight 5** | You beat him. Crowd thumbs up for their golden boy. **Mandatory kill.** Mercy streak shatters. |
+| **Aftermath** | Cold Stands (hype crawls). Nix thrills/disturbs at the spectacle. Mara names the betrayal. Felix rewrites odds. |
+| **III+** | Empty gilt seat / ghost echo only — never alive again this cycle. New Cycle resets cleanly. |
 
 ### Decimus — The Old Veteran
 
@@ -391,9 +396,9 @@ See **Rival signature moves** above for Measured Feint and the other five exclus
 
 These are **design locks / backlog**, not current scope.
 
-### Rival permadeath
+### Rival permadeath (beyond Drusus)
 
-> Deferred. Clinic recovery keeps all six arcs intact for now. Redesign later if permanent kills become a systems feature.
+> **Drusus fight-5 kill is live.** Later-act permadeath choices for Sabina / Titus / Decimus / Quintus / Aurelius remain deferred — clinic recovery keeps those arcs intact until a dedicated pass.
 
 ### Leader of Rome — final boss fight
 
@@ -448,8 +453,8 @@ Landed in code (Act I alignment + Act II missions pass):
 - Leader **final boss combat** and post-freedom betting are **explicitly deferred**.
 - Act V narrative climax + New Cycle continuity are **in code**; do not re-defer the scar / accession / Felix fate beats.
 - Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. Leader’s revealed name: **Severus**.
-- Six named rivals are **canon**; **rival permadeath is deferred** — clinic recovery keeps Acts I–V intact.
-- Aurelius’s Act IV **anti-mercy humiliation** is a locked centerpiece beat.
+- Six named rivals are **canon**. **Fights 1–4 mercy streak** + **Drusus fight-5 mandatory kill / crowd betrayal** are locked. Later-act permadeath for the other five is deferred.
+- Aurelius’s Act IV **anti-mercy humiliation** is a locked centerpiece beat (clinic spare — not a kill).
 - All six rival **signature moves** are exclusive (Needle Riposte, Showboat Flourish, Veteran's Brace, Sand Kick, Pride's Fury, Measured Feint); no sprite/frame animation changes for them.
 - Dialogue traits stay out of combat stats until a later pass.
 
@@ -459,4 +464,4 @@ Landed in code (Act I alignment + Act II missions pass):
 
 Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
 
-*Last updated: Six rival signature moves (Needle Riposte, Showboat Flourish, Veteran's Brace, Sand Kick, Pride's Fury, Measured Feint); Aurelius Act IV anti-mercy; rival permadeath deferred; street events across Acts I–V.*
+*Last updated: First-five rival arc (mercy streak fights 1–4 → Drusus fight-5 kill + Cold Stands); six signature moves; Aurelius Act IV anti-mercy; later-act rival permadeath deferred.*

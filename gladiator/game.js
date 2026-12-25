@@ -675,7 +675,11 @@
 
   function addHype(amount, reason) {
     if (mode !== "fight" && mode !== "intro") return;
-    const mul = (run && window.GS_CAREER.combatMods(run, meta).hypeMul) || 1;
+    let mul = (run && window.GS_CAREER.combatMods(run, meta).hypeMul) || 1;
+    /* Cold Stands after Drusus kill — crowd trust broken for a couple bouts. */
+    if (window.GS_STORY && typeof window.GS_STORY.crowdBetrayalMul === "function") {
+      mul *= window.GS_STORY.crowdBetrayalMul() || 1;
+    }
     const before = hype;
     hype = Math.min(100, hype + amount * mul);
     crowdMood = Math.min(1, crowdMood + Math.max(0.08, amount * 0.02));
@@ -1250,15 +1254,26 @@
     const card = currentCard();
     let odds = bloodChance();
     let blood = odds === 100 || Math.random() * 100 < odds;
-    /* Named story rivals: clinic recovery only — rival permadeath deferred. */
+    /* Rival fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill. */
     if (won && card && card.storyRival) {
-      blood = false;
-      odds = 0;
+      if (card.storyRival === "drusus") {
+        blood = true;
+        odds = 100;
+      } else {
+        blood = false;
+        odds = 0;
+      }
     }
     const wave = run && run.endless ? run.endlessWave + 1 : 0;
+    const deciding = (won && card && card.storyRival === "drusus")
+      ? "The stands beg… you do not."
+      : (won && card && card.storyRival)
+        ? "Thumbs rise. The crowd spares them."
+        : "Rome decides…";
     verdict = {
       won, blood, wave,
       odds: "Hype " + Math.round(hype) + " · Blood " + odds + "% · Mercy " + (100 - odds) + "%",
+      storyRival: card && card.storyRival || null,
     };
     mode = "judging";
     if (bout) recordBout(card,won,blood);
@@ -1266,8 +1281,8 @@
     verdictT = wave ? 0.45 : 0.8;
     hidePrompt();
     const subject = won ? (wave ? "Wave " + wave + " cleared" : card.title + " down") : "You fell";
-    showBanner(subject, "Rome decides…", verdict.odds, verdictT);
-    announce(subject + ". Rome decides. " + verdict.odds);
+    showBanner(subject, deciding, verdict.odds, verdictT);
+    announce(subject + ". " + deciding + " " + verdict.odds);
     syncMusicScene(false);
 
     // Commit the loss now, before the reveal, so a reload cannot reroll it.
@@ -1327,7 +1342,8 @@
     mode = "victory";
     syncMusicScene(false);
     victoryT = wave ? 1.45 : 2.35;
-    const call = blood ? "Blood!" : "Mercy!";
+    const storyRival = verdict.storyRival || (currentCard() && currentCard().storyRival) || null;
+    let call = blood ? "Blood!" : "Mercy!";
     let result;
     if (exhibition) {
       result = (won ? "Victory" : "Defeat") + " · " + Math.ceil(fightTime) + "s · Best chain ×" + bout.peak;
@@ -1337,6 +1353,18 @@
         (riot.round < 4 ? " · +" + (blood ? 16 : 34) + " HP" : "");
     } else if (act === 1) {
       result = gateOpen ? "The Pit Boss falls. You are free." : "No mercy in the pit. You advance.";
+    } else if (storyRival === "drusus" && blood) {
+      call = "Blood!";
+      run.gold += 10;
+      result = "They begged for their golden boy. You answered with steel. Crowd betrayed. +10 denarii.";
+      crowdBoo(0.95);
+      floater(ARENA.cx, 48, "COLD STANDS", "#9a9088");
+    } else if (storyRival && !blood) {
+      call = "Mercy!";
+      run.fans += 2;
+      result = "Thumbs up. The crowd spares them. Clinic next. +2 fans.";
+      floater(ARENA.cx, 48, "THUMBS UP", "#3ecfcf");
+      crowdReact(1);
     } else if (blood) {
       run.gold += 10;
       result = "Rome pays for blood. +10 denarii.";
@@ -1349,7 +1377,7 @@
     showBanner("Crowd verdict · " + (wave ? "Wave " + wave : won ? "Victory" : "Defeat"), call, result, victoryT);
     $("banner").dataset.verdict = blood ? "blood" : "mercy";
     announce("Crowd verdict. " + call + " " + result);
-    crowdReact(1);
+    if (!(storyRival === "drusus" && blood)) crowdReact(1);
   }
 
   function finishWave() {
@@ -3282,8 +3310,18 @@
       sub = "“" + bout.memory.voice + "” " + bout.memory.read.tip;
       introT = 2.45;
     }
+    if (window.GS_STORY && window.GS_STORY.crowdCold && window.GS_STORY.crowdCold()) {
+      sub = "Cold Stands. Hype crawls. " + sub;
+    }
+    if (f.storyRival === "drusus") {
+      sub = "They will beg for him. You will not spare him. " + sub;
+    }
     showBanner(f.kicker, f.title, sub, introT);
     announce(f.kicker + ". " + f.title + ".");
+    if (window.GS_STORY && window.GS_STORY.crowdCold && window.GS_STORY.crowdCold()) {
+      floater(ARENA.cx, 44, "COLD STANDS", "#9a9088");
+      crowdBoo(0.35);
+    }
     sfx("horn");
     syncMusicScene(true);
   }
@@ -5534,10 +5572,16 @@
     return fightId;
   };
 
-  /* Debug helpers for rival signature verification (headless / QA). */
+  /* Debug helpers for rival signature / first-five arc verification (headless / QA). */
   window.__GS_DEBUG = {
     mode: () => mode,
     hype: () => hype,
+    verdict: () => verdict ? {
+      won: !!verdict.won,
+      blood: !!verdict.blood,
+      storyRival: verdict.storyRival || null,
+      odds: verdict.odds || null,
+    } : null,
     enemy: () => enemy ? {
       kind: enemy.kind,
       hp: enemy.hp,
@@ -5567,6 +5611,27 @@
         act = 2;
       }
       return !!run;
+    },
+    /* Simulate knockout → judge for current card (mercy streak / Drusus kill). */
+    forceWinJudge: () => {
+      if (!run || !enemy) return null;
+      enemy.hp = 0;
+      enemy.alive = false;
+      judgeBout(true);
+      return window.__GS_DEBUG.verdict();
+    },
+    revealNow: () => {
+      if (mode === "judging") revealVerdict();
+      return {
+        mode: mode,
+        banner: $("banner") ? {
+          kicker: $("banner-kicker") && $("banner-kicker").textContent,
+          title: $("banner") && $("banner").querySelector("h2") && $("banner").querySelector("h2").textContent,
+          sub: $("banner") && $("banner").querySelector(".sub") && $("banner").querySelector(".sub").textContent,
+          verdict: $("banner").dataset.verdict || null,
+        } : null,
+        floaters: numbers.map((n) => n.text),
+      };
     },
   };
 

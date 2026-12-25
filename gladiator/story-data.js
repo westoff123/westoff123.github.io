@@ -5246,6 +5246,122 @@
       ],
     },
 
+    /* ========== Crowd betrayal aftermath — Drusus fight 5 ========== */
+    {
+      id: "react-felix-drusus-dead",
+      character: "bookie",
+      priority: 88,
+      once: true,
+      when: { requireFlag: "drusus-fallen", afterWin: true },
+      lines: [
+        "Felix's board has a wet scratch where the darling line used to live.",
+        "“You killed my favorite horse.” Pause. Smile wrong. “Odds just got honest. House likes honest.”",
+        "“Cold stands for a bout or two. Then they'll chant whoever bleeds prettier. Math.”",
+      ],
+      choices: [
+        {
+          text: "Rewrite quieter.",
+          tone: "pragmatic",
+          reply: ["“Never quiet. Always accurate.”"],
+          effects: { bond: 1, reputation: { pragmatic: 1 }, clearBout: true },
+        },
+        {
+          text: "Don't price his ghost.",
+          tone: "kind",
+          reply: ["“…Fine. Soft mourning. One day. Then chalk.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, clearBout: true },
+        },
+        {
+          text: "I'm not your new horse.",
+          tone: "defiant",
+          reply: ["“You're the stakes. Horses die. Stakes compound.”"],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+        {
+          text: "Cut me into the darling vacuum.",
+          tone: "greedy",
+          reply: ["He loves you for a dangerous second. Coin already moving."],
+          effects: { gold: 10, reputation: { greedy: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-nix-drusus-dead",
+      character: "market",
+      priority: 87,
+      once: true,
+      when: { requireFlag: "drusus-fallen", afterWin: true },
+      lines: [
+        "Nix wipes a silhouette board with the wrong kind of care.",
+        "“Crowd begged. You didn't.” Eyes bright. Disturbed. Thrilled.",
+        "“Scarves of a dead darling sell once. Scarves of the one who made him dead sell longer.”",
+      ],
+      choices: [
+        {
+          text: "Don't put my face on his blood.",
+          tone: "kind",
+          reply: ["“…Temporary hold. Market disagrees later.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, clearBout: true },
+        },
+        {
+          text: "Spectacle paid. Move inventory.",
+          tone: "pragmatic",
+          reply: ["Already moved. Of course."],
+          effects: { reputation: { pragmatic: 1 }, clearBout: true },
+        },
+        {
+          text: "Keep his name off the crate.",
+          tone: "defiant",
+          reply: ["She chalks a blank. Louder than a face."],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+        {
+          text: "License the silence. Limited run.",
+          tone: "greedy",
+          reply: ["She laughs wrong. “Already numbered.”"],
+          effects: { gold: 7, reputation: { greedy: 1 }, clearBout: true },
+        },
+      ],
+    },
+    {
+      id: "react-mara-drusus-dead",
+      character: "tavern",
+      priority: 86,
+      once: true,
+      when: { requireFlag: "drusus-fallen", afterWin: true },
+      lines: [
+        "Mara sets a cup down harder than the wood deserves.",
+        "“They spared four for you. He was the fifth. The stands felt that.”",
+        "“Cold rail tastes like old wine. Drink slower. Or don't — your funeral either way.”",
+      ],
+      choices: [
+        {
+          text: "I heard them beg.",
+          tone: "kind",
+          reply: ["“Hearing isn't the same as listening. They know.”"],
+          effects: { bond: 1, reputation: { kind: 1 }, clearBout: true },
+        },
+        {
+          text: "Mercy was a streak. Streaks end.",
+          tone: "pragmatic",
+          reply: ["She wipes the ring. “Say it to the chalk, not me.”"],
+          effects: { reputation: { pragmatic: 1 }, clearBout: true },
+        },
+        {
+          text: "Rome wanted blood. It got some.",
+          tone: "defiant",
+          reply: ["“Rome wants a story. You wrote a mean one.”"],
+          effects: { reputation: { defiant: 1 }, clearBout: true },
+        },
+        {
+          text: "Pour something that isn't pity.",
+          tone: "greedy",
+          reply: ["She pours. Charges double. Fair."],
+          effects: { gold: -3, reputation: { greedy: 1 }, clearBout: true },
+        },
+      ],
+    },
+
   ];
 
   const SMITH_PIECES = [
@@ -6079,8 +6195,13 @@
       "Someone saw Sabina and a fighter share a cup at Mara's without a speech. District called it dangerous.",
     ],
     "rival-drusus": [
-      "Drusus's gilt dulled a shade. Felix still smiled. The chant learned a new name halfway through.",
-      "Nix chalked a silhouette that wasn't Drusus. Wet ink. Fast sale.",
+      "Drusus oils gilt for the cheap seats. Felix's chalk boy trails him like perfume.",
+      "Crowd darling practice-bows to empty stands. Merch already priced for a fall that isn't his.",
+    ],
+    "rival-drusus-fallen": [
+      "Empty gilt seat by the rail. Nix chalked a silhouette that isn't breathing.",
+      "The stands go quiet when someone says his name wrong. Then they don't say it.",
+      "Felix rewrote the board overnight. Darling line scratched. Cold chalk.",
     ],
     "rival-decimus": [
       "Decimus and Bran shared steam by the Yard. No toast. High Box warning included free of charge.",
@@ -6104,7 +6225,8 @@
   const RIVAL_ROMANCE = ["Steel Only", "Reluctant Respect", "Late-Night Tension", "Something Real"];
 
   /* Six named rivals. No hub stations — arena + clinic/tavern/post-bout beats.
-     Permadeath deferred: beaten rivals recover via Livia's clinic. */
+     Fights 1–4 (Sabina/Titus/Decimus/Quintus): crowd mercy + clinic.
+     Fight 5 Drusus: mandatory kill + crowd betrayal. Other rival permadeath deferred. */
   const RIVALS = {
     sabina: {
       id: "sabina",
@@ -6481,7 +6603,7 @@
     },
 
 
-    /* ========== DRUSUS ========== */
+    /* ========== DRUSUS — early minor darling; arc ends at rival fight 5 ========== */
     {
       id: "rival-drusus-act1",
       rival: "drusus",
@@ -6490,11 +6612,12 @@
       priority: 78,
       once: true,
       scene: "colosseum",
+      when: { forbidFlag: "drusus-fallen" },
       lines: [
         "Drusus oils a gilt shoulder-plate until it blinds the cheap seats.",
-        "Felix's chalk boy trails him like a perfume. Odds already fat. Smile already louder than the horn.",
-        "“New meat.” He doesn't look at your eyes. He looks at how the stands will photograph you falling.",
-        "“Try to die with your chin up. Merch sells better that way.”",
+        "Felix's chalk boy trails him like perfume. Odds fat. Smile louder than the horn.",
+        "“New meat.” He looks at how the stands will photograph you falling.",
+        "“Chin up when you die. Merch sells better that way.”",
       ],
       choices: [
         {
@@ -6504,21 +6627,21 @@
           effects: { rivalMeet: "drusus", rivalAct: "I", flag: "rival-drusus-met", attitude: { spite: 1 }, reputation: { defiant: 1 } },
         },
         {
-          text: "Felix juice isn't courage. Remember that.",
+          text: "Felix juice isn't courage.",
           tone: "pragmatic",
           reply: ["“Courage is a brand. I renew mine yearly.”"],
           effects: { rivalMeet: "drusus", rivalAct: "I", flag: "rival-drusus-met", attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
         },
         {
-          text: "Keep the show. Leave the corpse theater.",
+          text: "Keep the show. Skip the corpse theater.",
           tone: "kind",
-          reply: ["“…Boring advice.” He almost means thank you."],
+          reply: ["“…Boring.” He almost means thank you."],
           effects: { rivalMeet: "drusus", rivalAct: "I", flag: "rival-drusus-met", attitude: { mercy: 1 }, reputation: { kind: 1 } },
         },
         {
           text: "Split the merch cut if I make you look good.",
           tone: "greedy",
-          reply: ["Felix's boy coughs. Drusus grins. “Entrepreneur. Disgusting. I respect it.”"],
+          reply: ["Felix's boy coughs. Drusus grins. “Disgusting. I respect it.”"],
           effects: { rivalMeet: "drusus", rivalAct: "I", flag: "rival-drusus-met", attitude: { humor: 1 }, reputation: { greedy: 1 } },
         },
       ],
@@ -6528,162 +6651,123 @@
       rival: "drusus",
       character: "drusus",
       act: "II",
-      priority: 82,
+      priority: 86,
       once: true,
       scene: "colosseum",
-      when: { requireFlag: "rival-drusus-met" },
+      when: { requireFlag: "rival-drusus-met", forbidFlag: "drusus-fallen" },
       lines: [
-        "Same gilt. Slightly duller polish. Crowd still chants his nickname wrong on purpose.",
-        "“You're eating my introductions.” He spins a coin across his knuckles — showman's fidget.",
-        "Felix waves from the rail like a proud coach who owns the horse.",
+        "Same gilt. Coin spinning across knuckles. The stands already humming his wrong nickname.",
+        "“You've been sparing everyone.” He bows to nobody. Showboat Flourishes for free.",
+        "“When it's me, they'll beg for thumbs. Don't confuse that with a contract.”",
+        "Felix waves from the rail like a man who owns the horse — and the funeral fund.",
       ],
       choices: [
         {
-          text: "Introductions are rented. Purses aren't.",
+          text: "Contracts end where the sand starts.",
           tone: "defiant",
-          reply: ["“Then rent ends.” He sheaths the coin. Ready."],
+          reply: ["“Then rent ends.” Coin sheathed. Ready."],
           effects: { rivalAct: "II", attitude: { spite: 1 }, reputation: { defiant: 1 } },
         },
         {
-          text: "Crowd loves you. Odds love Felix. Who loves you when the chant dies?",
+          text: "Crowd love isn't armor.",
           tone: "pragmatic",
-          reply: ["A crack. Tiny. He covers it with a bow to nobody."],
+          reply: ["A crack. Tiny. Covered with a practice bow."],
           effects: { rivalAct: "II", flag: "drusus-crack", attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
         },
         {
-          text: "I'll leave you the wave. Keep the finish honest.",
+          text: "I'll leave you the wave. Finish stays honest.",
           tone: "kind",
-          reply: ["“Honest finishes don't sell scarves.” Pause. “Do it anyway.”"],
+          reply: ["“Honest doesn't sell scarves.” Pause. “Do it anyway.”"],
           effects: { rivalAct: "II", attitude: { mercy: 1 }, reputation: { kind: 1 } },
         },
         {
-          text: "Sell me a scarf. I'll burn it after I win.",
+          text: "Sell me a scarf. I'll burn it after.",
           tone: "greedy",
-          reply: ["He sells you one. Overpriced. “Performance art.”"],
+          reply: ["Overpriced. “Performance art.”"],
           effects: { gold: -4, rivalAct: "II", attitude: { humor: 1 }, reputation: { greedy: 1 } },
         },
       ],
     },
     {
-      id: "rival-drusus-act3",
+      id: "rival-drusus-killed",
+      rival: "drusus",
+      character: "drusus",
+      /* No act gate — fires immediately after fight 5 whenever it lands. */
+      priority: 120,
+      once: true,
+      scene: "colosseum",
+      when: { requireFlag: "drusus-fallen" },
+      lines: [
+        "Gilt in the sand. The stands still have their thumbs up — late, useless, furious.",
+        "Someone screams his nickname wrong. Then nobody screams it.",
+        "Nix is already wiping a silhouette board. Felix's chalk squeaks like a throat clearing.",
+        "The mercy streak ends here. Cold Stands follow you out.",
+      ],
+      choices: [
+        {
+          text: "They begged. I didn't.",
+          tone: "defiant",
+          reply: ["The rail goes quiet enough to hear Nix's chalk. Rome remembers."],
+          effects: { rivalAct: "II", flag: "drusus-ending", attitude: { spite: 1 }, reputation: { defiant: 1 } },
+        },
+        {
+          text: "Odds change. So do stands.",
+          tone: "pragmatic",
+          reply: ["Felix doesn't look up. Already rewriting the board."],
+          effects: { rivalAct: "II", flag: "drusus-ending", attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
+        },
+        {
+          text: "…He wanted a show. He got one.",
+          tone: "kind",
+          reply: ["Mara will hear. Livia will hear. The clinic tab stays empty for him."],
+          effects: { rivalAct: "II", flag: "drusus-ending", attitude: { mercy: 1 }, reputation: { kind: 1 } },
+        },
+        {
+          text: "Merch the silence. Scarcer sells.",
+          tone: "greedy",
+          reply: ["Nix smiles wrong. “Already priced.”"],
+          effects: { rivalAct: "II", flag: "drusus-ending", gold: 8, attitude: { humor: 1 }, reputation: { greedy: 1 } },
+        },
+      ],
+    },
+    {
+      id: "rival-drusus-ghost",
       rival: "drusus",
       character: "drusus",
       act: "III",
-      priority: 88,
+      priority: 70,
       once: true,
-      scene: "tavern",
-      when: { requireFlags: ["act3", "rival-drusus-met"] },
+      scene: "colosseum",
+      when: { requireFlags: ["act3", "drusus-fallen"] },
       lines: [
-        "Mara's back room. Drusus without the shoulder-plate. Sweat-dark tunic. Age showing at the temples the gilt usually hid.",
-        "“You keep beating the act.” He stares at his hands like they filed a complaint.",
-        "“Underneath? I'm terrified of aging out with nothing but chalk dust and a nickname the kids mispronounce.”",
+        "Empty gilt seat by the rail. Dust where a shoulder-plate used to catch the light.",
+        "No bow. No coin trick. No living darling to sell the undercard.",
+        "The stands glance at the seat, then at you, then pretend they were looking at the High Box.",
       ],
       choices: [
         {
-          text: "Then build something that isn't a chant.",
+          text: "Leave the seat empty.",
           tone: "kind",
-          reply: ["He nods too fast. “Easy to say from a winning streak.”"],
-          effects: { rivalAct: "III", flag: "drusus-honest", attitude: { mercy: 1 }, reputation: { kind: 1 } },
+          reply: ["Dust answers for him."],
+          effects: { attitude: { mercy: 1 }, reputation: { kind: 1 } },
         },
         {
-          text: "Fear's useful. Perform it less.",
+          text: "Undercards still need someone loud.",
           tone: "pragmatic",
-          reply: ["“Less is harder.” He drinks. “I'll try quieter tomorrow.”"],
-          effects: { rivalAct: "III", flag: "drusus-honest", attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
+          reply: ["Nix: “Loud is rented. Dead is exclusive.”"],
+          effects: { attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
         },
         {
-          text: "I won't soft-pedal you in the sand for pity.",
+          text: "I don't apologize to empty chairs.",
           tone: "defiant",
-          reply: ["“Good. Pity's a worse merch line.”"],
-          effects: { rivalAct: "III", flag: "drusus-honest", attitude: { spite: 1 }, reputation: { defiant: 1 } },
+          reply: ["The chair doesn't ask."],
+          effects: { attitude: { spite: 1 }, reputation: { defiant: 1 } },
         },
         {
-          text: "Nix'll sell 'aging out' as a limited scarf. Want in?",
+          text: "Auction the seat plaque.",
           tone: "greedy",
-          reply: ["He laughs — real, ugly. “Gods. Yes. No. …Ask me after the next loss.”"],
-          effects: { rivalAct: "III", flag: "drusus-honest", attitude: { humor: 1 }, reputation: { greedy: 1 } },
-        },
-      ],
-    },
-    {
-      id: "rival-drusus-act4",
-      rival: "drusus",
-      character: "drusus",
-      act: "IV",
-      priority: 90,
-      once: true,
-      scene: "district",
-      when: { requireFlags: ["act4", "rival-drusus-met"] },
-      lines: [
-        "Drusus watches Felix's Fix chatter from a doorway like a man watching his own funeral rehearsal.",
-        "“They're writing a bigger story than mine.” Gilt dulled. Voice not.",
-        "“If you fall pretty upstairs, leave me a clean undercard. I still need rent that isn't applause.”",
-      ],
-      choices: [
-        {
-          text: "You'll get clean sand. Not charity.",
-          tone: "pragmatic",
-          reply: ["“Clean is enough.”"],
-          effects: { rivalAct: "IV", attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
-        },
-        {
-          text: "Come to Livia's if the chant turns. Tab's open.",
-          tone: "kind",
-          reply: ["He looks away. “Don't make me sentimental. It ruins the brand.”"],
-          effects: { rivalAct: "IV", attitude: { mercy: 1 }, reputation: { kind: 1 } },
-        },
-        {
-          text: "Felix's horse can learn a new rider.",
-          tone: "defiant",
-          reply: ["“I'm learning. It hurts.”"],
-          effects: { rivalAct: "IV", attitude: { spite: 1 }, reputation: { defiant: 1 } },
-        },
-        {
-          text: "I'll tip Nix to keep your silhouette on one crate.",
-          tone: "greedy",
-          reply: ["“…One crate.” He pretends that isn't mercy."],
-          effects: { gold: -5, rivalAct: "IV", attitude: { humor: 1 }, reputation: { greedy: 1 }, callback: "rival-drusus-crate" },
-        },
-      ],
-    },
-    {
-      id: "rival-drusus-act5",
-      rival: "drusus",
-      character: "drusus",
-      act: "V",
-      priority: 92,
-      once: true,
-      scene: "grandstand",
-      when: { requireFlags: ["act5", "rival-drusus-met"] },
-      lines: [
-        "Nix already chalked a new silhouette on a crate — yours. Wet ink. Fast sale.",
-        "Drusus stands two steps below the High Box shadow and watches the crowd invent a new chorus.",
-        "“They moved on.” He taps the dull gilt. “I still know how to wave. Nobody's buying the wave.”",
-      ],
-      choices: [
-        {
-          text: "Wave anyway. For yourself.",
-          tone: "kind",
-          reply: ["He does — small, private. The stands don't notice. He does."],
-          effects: { rivalAct: "V", flag: "drusus-ending", attitude: { mercy: 1 }, reputation: { kind: 1 } },
-        },
-        {
-          text: "Undercards still pay. Be there.",
-          tone: "pragmatic",
-          reply: ["“Always.” Professional. Hollow. Alive."],
-          effects: { rivalAct: "V", flag: "drusus-ending", attitude: { grit: 1 }, reputation: { pragmatic: 1 } },
-        },
-        {
-          text: "I took the chant. Keep your name.",
-          tone: "defiant",
-          reply: ["“Name's all that's left. Fine.”"],
-          effects: { rivalAct: "V", flag: "drusus-ending", attitude: { spite: 1 }, reputation: { defiant: 1 } },
-        },
-        {
-          text: "Nix can license your old scarf as 'vintage.'",
-          tone: "greedy",
-          reply: ["He snorts. “Vintage. Murder me politely.” Nix is already counting."],
-          effects: { rivalAct: "V", flag: "drusus-ending", gold: 6, attitude: { humor: 1 }, reputation: { greedy: 1 } },
+          reply: ["Nix already has a bidder. Of course."],
+          effects: { gold: 5, attitude: { humor: 1 }, reputation: { greedy: 1 } },
         },
       ],
     },
@@ -7785,7 +7869,7 @@
       character: "bookie",
       priority: 50,
       once: true,
-      when: { requireFlag: "rival-drusus-met", fanMin: 1 },
+      when: { requireFlag: "rival-drusus-met", forbidFlag: "drusus-fallen", fanMin: 1 },
       lines: [
         "Felix buffs a ring. “Drusus still sells. You sell harder. I'm diversified.”",
         "“Don't cry for the horse. Cry for the odds.”",
@@ -7894,7 +7978,7 @@
   ];
 
   window.GS_STORY_DATA = {
-    VERSION: 8,
+    VERSION: 9,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
