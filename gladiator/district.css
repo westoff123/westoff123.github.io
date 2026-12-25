@@ -102,3 +102,67 @@
 [data-level="1"] .bh-map:after,[data-level="2"] .bh-map:after {
  background:radial-gradient(ellipse 12% 19% at 39% 18%,#ff971834,transparent),radial-gradient(ellipse 12% 19% at 61% 18%,#ff971834,transparent)
 }
+
+/* Blood & Bronze follows the city speaker, even when the scene changes. */
+#story-overlay[data-open="1"]:is(
+  [data-speaker="smith"], [data-speaker="healer"], [data-speaker="yard"],
+  [data-speaker="market"], [data-speaker="tavern"], [data-speaker="bookie"]
+) {
+  --city-edge:#895046;
+  --city-marker:#eab55e;
+  --city-shadow:#0b0305bb;
+
+  & .story-scene {
+    background:radial-gradient(ellipse at 23% 44%,#cf5f0f25,transparent 58%),
+      linear-gradient(180deg,#2009118c 0%,#250c126b 36%,#18080d96 76%,#100308dc 100%),
+      var(--story-scene) center / cover no-repeat;
+    filter:sepia(.24) saturate(.84) contrast(1.05);
+  }
+  & .story-portrait.dialogue-bust {
+    border-color:#ecbb76;
+    box-shadow:0 0 0 2px var(--city-shadow),0 9px 23px var(--city-shadow);
+  }
+  & .story-card {
+    background:linear-gradient(142deg,#39131c 0%,#210f14 48%,#180d11 100%);
+    border-color:#ce9650;
+    box-shadow:inset 0 0 0 1px #fbc87033;
+  }
+  & .story-lines {scrollbar-color:#a57453 transparent}
+  & .story-kicker, & .story-name {color:#ffd479}
+  & .story-name {text-shadow:0 2px #57181a}
+  & .role-pill {color:#ffd8bc;background:#561d29;border-color:#975445}
+  & .bond-pill {color:#ffe39c;background:#382119;border-color:#946532}
+  & .story-line, & .seg-stage {color:#dcc1ad}
+  & .seg-spoken, & .reveal-caret {color:#fff6df;text-shadow:none}
+  & .story-line.has-spoken.is-now {border-color:var(--city-marker)}
+
+  & .story-btn.choice {
+    color:#fff2dc;
+    background:linear-gradient(95deg,#452029,#2d171d);
+    border-color:var(--city-edge);
+    box-shadow:0 2px 0 #08090420;
+  }
+  & .choice-text {color:inherit;text-shadow:none}
+  & .choice-key {background:#251218;color:#ffd782;border-color:#c19055;box-shadow:none}
+  & .tone-defiant .tone-tag {color:#ff9b88}
+  & .tone-pragmatic .tone-tag {color:#a4d7d6}
+  & .tone-greedy .tone-tag {color:#ffd37b}
+  & .tone-kind .tone-tag {color:#bedba2}
+  & .story-hint, & .story-skip {color:#d6b9a3}
+  & .story-skip {border-color:var(--city-edge)}
+  & .story-btn.primary {box-shadow:0 2px 0 #08090422}
+  & .story-btn.primary,
+  & .story-btn.choice:is(:hover,:focus-visible),
+  & .story-skip:is(:hover,:focus-visible) {
+    background:linear-gradient(92deg,#8b2836,#64212a);
+    color:#fff9e6;
+    border-color:#f3be67;
+  }
+  & .story-btn.choice:is(:hover,:focus-visible) .choice-key {
+    background:#ffd37f;border-color:#ffd37f;color:#35120f;
+  }
+  & .story-btn.choice:is(:hover,:focus-visible) .tone-tag {color:#ffe1a1}
+  & .story-btn:focus-visible, & .story-skip:focus-visible {
+    outline:2px solid var(--city-marker);outline-offset:2px;
+  }
+}
