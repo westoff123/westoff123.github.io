@@ -137,6 +137,8 @@ h2{margin:0;font:normal clamp(40px,4.1vw,62px)/1.07 var(--title);letter-spacing:
 .quotes .roast::before{background:var(--lime)}
 .changelog{margin-top:18px;border-top:2px solid}
 .changelog li{padding:14px 0;border-bottom:1px solid #10101233;font-size:clamp(15px,1.25vw,18px);line-height:1.4}
+.changelog .lead-update{padding:18px 0 16px;font-size:clamp(15px,1.28vw,18px);line-height:1.45;border-bottom:2px solid}
+.changelog .lead-update strong:first-child{display:inline;color:#6a2038}
 .changelog strong{font:normal clamp(16px,1.35vw,19px)/1.2 var(--bold);letter-spacing:-.03em}
 .cta-bar{position:relative;isolation:isolate;background:var(--pink);color:var(--ink);padding:clamp(28px,3.4vw,44px) 0;overflow:hidden}
 .cta-bar::before{content:'';position:absolute;inset:0;background:url(assets/grain.png);opacity:.12;mix-blend-mode:multiply;pointer-events:none}
