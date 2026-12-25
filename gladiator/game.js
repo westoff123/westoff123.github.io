@@ -1422,7 +1422,12 @@
           if (play) window.GS_BETTING.clearPlay(run);
         }
         bankDeath();
-        if (lossLine) $("dead-blurb").textContent = lossLine + " The sand keeps the body. The yard keeps the name.";
+        /* Rival victory taunt sits on the killer line — don't erase the New Prisoner blurb. */
+        if (lossLine && $("dead-killer")) {
+          $("dead-killer").hidden = false;
+          $("dead-killer").textContent = lossLine +
+            ($("dead-killer").textContent ? (" — " + $("dead-killer").textContent) : "");
+        }
       } else {
         let diveLine = "";
         if (window.GS_BETTING) {
@@ -3122,14 +3127,19 @@
       len: 26, thick: 1, color: "#ffe14a", edge: "#ff2d4a", jagged: true,
     };
     if (window.GS_STORY) {
-      const st = window.GS_STORY.getState && window.GS_STORY.getState();
-      if (st) {
-        st.flags["crown-scar-revealed"] = true;
-        st.flags["leader-named"] = true;
-        st.flags["act5-varro-phase2"] = true;
-        st.leaderName = (window.GS_STORY_DATA && window.GS_STORY_DATA.LEADER &&
-          window.GS_STORY_DATA.LEADER.realName) || "Varro";
-        if (window.GS_STORY.save) window.GS_STORY.save(st);
+      if (window.GS_STORY.markVarroRevealSeen) {
+        window.GS_STORY.markVarroRevealSeen();
+      } else {
+        const st = window.GS_STORY.getState && window.GS_STORY.getState();
+        if (st) {
+          st.hasSeenVarroReveal = true;
+          st.flags["crown-scar-revealed"] = true;
+          st.flags["leader-named"] = true;
+          st.flags["act5-varro-phase2"] = true;
+          st.leaderName = (window.GS_STORY_DATA && window.GS_STORY_DATA.LEADER &&
+            window.GS_STORY_DATA.LEADER.realName) || "Varro";
+          if (window.GS_STORY.save) window.GS_STORY.save(st);
+        }
       }
       /* Restore default hub-refresh close hook after the reveal. */
       window.GS_STORY.onClose(() => {
@@ -3959,6 +3969,42 @@
     else beginFight(fightIndex + 1);
   }
 
+  function paintDeathPanel(summary, pts, endlessWave) {
+    const tag = $("dead-prisoner-tag");
+    const killer = $("dead-killer");
+    const btn = $("btn-again");
+    const eyebrow = $("dead-eyebrow");
+    const title = $("dead-title");
+    if (endlessWave) {
+      if (eyebrow) eyebrow.textContent = "Arena Challenge";
+      if (title) title.textContent = "Blood";
+      if (tag) { tag.hidden = true; tag.textContent = ""; }
+      if (killer) { killer.hidden = true; killer.textContent = ""; }
+      if (btn) btn.textContent = "From the first fight";
+      $("dead-blurb").textContent =
+        "Wave " + (endlessWave + 1) + " claimed you. +" + pts + " Legend. Best wave " + (meta.endlessBest | 0) + ".";
+      return;
+    }
+    const n = summary && summary.number ? summary.number : 1;
+    const next = summary && summary.nextPrisoner ? summary.nextPrisoner : (n + 1);
+    const who = (summary && summary.killedBy) || "the sand";
+    if (eyebrow) eyebrow.textContent = "New Prisoner · Season Reset";
+    if (title) title.textContent = "Fallen";
+    if (tag) {
+      tag.hidden = false;
+      tag.textContent = "Prisoner #" + n + " ends in the sand.";
+    }
+    if (killer) {
+      killer.hidden = false;
+      killer.textContent = who + " ended the run" +
+        (summary && summary.actReached ? (" · Act " + summary.actReached) : "") +
+        (summary && summary.wins != null ? (" · " + summary.wins + " wins") : "") + ".";
+    }
+    $("dead-blurb").textContent =
+      "+" + pts + " Legend banked. The ladder resets — all six rivals live again. No skipping. Earn every bout.";
+    if (btn) btn.textContent = "Step Into the Yard (Prisoner #" + next + ")";
+  }
+
   function bankDeath() {
     const foe = currentCard();
     const endlessWave = run && run.endless ? (run.endlessWave | 0) : 0;
@@ -3967,6 +4013,8 @@
       : run
         ? "fell to " + (foe ? foe.title : "the sand")
         : "fell in the pit" + (foe ? " to " + foe.title : "");
+    /* Always re-load Legend so a stale in-memory meta cannot wipe unlocks. */
+    meta = window.GS_CAREER.load();
     let pts = window.GS_CAREER.score({
       champion: false,
       careerWins: run ? Object.keys(run.beaten).length : 0,
@@ -3985,23 +4033,36 @@
       record: run ? Glory.summary(run) : null,
     });
     meta = window.GS_CAREER.load();
+    let summary = null;
     if (window.GS_STORY) {
       window.GS_STORY.noteHype(hype);
-      if (run) {
+      if (run && run.endless) {
         window.GS_STORY.noteDeath({
           name: prisonerName || run.name || "A prisoner",
           wins: run.wins | 0,
-          cause: foe ? foe.title : (run.endless ? ("wave " + (endlessWave + 1)) : "the sand"),
+          cause: "wave " + (endlessWave + 1),
           opponent: foe ? foe.title : "",
+          skipSeason: true,
+          tone: window.GS_STORY.dominantTone ? window.GS_STORY.dominantTone() : null,
+        });
+      } else if (run || foe) {
+        summary = window.GS_STORY.noteDeath({
+          name: prisonerName || (run && run.name) || "A prisoner",
+          wins: run ? (run.wins | 0) : (stats.cleared | 0),
+          cause: foe ? foe.title : "the sand",
+          opponent: foe ? foe.title : "",
+          killedBy: foe ? foe.title : "the sand",
+          storyRival: foe && foe.storyRival ? foe.storyRival : null,
+          killerRivalId: foe && foe.storyRival ? foe.storyRival : null,
+          legendPts: pts,
           tag: null,
           tone: window.GS_STORY.dominantTone ? window.GS_STORY.dominantTone() : null,
         });
+        if (!summary && window.GS_STORY.deathSummary) summary = window.GS_STORY.deathSummary();
       }
     }
     window.GS_CAREER.clearRun();
-    $("dead-blurb").textContent = run && run.endless
-      ? ("Wave " + (endlessWave + 1) + " claimed you. +" + pts + " Legend. Best wave " + (meta.endlessBest | 0) + ".")
-      : ("Rome took your life. +" + pts + " Legend. The next prisoner starts at the first fight.");
+    paintDeathPanel(summary, pts, endlessWave);
   }
 
   function pause() {
@@ -6337,6 +6398,44 @@
       hpMax: enemy ? enemy.hpMax : null,
       legendPhase: enemy ? enemy.legendPhase : null,
     }),
+    /* New Prisoner season QA. */
+    deathPanel: () => ({
+      eyebrow: $("dead-eyebrow") && $("dead-eyebrow").textContent,
+      title: $("dead-title") && $("dead-title").textContent,
+      tag: $("dead-prisoner-tag") && !$("dead-prisoner-tag").hidden
+        ? $("dead-prisoner-tag").textContent : null,
+      killer: $("dead-killer") && !$("dead-killer").hidden
+        ? $("dead-killer").textContent : null,
+      blurb: $("dead-blurb") && $("dead-blurb").textContent,
+      again: $("btn-again") && $("btn-again").textContent,
+      visible: $("panel-dead") && !$("panel-dead").hidden,
+    }),
+    storySeason: () => {
+      if (!window.GS_STORY || !window.GS_STORY.getState) return null;
+      const st = window.GS_STORY.getState();
+      const rivals = window.GS_STORY.listRivals ? window.GS_STORY.listRivals() : [];
+      return {
+        version: st.version,
+        prisonerNumber: st.prisonerNumber | 0,
+        prisonerWins: st.prisonerWins | 0,
+        hasSeenVarroReveal: !!st.hasSeenVarroReveal,
+        act: window.GS_STORY.actNumber ? window.GS_STORY.actNumber() : null,
+        fallenWall: (st.fallenPrisoners || []).length,
+        lastDeath: st.lastDeathSummary || null,
+        lastKillerRival: st.lastKillerRival || "",
+        rivalsAlive: rivals.filter((r) => !r.fallen).length,
+        rivalsFallen: rivals.filter((r) => r.fallen).length,
+        rivalPerks: st.rivalPerks || null,
+        crowdColdBouts: st.crowdColdBouts | 0,
+        act5ExecDone: !!st.flags["act5-executioner-done"],
+        act5VarroPhase2: !!st.flags["act5-varro-phase2"],
+        flagsAct: {
+          act3: !!st.flags["act3"],
+          act4: !!st.flags["act4"],
+          act5: !!st.flags["act5"],
+        },
+      };
+    },
   };
 
   document.documentElement.classList.add("gs-booting");

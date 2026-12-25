@@ -167,6 +167,14 @@
       crowdColdBouts: 0,
       /* VERSION 10+ — Act IV rival fate payoffs (keepsakes / street captain / odds edge). */
       rivalPerks: emptyRivalPerks(),
+      /* VERSION 12+ — New Prisoner, New Season: Yard Wall + ladder reset on death. */
+      prisonerNumber: 1,
+      fallenPrisoners: [],
+      hasSeenVarroReveal: false,
+      prisonerWins: 0,
+      lastKillerRival: "",
+      pendingPredecessorEcho: false,
+      lastDeathSummary: null,
     };
   }
 
@@ -216,6 +224,22 @@
       tag: String((f && f.tag) || "pit meat").slice(0, 40),
       tone: String((f && f.tone) || "grit").slice(0, 20),
       epitaph: String((f && f.epitaph) || "").slice(0, 120),
+      number: Math.max(0, (f && (f.number | 0)) || 0),
+      killedBy: String((f && (f.killedBy || f.opponent)) || "").slice(0, 60),
+      actReached: String((f && f.actReached) || "").slice(0, 8),
+      rivalsKilled: Math.max(0, (f && f.rivalsKilled) | 0),
+      rivalsSpared: Math.max(0, (f && f.rivalsSpared) | 0),
+      reachedVarroPhase2: !!(f && f.reachedVarroPhase2),
+      killerRivalId: String((f && f.killerRivalId) || "").slice(0, 24),
+    }));
+  }
+
+  function migrateFallenPrisoners(list, fallbackFallen) {
+    if (Array.isArray(list) && list.length) return migrateFallen(list);
+    /* VERSION 11 → 12: promote legacy fallenRunners into Yard Wall entries. */
+    return migrateFallen(fallbackFallen || []).map((f, i) => Object.assign({}, f, {
+      number: f.number || Math.max(1, f.runNumber || (i + 1)),
+      killedBy: f.killedBy || f.opponent || f.cause || "the sand",
     }));
   }
 
@@ -291,7 +315,8 @@
        VERSION 7 → 8: rivals roster defaults empty; preserve street / Act I–V / NG+.
        VERSION 8 → 9: rival.fallen + crowdColdBouts (Drusus fight-5 kill); clinic rivals unchanged.
        VERSION 9 → 10: Act IV Spare/Kill fate + rivalPerks for five surviving rivals.
-       VERSION 10 → 11: Act V Rigged Executioner + two-phase Varro finale; Severus→Varro rename. */
+       VERSION 10 → 11: Act V Rigged Executioner + two-phase Varro finale; Severus→Varro rename.
+       VERSION 11 → 12: New Prisoner season — prisonerNumber, fallenPrisoners Yard Wall, hasSeenVarroReveal. */
     base.cycleCount = Math.max(0, raw.cycleCount | 0);
     base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
       ? raw.bookieIdentity
@@ -323,6 +348,33 @@
     const fallen = migrateFallen(raw.fallenRunners || raw.runHistory);
     base.fallenRunners = fallen;
     base.runHistory = fallen.slice();
+    base.fallenPrisoners = migrateFallenPrisoners(raw.fallenPrisoners, fallen);
+    base.prisonerNumber = Math.max(
+      1,
+      raw.prisonerNumber | 0,
+      (base.fallenPrisoners.length | 0) + 1,
+      (base.deaths | 0) + 1
+    );
+    base.hasSeenVarroReveal = !!(raw.hasSeenVarroReveal ||
+      (raw.flags && (raw.flags["act5-varro-phase2"] || raw.flags["crown-scar-revealed"])) ||
+      (raw.flags && raw.flags["leader-named"] && raw.flags["act5-varro-defeated"]));
+    base.prisonerWins = Math.max(0, raw.prisonerWins | 0);
+    base.lastKillerRival = String(raw.lastKillerRival || "").slice(0, 24);
+    base.pendingPredecessorEcho = !!raw.pendingPredecessorEcho ||
+      (!!raw.pendingEcho && (base.prisonerNumber | 0) > 1);
+    if (raw.lastDeathSummary && typeof raw.lastDeathSummary === "object") {
+      base.lastDeathSummary = {
+        number: Math.max(1, raw.lastDeathSummary.number | 0),
+        name: String(raw.lastDeathSummary.name || "A prisoner").slice(0, 40),
+        killedBy: String(raw.lastDeathSummary.killedBy || "the sand").slice(0, 60),
+        actReached: String(raw.lastDeathSummary.actReached || "").slice(0, 8),
+        wins: Math.max(0, raw.lastDeathSummary.wins | 0),
+        nextPrisoner: Math.max(1, raw.lastDeathSummary.nextPrisoner | 0),
+        legendPts: Math.max(0, raw.lastDeathSummary.legendPts | 0),
+      };
+    } else {
+      base.lastDeathSummary = null;
+    }
     base.lastEvent = migrateLastEvent(raw.lastEvent);
     base.streetSeen = {};
     if (raw.streetSeen && typeof raw.streetSeen === "object") {
@@ -578,51 +630,57 @@
 
   function actIIIReady(bout) {
     if (state.flags["act3"]) return true;
+    /* New Prisoner seasons re-earn Act III — soft lifetime floors alone never skip the ladder. */
+    const seasonWins = Math.max(0, state.prisonerWins | 0);
     const runN = Math.max(1, state.runNumber | 0);
-    if (runN < 3) return false;
-    if (runN >= 5) return true;
-    if ((state.lifetimeWins | 0) >= 8) return true;
-    if ((state.fanTier | 0) >= 2 && (state.lifetimeWins | 0) >= 5) return true;
-    if (state.flags["leader-decree"] && (state.lifetimeWins | 0) >= 4) return true;
+    if (runN < 3 && seasonWins < 2) return false;
+    if (seasonWins >= 4) return true;
+    if (runN >= 5 && seasonWins >= 2) return true;
+    if ((state.lifetimeWins | 0) >= 8 && seasonWins >= 2) return true;
+    if ((state.fanTier | 0) >= 2 && (state.lifetimeWins | 0) >= 5 && seasonWins >= 2) return true;
+    if (state.flags["leader-decree"] && (state.lifetimeWins | 0) >= 4 && seasonWins >= 1) return true;
     if (bout && bout.won) {
       const colo = bout.tier === "colosseum" || bout.venue === "colosseum" ||
         bout.venue === "finals" || bout.tier === "booked" || bout.final;
-      if (colo) return true;
+      if (colo && seasonWins >= 1) return true;
     }
     const m = state.missions;
-    if ((m.smith.returned.length | 0) >= 3) return true;
-    if ((m.market.returned.length | 0) >= 2 && (state.lifetimeWins | 0) >= 5) return true;
-    if ((m.tavern.intel | 0) >= 2 && (state.lifetimeWins | 0) >= 6) return true;
+    if ((m.smith.returned.length | 0) >= 3 && seasonWins >= 2) return true;
+    if ((m.market.returned.length | 0) >= 2 && (state.lifetimeWins | 0) >= 5 && seasonWins >= 2) return true;
+    if ((m.tavern.intel | 0) >= 2 && (state.lifetimeWins | 0) >= 6 && seasonWins >= 2) return true;
     return false;
   }
 
   function actIVReady(bout) {
     if (state.flags["act4"]) return true;
     if (!state.flags["act3"]) return false;
-    /* Preferred: both Act III foreshadowing beats landed. */
+    const seasonWins = Math.max(0, state.prisonerWins | 0);
+    /* Preferred: both Act III foreshadowing beats landed this climb. */
     if (state.flags["highbox-mirror"] && state.flags["glove-slip"]) return true;
-    /* Soft progression for testing / long careers that skip a beat. */
+    /* Soft progression — still requires season climb, never skips rivals. */
     const runN = Math.max(1, state.runNumber | 0);
-    if (runN >= 7 && (state.lifetimeWins | 0) >= 12) return true;
-    if (state.flags["highbox-mirror"] && (state.lifetimeWins | 0) >= 10) return true;
-    if (state.flags["glove-slip"] && state.flags["felix-payday-tease"] && (state.lifetimeWins | 0) >= 9) return true;
+    if (runN >= 7 && (state.lifetimeWins | 0) >= 12 && seasonWins >= 6) return true;
+    if (state.flags["highbox-mirror"] && (state.lifetimeWins | 0) >= 10 && seasonWins >= 4) return true;
+    if (state.flags["glove-slip"] && state.flags["felix-payday-tease"] &&
+        (state.lifetimeWins | 0) >= 9 && seasonWins >= 4) return true;
     if (state.flags["kaeso-hope-peak"] && state.flags["nix-blood-peace"] &&
-        state.flags["felix-payday-tease"] && (state.lifetimeWins | 0) >= 10) return true;
-    if (bout && bout.won && bout.final && state.flags["highbox-mirror"]) return true;
+        state.flags["felix-payday-tease"] && (state.lifetimeWins | 0) >= 10 && seasonWins >= 4) return true;
+    if (bout && bout.won && bout.final && state.flags["highbox-mirror"] && seasonWins >= 3) return true;
     return false;
   }
 
   function actVReady(bout) {
     if (state.flags["act5"]) return true;
     if (!state.flags["act4"]) return false;
-    /* Preferred: Felix betrayal + Act V trap after The Fix. */
+    /* Preferred: Felix betrayal + Act V trap after The Fix — re-earned each season. */
     if (state.flags["felix-betrayed"] && state.flags["act5-trap-set"]) return true;
     if (state.flags["felix-betrayed"] && state.flags["act4-fix-done"]) return true;
-    /* Soft progression / testing for long careers that skip the talk beat. */
+    const seasonWins = Math.max(0, state.prisonerWins | 0);
+    /* Soft progression / testing — never auto-skip Executioner or Varro Phase 1. */
     if (state.flags["act4-fix-done"] && state.flags["house-cap-lifted"] &&
-        (state.lifetimeWins | 0) >= 14) return true;
-    if (state.flags["act4-fix-done"] && (state.runNumber | 0) >= 8) return true;
-    if (bout && bout.won && bout.final && state.flags["act4-fix-done"]) return true;
+        (state.lifetimeWins | 0) >= 14 && seasonWins >= 8) return true;
+    if (state.flags["act4-fix-done"] && (state.runNumber | 0) >= 8 && seasonWins >= 8) return true;
+    if (bout && bout.won && bout.final && state.flags["act4-fix-done"] && seasonWins >= 6) return true;
     return false;
   }
 
@@ -630,6 +688,11 @@
     if (state.flags["act5"] || state.flags["act5-crowned"] || state.crownComplete) return "V";
     if (state.flags["act4"]) return "IV";
     if (state.flags["act3"]) return "III";
+    /* New Prisoner seasons always reopen at Act I so Sabina/Titus are never skipped
+       after a ladder reset — lifetime runNumber alone must not jump the mercy ladder. */
+    if ((state.prisonerNumber | 0) > 1) {
+      return (state.prisonerWins | 0) >= 2 ? "II" : "I";
+    }
     return Math.max(1, state.runNumber || 1) >= 3 ? "II" : "I";
   }
 
@@ -743,6 +806,8 @@
   }
 
   function lastFallen() {
+    const wall = state.fallenPrisoners || [];
+    if (wall.length) return wall[wall.length - 1];
     const list = state.fallenRunners || [];
     return list.length ? list[list.length - 1] : null;
   }
@@ -1415,47 +1480,335 @@
       .replace(/\{leaderName\}/g, leaderDisplayName())
       .replace(/\{bookieName\}/g, (characterWho("bookie") || {}).name || "Felix")
       .replace(/\{yardName\}/g, (characterWho("yard") || {}).name || "Bran")
-      .replace(/\{cycle\}/g, String(Math.max(1, (state.cycleCount | 0) + 1)));
+      .replace(/\{cycle\}/g, String(Math.max(1, (state.cycleCount | 0) + 1)))
+      .replace(/\{prisonerNumber\}/g, String(Math.max(1, state.prisonerNumber | 0)))
+      .replace(/\{prevNumber\}/g, String((prev.number | 0) || Math.max(1, (state.prisonerNumber | 0) - 1)))
+      .replace(/\{prevKilledBy\}/g, prev.killedBy || prev.opponent || prev.cause || "the sand");
   }
 
   function fillLines(lines) {
     return (lines || []).map((line) => fillRaw(line));
   }
 
-  function noteDeath(info) {
+  function tallyRivalFates() {
+    let killed = 0;
+    let spared = 0;
+    Object.keys(state.rivals || {}).forEach((id) => {
+      const slot = state.rivals[id];
+      if (!slot) return;
+      if (slot.fallen || slot.fate === "kill" || slot.fate === "act4-kill") killed += 1;
+      else if (slot.fate === "spare" || slot.fate === "act4-spare") spared += 1;
+      else if ((slot.spared | 0) > 0) spared += 1;
+    });
+    return { killed: killed, spared: spared };
+  }
+
+  function resolveKillerRivalId(info) {
+    info = info || {};
+    if (info.killerRivalId) return String(info.killerRivalId).slice(0, 24);
+    if (info.storyRival) return String(info.storyRival).slice(0, 24);
+    const foe = info.opponent || info.foe || info.cause || "";
+    const roster = Data().RIVALS || {};
+    const hit = Object.keys(roster).find((id) => {
+      const r = roster[id];
+      return r && (r.name === foe || r.title === foe || id === foe ||
+        (r.fightId && r.fightId === foe));
+    });
+    return hit || "";
+  }
+
+  function buildFallenPrisonerEntry(info) {
     info = info || {};
     const foe = info.opponent || info.foe || "";
-    const cause = info.cause || (foe ? ("fell to " + foe) : "the sand");
+    const cause = info.cause || (foe ? foe : "the sand");
+    const tallies = tallyRivalFates();
+    const number = Math.max(1, state.prisonerNumber | 0);
+    const killerRivalId = resolveKillerRivalId(info);
     const entry = {
       name: String(info.name || state.fighterName || "A prisoner").slice(0, 40),
+      number: number,
       runNumber: Math.max(1, state.runNumber | 0),
-      wins: Math.max(0, info.wins != null ? info.wins | 0 : 0),
+      wins: Math.max(0, info.wins != null ? info.wins | 0 : state.prisonerWins | 0),
       cause: String(cause).slice(0, 80),
       opponent: String(foe).slice(0, 60),
+      killedBy: String(info.killedBy || foe || cause || "the sand").slice(0, 60),
+      killerRivalId: killerRivalId,
+      actReached: String(info.actReached || actNumber()).slice(0, 8),
+      rivalsKilled: Math.max(0, info.rivalsKilled != null ? info.rivalsKilled | 0 : tallies.killed),
+      rivalsSpared: Math.max(0, info.rivalsSpared != null ? info.rivalsSpared | 0 : tallies.spared),
+      reachedVarroPhase2: !!(info.reachedVarroPhase2 || state.flags["act5-varro-phase2"] ||
+        state.hasSeenVarroReveal && state.flags["act5-varro-revealing"]),
       tag: String(info.tag || pickRunTag()).slice(0, 40),
       tone: String(info.tone || dominantTone()).slice(0, 20),
       epitaph: "",
     };
+    if (state.flags["act5-varro-phase2"] || state.flags["act5-varro-defeated"]) {
+      entry.reachedVarroPhase2 = true;
+    }
     entry.epitaph = makeEpitaph(entry);
+    return entry;
+  }
+
+  /** Flags wiped on New Prisoner season — ladder / rival / Act V only. Meta bonds & Legend stay. */
+  const LADDER_FLAG_PREFIXES = [
+    "act3", "act4", "act5", "crown-", "highbox-", "glove-slip", "leader-decree",
+    "felix-betrayed", "felix-fix-", "felix-payday", "house-cap-", "act4-fix",
+    "act5-", "crowd-betrayed", "rival-clinic", "mission-tavern-act3",
+    "mission-yard-act3", "mission-healer", "mission-smith", "mission-market",
+    "kaeso-hope", "kaeso-finale", "nix-blood", "bran-returned", "bran-promoted",
+    "sabina-", "titus-", "decimus-", "quintus-", "aurelius-", "drusus-",
+    "perk-", "rival-", "hold-",
+  ];
+  /* hold-* are forge/relic pickups mid-climb — returned[] stays; held mid-run clears via missions. */
+
+  function isLadderFlag(key) {
+    if (!key) return false;
+    /* Permanent lore / NG+ / mission completions that outlive a prisoner. */
+    const keep = {
+      "ng-plus": 1, "leader-named": 1, "torn-shackle": 1, "the-crown": 1,
+      "first-legend": 1, "high-box": 1, "gilded-salute": 1, "left-glove": 1,
+      "felix-fate": 1, "felix-fate-done": 1, "felix-fate-pit": 1,
+      "felix-fate-leash": 1, "felix-fate-zero": 1, "bookie-cassius": 1,
+      "yard-rufus": 1, "bran-promoted": 1, "fanclub-born": 1,
+      "ending-kaeso": 1, "ending-livia": 1, "ending-bran": 1,
+      "ending-nix": 1, "ending-mara": 1, "crown-epilogue": 1,
+    };
+    if (keep[key]) return false;
+    if (key.indexOf("cycle-") === 0) return false;
+    if (key.indexOf("clue-") === 0) return false;
+    /* Returned forge / relic inventory flags stay (meta blueprints). */
+    if (key.indexOf("returned-") === 0 || key.indexOf("owned-") === 0) return false;
+    for (let i = 0; i < LADDER_FLAG_PREFIXES.length; i++) {
+      if (key === LADDER_FLAG_PREFIXES[i] || key.indexOf(LADDER_FLAG_PREFIXES[i]) === 0) return true;
+    }
+    return false;
+  }
+
+  function clearLadderSeenIds() {
+    Object.keys(state.seenIds || {}).forEach((id) => {
+      if (/^rival-|^leader-act5|^bookie-act5|^smith-act5|^healer-act5|^yard-act5|^market-act5|^tavern-act5|^react-.*drusus|^react-.*act4|^react-act5/.test(id)) {
+        delete state.seenIds[id];
+      }
+    });
+    Object.keys(Data().RIVALS || {}).forEach((id) => {
+      if (!state.characters[id]) return;
+      state.characters[id].seen = [];
+      state.characters[id].lastBeatRun = 0;
+    });
+    if (state.characters.leader) {
+      state.characters.leader.seen = (state.characters.leader.seen || []).filter((id) =>
+        id.indexOf("leader-act5") !== 0 && id.indexOf("leader-act4") !== 0);
+    }
+  }
+
+  function resetMissionsForSeason() {
+    const m = state.missions || emptyMissions();
+    ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
+      if (!m[id]) return;
+      m[id].act3 = false;
+      m[id].act4 = false;
+      m[id].act5 = false;
+      /* Mid-climb held pieces drop — returned blueprints / donated / edge persist. */
+      if (Array.isArray(m[id].held)) m[id].held = [];
+    });
+    if (m.leader) {
+      m.leader.acknowledged = !!state.flags["leader-named"] || !!state.hasSeenVarroReveal;
+      m.leader.decreePosted = false;
+      m.leader.mirrorDone = false;
+      m.leader.gloveRumor = !!(state.clues && state.clues["left-glove"]);
+      m.leader.mercyDone = false;
+      m.leader.scarRevealed = !!state.hasSeenVarroReveal;
+      m.leader.named = !!state.hasSeenVarroReveal || !!state.flags["leader-named"];
+      m.leader.yielded = false;
+    }
+    if (m.bookie) {
+      m.bookie.act3 = false;
+      m.bookie.act4 = false;
+      m.bookie.act5 = false;
+      m.bookie.fixAccepted = false;
+      m.bookie.fixDone = false;
+      m.bookie.betrayed = false;
+      /* Felix fate from a completed Crown stays across seasons via felixFate / flags. */
+    }
+    if (m.smith) m.smith.finaleForged = false;
+    if (m.yard) {
+      m.yard.act3 = false;
+      m.yard.act4 = false;
+      m.yard.act5 = false;
+      m.yard.favorDone = false;
+    }
+    state.missions = m;
+  }
+
+  /**
+   * New Prisoner, New Season — after a real death in the sand:
+   * archive the fallen prisoner, reset the arena ladder (rivals + Act V),
+   * keep permanent meta (bonds, returned gear, Legend clues, NG+).
+   * Strictly no skipping: next climb starts Act I / Bout 1 with all 6 rivals alive.
+   */
+  function beginNewPrisonerSeason(entry, info) {
+    info = info || {};
+    const nextNum = Math.max(1, (entry && entry.number | 0) + 1);
+    state.fallenPrisoners = (state.fallenPrisoners || []).concat([entry]).slice(-24);
     state.fallenRunners = (state.fallenRunners || []).concat([entry]).slice(-24);
-    state.runHistory = state.fallenRunners.slice();
+    state.runHistory = state.fallenPrisoners.slice();
     state.deaths += 1;
+    state.prisonerNumber = nextNum;
+    state.lastKillerRival = entry.killerRivalId || "";
+    state.lastDeathSummary = {
+      number: entry.number,
+      name: entry.name,
+      killedBy: entry.killedBy || entry.opponent || entry.cause || "the sand",
+      actReached: entry.actReached || "",
+      wins: entry.wins | 0,
+      nextPrisoner: nextNum,
+      legendPts: Math.max(0, info.legendPts | 0),
+      rivalsKilled: entry.rivalsKilled | 0,
+      rivalsSpared: entry.rivalsSpared | 0,
+      reachedVarroPhase2: !!entry.reachedVarroPhase2,
+    };
+
+    /* Sticky meta: Varro reveal once seen stays — Phase 1 is still mandatory. */
+    if (state.flags["act5-varro-phase2"] || state.flags["crown-scar-revealed"] ||
+        entry.reachedVarroPhase2) {
+      state.hasSeenVarroReveal = true;
+    }
+    if (state.hasSeenVarroReveal) {
+      state.flags["leader-named"] = true;
+      state.leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
+    }
+
+    /* Wipe ladder / Act / rival flags; keep meta. */
+    const kept = {};
+    Object.keys(state.flags || {}).forEach((k) => {
+      if (state.flags[k] && !isLadderFlag(k)) kept[k] = true;
+    });
+    if (state.hasSeenVarroReveal) {
+      kept["leader-named"] = true;
+      kept["torn-shackle"] = true;
+    }
+    state.flags = kept;
+
+    const keptCb = {};
+    Object.keys(state.callbacks || {}).forEach((k) => {
+      if (!isLadderFlag(k) && state.callbacks[k]) keptCb[k] = true;
+    });
+    state.callbacks = keptCb;
+
+    state.rivals = emptyRivals();
+    state.rivalPerks = emptyRivalPerks();
+    state.crowdColdBouts = 0;
+    state.pendingRivalBeat = null;
+    state.pendingRivalFight = null;
+    state.prisonerWins = 0;
+    state.fighterName = "";
+    state.careerTagged = false;
+    state.runTags = [];
     state.pendingDeathTalk = true;
     state.pendingEcho = true;
+    state.pendingPredecessorEcho = true;
     state.pendingWinTalk = false;
     state.deathTalkChars = {};
     state.winTalkChars = {};
     state.echoTalkChars = {};
     state.reactiveTalkChars = {};
-    state.careerTagged = false;
-    state.runTags = [];
+    state.crownComplete = false;
+    resetMissionsForSeason();
+    clearLadderSeenIds();
+    /* Street moments can re-fire next climb. */
+    state.streetSeen = {};
+    state.pendingStreetCheck = false;
+
     state.lastEvent = Object.assign(emptyLastEvent(), {
       bout: "loss",
-      boutLabel: cause,
-      opponent: foe,
+      boutLabel: entry.cause || "the sand",
+      opponent: entry.opponent || "",
       fameTier: state.fanTier | 0,
     });
+    state.version = Data().VERSION;
     save(state);
+    return state.lastDeathSummary;
+  }
+
+  function noteDeath(info) {
+    info = info || {};
+    /* Endless / exhibition callers can pass skipSeason to keep legacy echo-only behavior. */
+    if (info.skipSeason) {
+      const foe = info.opponent || info.foe || "";
+      const cause = info.cause || (foe ? ("fell to " + foe) : "the sand");
+      const entry = {
+        name: String(info.name || state.fighterName || "A prisoner").slice(0, 40),
+        runNumber: Math.max(1, state.runNumber | 0),
+        number: Math.max(1, state.prisonerNumber | 0),
+        wins: Math.max(0, info.wins != null ? info.wins | 0 : 0),
+        cause: String(cause).slice(0, 80),
+        opponent: String(foe).slice(0, 60),
+        killedBy: String(foe || cause).slice(0, 60),
+        tag: String(info.tag || pickRunTag()).slice(0, 40),
+        tone: String(info.tone || dominantTone()).slice(0, 20),
+        epitaph: "",
+      };
+      entry.epitaph = makeEpitaph(entry);
+      state.fallenRunners = (state.fallenRunners || []).concat([entry]).slice(-24);
+      state.runHistory = state.fallenRunners.slice();
+      state.deaths += 1;
+      state.pendingDeathTalk = true;
+      state.pendingEcho = true;
+      state.careerTagged = false;
+      state.runTags = [];
+      save(state);
+      return entry;
+    }
+    const entry = buildFallenPrisonerEntry(info);
+    return beginNewPrisonerSeason(entry, info);
+  }
+
+  function markVarroRevealSeen() {
+    state.hasSeenVarroReveal = true;
+    state.flags["leader-named"] = true;
+    state.flags["crown-scar-revealed"] = true;
+    state.flags["act5-varro-phase2"] = true;
+    state.leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
+    if (Data().CLUES["torn-shackle"]) state.clues["torn-shackle"] = true;
+    save(state);
+  }
+
+  function notePrisonerWin() {
+    state.prisonerWins = (state.prisonerWins | 0) + 1;
+    save(state);
+  }
+
+  function predecessorLine(hubId) {
+    if ((state.prisonerNumber | 0) <= 1) return null;
+    const prev = lastFallenPrisoner() || lastFallen();
+    if (!prev) return null;
+    const lines = {
+      smith: "Last kid left these behind. Let's see if you last longer.",
+      healer: "I still have " + (prev.name || "the last one") + "'s bandage smell on this table. Sit.",
+      yard: "Fresh chain. Yard wall already knows the number. Don't make me carve another.",
+      market: "Merch for Prisoner #" + (prev.number || "?") + " still sells. Try not to become stock.",
+      tavern: "Empty cup for #" + (prev.number || "?") + ". Don't ask me to pour two.",
+      bookie: "House already priced Prisoner #" + Math.max(1, state.prisonerNumber | 0) + ". Ugly odds. Familiar.",
+    };
+    const charId = hubToChar(hubId) || hubId;
+    return lines[charId] || null;
+  }
+
+  function lastFallenPrisoner() {
+    const list = state.fallenPrisoners || state.fallenRunners || [];
+    return list.length ? list[list.length - 1] : null;
+  }
+
+  function deathSummary() {
+    return state.lastDeathSummary || null;
+  }
+
+  function rivalKillerTaunt(rivalId) {
+    if (!rivalId || rivalId !== state.lastKillerRival) return null;
+    const name = (rivalWho(rivalId) || {}).name || rivalId;
+    const table = (Data().RIVAL_KILLER_TAUNTS) || {};
+    const line = table[rivalId] || "Fresh chain. Let's see if you last longer than the last one.";
+    return { id: rivalId, name: name, line: line };
   }
 
   function pieceName(list, id) {
@@ -1621,6 +1974,7 @@
 
     if (bout.won) {
       state.lifetimeWins += 1;
+      state.prisonerWins = (state.prisonerWins | 0) + 1;
       state.hypePeak = Math.max(state.hypePeak, bout.hype | 0);
       state.pendingWinTalk = true;
       state.winTalkChars = {};
@@ -2204,6 +2558,7 @@
       return false;
     }
     const preservedFallen = (state.fallenRunners || []).slice(-24);
+    const preservedWall = (state.fallenPrisoners || preservedFallen).slice(-24);
     const fate = state.felixFate || "";
     const branPromoted = !!(state.endings && state.endings.bran) || !!state.flags["bran-promoted"];
     const crownName = state.fighterName || state.previousCrownName || "the last Crown";
@@ -2211,6 +2566,8 @@
     const leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
     const attitude = Object.assign({}, state.attitude || {});
     const reputation = Object.assign({}, state.reputation || {});
+    const hasSeenVarro = !!state.hasSeenVarroReveal || !!state.flags["act5-varro-phase2"];
+    const nextPrisoner = Math.max(1, (state.prisonerNumber | 0) + 1);
     const cluesKeep = {};
     ["torn-shackle", "the-crown", "felix-fate", "first-legend", "high-box", "gilded-salute", "left-glove"].forEach((id) => {
       if (state.clues[id]) cluesKeep[id] = true;
@@ -2220,7 +2577,10 @@
     state = emptyState();
     state.cycleCount = cycleCount;
     state.fallenRunners = preservedFallen;
-    state.runHistory = preservedFallen.slice();
+    state.fallenPrisoners = preservedWall;
+    state.runHistory = preservedWall.slice();
+    state.prisonerNumber = nextPrisoner;
+    state.hasSeenVarroReveal = hasSeenVarro;
     state.felixFate = fate;
     state.leaderName = leaderName;
     state.previousCrownName = crownName;
@@ -2236,6 +2596,8 @@
     state.pendingRivalBeat = null;
     state.pendingRivalFight = null;
     state.crowdColdBouts = 0;
+    state.prisonerWins = 0;
+    state.pendingPredecessorEcho = (preservedWall.length > 0);
     state.flags["ng-plus"] = true;
     state.flags["leader-named"] = true;
     state.flags["cycle-" + cycleCount] = true;
@@ -2475,8 +2837,19 @@
   function materializeBeat(beat) {
     if (!beat) return null;
     const w = beat.when || {};
+    let lines = beat.lines || [];
+    /* Later prisoners who already saw the scar still fight full Phase 1 → reveal → Phase 2.
+       Add one chilling echo naming the previous salute — never a skip. */
+    if (beat.id === "leader-act5-reveal" && state.hasSeenVarroReveal) {
+      const prev = lastFallenPrisoner() || lastFallen();
+      const echo = prev && prev.reachedVarroPhase2
+        ? "He looks past you for a breath — at a ghost only he can see. “" +
+          (prev.name || "The last one") + " saluted too. Then the sand took them.”"
+        : "Something in his eyes already knows your chain number. He still makes you empty the bar.";
+      lines = lines.slice(0, 3).concat([echo], lines.slice(3));
+    }
     return Object.assign({}, beat, {
-      lines: fillLines(beat.lines),
+      lines: fillLines(lines),
       echo: !!w.afterEcho,
       reactive: !!(w.lastBout || w.lastBet || w.gearUpgraded),
       choices: (beat.choices || []).map((c) => Object.assign({}, c, {
@@ -2635,13 +3008,18 @@
   function rivalVictoryLine(rivalId) {
     const table = (Data().RIVAL_VICTORY_LINES) || {};
     const row = table[rivalId];
-    if (!row) return null;
+    const killer = rivalKillerTaunt(rivalId);
+    if (!row && !killer) return null;
     return {
       id: rivalId,
       name: (rivalWho(rivalId) || {}).name || rivalId,
-      kicker: row.kicker || "Rival",
-      line: row.line || "",
-      sub: row.sub || "",
+      kicker: (row && row.kicker) || "Rival",
+      /* Killer of the previous prisoner gets a sharper one-liner. */
+      line: (killer && killer.line) || (row && row.line) || "",
+      sub: (killer
+        ? ("They ended Prisoner #" + Math.max(1, (state.prisonerNumber | 0) - 1) + ".")
+        : ((row && row.sub) || "")),
+      killerTaunt: !!killer,
     };
   }
 
@@ -3221,9 +3599,11 @@
     card.appendChild(el("p", "story-kicker", "District Ledger · Act " + actNumber() + " · " + actTitle()));
     card.appendChild(el("h2", "story-name", "The street remembers"));
     card.appendChild(el("p", "story-role",
-      "Career run " + Math.max(1, state.runNumber || 1) +
+      "Prisoner #" + Math.max(1, state.prisonerNumber | 0) +
+      " · Career run " + Math.max(1, state.runNumber || 1) +
       " · Deaths " + state.deaths +
-      " · Hype peak " + state.hypePeak));
+      " · Hype peak " + state.hypePeak +
+      (state.hasSeenVarroReveal ? " · Knows the scar" : "")));
 
     const cast = el("div", "ledger-cast");
     Object.keys(Data().CHARACTERS).forEach((id) => {
@@ -3325,21 +3705,52 @@
     attitude.appendChild(el("p", "dim", "Voice · " + REPUTATION.map((k) => k + " " + ((state.reputation && state.reputation[k]) | 0)).join(" · ")));
     card.appendChild(attitude);
 
-    const fallen = el("div", "ledger-block ledger-fallen");
-    fallen.appendChild(el("h3", null, "Fallen / Street Echoes"));
-    const archive = state.fallenRunners || [];
+    const yardWall = el("div", "ledger-block ledger-fallen ledger-yard-wall");
+    yardWall.appendChild(el("h3", null, "Fallen Wall · Yard"));
+    yardWall.appendChild(el("p", "dim yard-wall-sub",
+      "Prisoners the sand kept. New chain, same wall."));
+    const archive = (state.fallenPrisoners && state.fallenPrisoners.length)
+      ? state.fallenPrisoners
+      : (state.fallenRunners || []);
     if (!archive.length) {
-      fallen.appendChild(el("p", "dim", "No fallen names yet. The street will keep them when they fall."));
+      yardWall.appendChild(el("p", "dim", "No names on the wall yet. Survive longer than the last kid."));
+    } else {
+      const ul = el("ul", "ledger-list fallen-list yard-wall-list");
+      archive.slice().reverse().forEach((f) => {
+        const li = el("li", "fallen-row yard-wall-row");
+        const num = f.number || f.runNumber || "?";
+        li.appendChild(el("b", null, "Prisoner #" + num + " · " + (f.name || "Unknown")));
+        li.appendChild(document.createTextNode(
+          " · Act " + (f.actReached || "?") +
+          " · " + (f.wins | 0) + " win" + ((f.wins | 0) === 1 ? "" : "s") +
+          " · K " + (f.rivalsKilled | 0) + " / S " + (f.rivalsSpared | 0) +
+          (f.reachedVarroPhase2 ? " · Saw Varro" : "")));
+        li.appendChild(el("p", "fallen-cause",
+          "Ended by " + (f.killedBy || f.opponent || f.cause || "the sand")));
+        if (f.epitaph) li.appendChild(el("p", "fallen-epitaph", "“" + f.epitaph + "”"));
+        ul.appendChild(li);
+      });
+      yardWall.appendChild(ul);
+    }
+    card.appendChild(yardWall);
+
+    const fallen = el("div", "ledger-block ledger-fallen");
+    fallen.appendChild(el("h3", null, "Fallen Rivals"));
+    const fallenRivals = Object.keys(Data().RIVALS || {}).filter((id) => {
+      const slot = state.rivals && state.rivals[id];
+      return slot && slot.fallen;
+    });
+    if (!fallenRivals.length) {
+      fallen.appendChild(el("p", "dim", "No fallen rivals this climb. The clinic still has beds."));
     } else {
       const ul = el("ul", "ledger-list fallen-list");
-      archive.slice().reverse().forEach((f) => {
+      fallenRivals.forEach((id) => {
+        const meta = (Data().RIVALS || {})[id];
+        const slot = state.rivals[id];
         const li = el("li", "fallen-row");
-        li.appendChild(el("b", null, f.name));
+        li.appendChild(el("b", null, (meta && meta.name) || id));
         li.appendChild(document.createTextNode(
-          " · Run " + f.runNumber + " · " + f.wins + " win" + (f.wins === 1 ? "" : "s") +
-          " · " + (f.tag || "pit meat") + " · " + (f.tone || "grit")));
-        li.appendChild(el("p", "fallen-cause", "Fell: " + (f.cause || "the sand")));
-        if (f.epitaph) li.appendChild(el("p", "fallen-epitaph", "“" + f.epitaph + "”"));
+          " · " + ((slot && slot.fate === "kill") ? "Act IV kill" : (slot && slot.ending) || "fallen")));
         ul.appendChild(li);
       });
       fallen.appendChild(ul);
@@ -4120,6 +4531,27 @@
     if (!charId) return;
     ensureSheetPortrait(sheetEl, charId);
 
+    /* Subtle predecessor acknowledgement when a new prisoner opens a hub. */
+    if ((state.prisonerNumber | 0) > 1 && state.pendingPredecessorEcho &&
+        !sheetEl.querySelector(".predecessor-echo")) {
+      const line = predecessorLine(charId);
+      if (line) {
+        const echo = el("div", "street-overheard predecessor-echo");
+        echo.appendChild(el("span", "street-overheard-kicker", "Yard memory"));
+        echo.appendChild(el("p", "street-overheard-line", "“" + line + "”"));
+        const closeBtn0 = sheetEl.querySelector('button[data-act="close"]');
+        if (closeBtn0) sheetEl.insertBefore(echo, closeBtn0);
+        else sheetEl.appendChild(echo);
+        state.echoTalkChars = state.echoTalkChars || {};
+        if (!state.echoTalkChars[charId]) {
+          state.echoTalkChars[charId] = true;
+          const spoken = Object.keys(state.echoTalkChars).length;
+          if (spoken >= 2) state.pendingPredecessorEcho = false;
+          save(state);
+        }
+      }
+    }
+
     if (charId === "yard" && state.missions.yard.awayLeft > 0) {
       if (!sheetEl.querySelector(".temp-guard") && !sheetEl.querySelector(".mission-away")) {
         appendMissionActions(sheetEl, charId, run);
@@ -4298,6 +4730,13 @@
     getState: getState,
     beginCareer: beginCareer,
     noteDeath: noteDeath,
+    beginNewPrisonerSeason: beginNewPrisonerSeason,
+    markVarroRevealSeen: markVarroRevealSeen,
+    notePrisonerWin: notePrisonerWin,
+    deathSummary: deathSummary,
+    lastFallenPrisoner: lastFallenPrisoner,
+    predecessorLine: predecessorLine,
+    rivalKillerTaunt: rivalKillerTaunt,
     noteBout: noteBout,
     noteSalute: noteSalute,
     noteBet: noteBet,

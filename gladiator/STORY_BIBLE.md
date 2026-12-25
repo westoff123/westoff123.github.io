@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Acts I–V playable in code (Crown narrative + NG+). **Six named rivals** locked: fights 1–4 mercy streak, Drusus fight-5 kill, **Act IV Spare/Kill permadeath** for the five survivors, rival-beats-you lines. **Act V Rigged Executioner + two-phase Varro finale** are live.  
+**Status:** Acts I–V playable in code (Crown narrative + NG+). **Six named rivals** locked: fights 1–4 mercy streak, Drusus fight-5 kill, **Act IV Spare/Kill permadeath** for the five survivors, rival-beats-you lines. **Act V Rigged Executioner + two-phase Varro finale** are live. **New Prisoner, New Season** death / ladder-reset + Yard Wall are live (save VERSION 12).  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---
@@ -43,6 +43,29 @@ Do not spoil the myth in Act I. The district should feel ordinary before the ech
 4. **Cycle:** You enforce the exact same system. You become the new nameless figure in the **High Box**.
 
 The tragedy is not that you fail to win. The tragedy is that winning *is* becoming the machine.
+
+### New Prisoner, New Season (death / ladder-reset · **live**)
+
+When a gladiator dies in any bout (rival, Rigged Executioner, Varro Phase 1 or 2), that prisoner **dies in the sand**. The next life is a **new prisoner** who must climb the **full ladder** again from Act I / Bout 1.
+
+**Hard locks — no skipping:**
+
+- Never skip rival bouts. All six (Sabina, Titus, Decimus, Quintus, Drusus, Aurelius) are alive again with fresh Spare/Kill storylines.
+- Never skip the Rigged Executioner.
+- Never skip Varro Phase 1 → 0%-HP reveal → harder Phase 2. `hasSeenVarroReveal` only adds a lore echo; it never short-circuits the fight.
+
+**Yard Wall / Fallen Prisoners:** Persistent `prisonerNumber` + `fallenPrisoners[]` (number, killedBy, actReached, wins, rivalsKilled / Spared, reachedVarroPhase2, epitaph). District Ledger shows the Fallen Wall beside Fallen Rivals. Death screen names who ended Prisoner #N and offers **Step Into the Yard (Prisoner #N+1)**.
+
+**Reset vs meta:**
+
+| Resets each new prisoner | Carries over (meta) |
+| --- | --- |
+| Rivals (`fallen` / `fate` / `perk`), `rivalPerks`, `crowdColdBouts` | Legend unlocks / Hall (`career.js`) |
+| Act III–V climb flags + Act V combat flags | Bonds, returned forge/relic blueprints, clues |
+| Per-run held gear, season act gates, prisonerWins | Attitude / reputation / fan tier / NG+ identities |
+| | `hasSeenVarroReveal`, Yard Wall history |
+
+**Lore echoes (subtle, not cheats):** Bran / Kaeso / Livia acknowledge the previous chain when `prisonerNumber > 1`. If a rival killed the last prisoner, they get a sharp rematch taunt. If Varro’s reveal was seen once, later reveals name the previous salute — then refill the bar anyway.
 
 ---
 
@@ -478,6 +501,7 @@ Landed in code (Act I alignment + Act II missions pass):
 - Aurelius Act IV is a **Spare/Kill centerpiece** (spare → drug-wreck comedy; kill → gilded trophy) — not clinic-only anti-mercy.
 - All six rival **signature moves** are exclusive; no sprite/frame animation changes for them.
 - Rival-beats-you taunts for all six are locked in `RIVAL_VICTORY_LINES`.
+- **New Prisoner, New Season** is locked: real death → full ladder re-climb, Yard Wall, meta carryover, no Executioner / Varro Phase 1 skips. Save VERSION **12**.
 - Dialogue traits stay out of combat stats until a later pass.
 
 ---
@@ -486,4 +510,4 @@ Landed in code (Act I alignment + Act II missions pass):
 
 Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
 
-*Last updated: Act V Rigged Executioner + two-phase Varro finale (0%-HP fakeout); Leader renamed Varro; Act IV Spare/Kill + rivalPerks; VERSION 11.*
+*Last updated: New Prisoner, New Season (death / ladder-reset + Yard Wall); VERSION 12. Prior: Act V Rigged Executioner + two-phase Varro; Act IV Spare/Kill + rivalPerks.*

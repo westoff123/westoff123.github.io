@@ -6415,6 +6415,16 @@
     },
   };
 
+  /* When a rival ended the previous prisoner — sharp one-liners for the next chain. */
+  const RIVAL_KILLER_TAUNTS = {
+    sabina: "Fresh chain. Let's see if you last longer than the last one.",
+    titus: "Fresh chain. Last kid bled pretty. You won't.",
+    decimus: "Fresh chain. Learn faster than the one before you.",
+    quintus: "Fresh chain. Previous sample size: one. Ending: failure.",
+    aurelius: "Fresh chain. Mud again. How original.",
+    drusus: "Fresh chain. The stands already forgot Prisoner #— whoever.",
+  };
+
   /* Act IV Spare/Kill UI copy + ledger blurbs. Both paths rewarded. */
   const RIVAL_FATE_COPY = {
     sabina: {
@@ -8622,7 +8632,7 @@
   ];
 
   window.GS_STORY_DATA = {
-    VERSION: 11,
+    VERSION: 12,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",
@@ -8655,6 +8665,7 @@
     RIVALS: RIVALS,
     RIVAL_BEATS: RIVAL_BEATS,
     RIVAL_VICTORY_LINES: RIVAL_VICTORY_LINES,
+    RIVAL_KILLER_TAUNTS: RIVAL_KILLER_TAUNTS,
     RIVAL_FATE_COPY: RIVAL_FATE_COPY,
     RIVAL_ROMANCE: RIVAL_ROMANCE,
     OVERHEARD: OVERHEARD,
