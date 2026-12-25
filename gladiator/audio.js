@@ -469,6 +469,41 @@
       osc("sawtooth", 60, 0.22, 0.08, 30);
       metal(100, 0.16, 0.09);
       noiseBurst(0.14, 0.09, "lowpass", 220, 0.6);
+    } else if (name === "feint") {
+      /* Quintus Measured Feint — crisp geometric click + soft hold */
+      osc("triangle", 740, 0.08, 0.035, 420);
+      osc("square", 520, 0.1, 0.022, 280);
+      noiseBurst(0.05, 0.03, "bandpass", 1800, 1.4);
+    } else if (name === "needle") {
+      /* Sabina Needle Riposte — sharp guard chime */
+      metal(620, 0.07, 0.05);
+      osc("sine", 980, 0.09, 0.03, 1400);
+      osc("triangle", 1320, 0.06, 0.018);
+    } else if (name === "showboat") {
+      /* Drusus Showboat Flourish — gilt whoosh + stand tease */
+      noiseBurst(0.12, 0.05, "highpass", 600, 0.7);
+      osc("sawtooth", 180, 0.16, 0.04, 320);
+      osc("triangle", 440, 0.14, 0.025, 660);
+      if (!musicMuted) roar(0.35);
+    } else if (name === "brace") {
+      /* Decimus Veteran's Brace — heavy plant */
+      osc("sine", 48, 0.14, 0.06, 32);
+      osc("square", 90, 0.1, 0.035, 50);
+      noiseBurst(0.08, 0.05, "lowpass", 180, 0.8);
+      metal(140, 0.08, 0.04);
+    } else if (name === "sandkick") {
+      /* Titus Sand Kick — grit spray */
+      noiseBurst(0.14, 0.07, "bandpass", 900, 0.6);
+      noiseBurst(0.1, 0.05, "highpass", 1600, 0.9);
+      osc("triangle", 160, 0.08, 0.02, 70);
+    } else if (name === "pride") {
+      /* Aurelius Pride's Fury — royal brass sting */
+      osc("sawtooth", 220, 0.12, 0.05, 180);
+      osc("square", 330, 0.14, 0.03, 280);
+      metal(280, 0.1, 0.055);
+      setTimeout(() => {
+        osc("sawtooth", 277, 0.1, 0.04, 220);
+      }, 70);
     }
   }
 

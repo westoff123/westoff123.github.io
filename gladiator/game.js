@@ -576,7 +576,7 @@
 
   function floater(x, y, text, color) {
     const str = String(text);
-    const big = /CRIT|PARRY|STAGGER|FRENZY|ROARS|THUMBS|SURGE|BREAK|COUNTER|RIPOSTE|WHIFF|SNARE|MEASURED FEINT|FEINT/i.test(str);
+    const big = /CRIT|PARRY|STAGGER|FRENZY|ROARS|THUMBS|SURGE|BREAK|COUNTER|RIPOSTE|WHIFF|SNARE|MEASURED FEINT|FEINT|NEEDLE RIPOSTE|NEEDLE|SHOWBOAT|STOLEN|VETERAN'S BRACE|BRACE|SAND KICK|SAND!|PRIDE'S FURY/i.test(str);
     numbers.push({
       x: x + (Math.random() * 6 - 3),
       y,
@@ -692,6 +692,48 @@
       if (window.GS_AUDIO && window.GS_AUDIO.gasp) window.GS_AUDIO.gasp(reason === "crit" ? 0.8 : reason === "kill" ? 0.9 : 0.55);
     }
     if (hype >= 45 && time - giftT > 7.5) maybeDropGift();
+  }
+
+  /* Rival showboat / crowd steal — hype can move either way mid-bout. */
+  function stealHype(amount) {
+    if (mode !== "fight" && mode !== "intro") return 0;
+    const took = Math.min(hype, Math.max(0, amount | 0));
+    hype = Math.max(0, hype - took);
+    if (window.GS_AUDIO) window.GS_AUDIO.setCrowd(hype / 100);
+    return took;
+  }
+
+  function finishShowboat(e) {
+    if (!e || e.kind !== "drusus") return;
+    const took = stealHype(14 + Math.round(hype * 0.12));
+    e.speedBoostT = Math.max(e.speedBoostT || 0, 2.6);
+    e.thinkGap = Math.max(0.1, (e.thinkGap || 0.28) * 0.72);
+    floater(e.x, e.y - 40, "SHOWBOAT!", "#d4b45a");
+    if (took > 0) floater(player.x, player.y - 28, "-" + took + " HYPE", "#9a9088");
+    sfx("crowd", 0.7);
+    if (window.GS_AUDIO && window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.55);
+    crowdReact(0.45);
+    bump(0.04, 0.25);
+  }
+
+  function interruptShowboat(e) {
+    if (!e) return;
+    addHype(16, "steal");
+    floater(e.x, e.y - 38, "STOLEN!", "#ffe14a");
+    floater(player.x, player.y - 26, "+HYPE", "#ffe14a");
+    sfx("crowd", 0.65);
+    if (window.GS_AUDIO && window.GS_AUDIO.gasp) window.GS_AUDIO.gasp(0.7);
+    staggerEnemy(e, 0.95);
+    bump(0.06, 0.35, e.x - player.x, e.y - player.y);
+  }
+
+  function applySandBlind(dur) {
+    player.sandBlindT = Math.max(player.sandBlindT || 0, dur || 0.8);
+    sandBurst(player.x, player.y - 4, 16);
+    sandBurst(player.x + Math.cos(player.facing) * 10, player.y, 10);
+    floater(player.x, player.y - 30, "SAND!", "#c4a078");
+    sfx("sandkick");
+    bump(0.035, 0.2);
   }
 
   function crowdReact(amount, dur) {
@@ -912,7 +954,7 @@
       armedParry: 0, guardLock: 0, stamDelay: 0,
       attackHit: false, blockStart: -10, walked: 0, hitsLanded: 0, blockHits: 0, perfects: 0, dodgeAvoids: 0,
       swings: [], trail: [], lastDir: -Math.PI / 2,
-      slowT: 0, swingFoe: null, counterT: 0, flurryHit: 0, attackProf: null, specialKind: null,
+      slowT: 0, sandBlindT: 0, swingFoe: null, counterT: 0, flurryHit: 0, attackProf: null, specialKind: null,
       dmg: PLAYER.dmg + body.dmgBonus,
       def: body.def,
       speed: PLAYER.speed,
@@ -965,6 +1007,7 @@
       vx: 0, vy: 0, flash: 0, hitstun: 0,
       pattern: null, phase: 0, phaseT: 0, phaseEntered: false, didHit: false,
       parryOpen: false, thinkT: 0.85, lastPat: null, spinT: 0,
+      speedBoostT: 0, prideReady: false,
     };
   }
 
@@ -990,13 +1033,33 @@
       const m = Math.max(0.82, 1 - run.rivalHeat * 0.05);
       phases.forEach((p) => { if (p.tag === "windup") p.t *= m; });
     }
+    /* Pride's Fury hits harder the lower Aurelius is — ego scales with blood. */
+    if (src.prideFury && e.hpMax) {
+      const missing = 1 - clamp(e.hp / e.hpMax, 0, 1);
+      const mul = 1 + missing * 0.55;
+      phases.forEach((p) => {
+        if (p.hit?.dmg) p.hit.dmg = Math.max(1, Math.round(p.hit.dmg * mul));
+        if (p.hit?.chip) p.hit.chip = Math.max(1, Math.round(p.hit.chip * mul));
+        if (p.hit?.blockStam) p.hit.blockStam = Math.max(1, Math.round(p.hit.blockStam * (1 + missing * 0.25)));
+      });
+    }
     if (e.enraged && src.scales) {
       phases.forEach((p) => {
         if (p.tag === "windup" || p.tag === "recover") p.t *= 0.8;
         else if (p.tag === "gap") p.t *= 0.88;
       });
     }
-    e.pattern = { id, phases, superArmor: !!src.superArmor };
+    e.pattern = {
+      id,
+      phases,
+      superArmor: !!src.superArmor,
+      showboat: !!src.showboat,
+      measuredFeint: !!src.measuredFeint,
+      needleRiposte: !!src.needleRiposte,
+      sandKick: !!src.sandKick,
+      veteranBrace: !!src.veteranBrace,
+      prideFury: !!src.prideFury,
+    };
     e.phase = 0;
     e.phaseT = 0;
     e.phaseEntered = false;
@@ -1466,6 +1529,7 @@
       if (perfect) sfx("perfect");
       else sfx("block");
       applySnare(hit, true, perfect);
+      applySandHit(hit, true, perfect);
       hurtPlayer(dmg, e.x, e.y, perfect ? 0.12 : 0.2, perfect ? 36 : 70);
       if (perfect && hit.stagger && enemy && enemy.alive) staggerEnemy(e, hit.stagger);
       player.armedParry = 0;
@@ -1481,6 +1545,7 @@
         if (spectator) pitCall("block");
         if (chip) hurtPlayer(chip, e.x, e.y, 0.08, 24);
         if (player.alive) perfectEffect(e, hit.stagger || 0);
+        applySandHit(hit, true, true);
       } else {
         sfx("block");
         burst(player.x + Math.cos(player.facing) * 8, player.y - 10, "#d5dbe6", 6, 32);
@@ -1493,6 +1558,7 @@
           player.vy += Math.sin(ang) * 36;
         }
         applySnare(hit, true, false);
+        applySandHit(hit, true, false);
       }
       if (player.alive && player.stam <= 0 && player.action === "block") guardBreak();
       return;
@@ -1500,6 +1566,7 @@
 
     hurtPlayer(hit.dmg, e.x, e.y, hit.hitstun ?? 0.2, hit.kb ?? 80);
     applySnare(hit, false, false);
+    applySandHit(hit, false, false);
   }
 
   function applySnare(hit, blocked, perfect) {
@@ -1507,6 +1574,12 @@
     const dur = blocked ? hit.snare * 0.45 : hit.snare;
     player.slowT = Math.max(player.slowT || 0, dur);
     floater(player.x, player.y - 28, "SNARE", "#f0c84a");
+  }
+
+  function applySandHit(hit, blocked, perfect) {
+    if (!hit || !hit.sandBlind) return;
+    const dur = perfect ? hit.sandBlind * 0.35 : blocked ? hit.sandBlind * 0.55 : hit.sandBlind;
+    applySandBlind(dur);
   }
 
   function onPlayerHitEnemy(opts) {
@@ -1517,10 +1590,24 @@
     if (ph && ph.tag === "guard" && !opts.special) {
       sfx("block");
       burst(e.x, e.y - 12, "#9ad0ff", 8, 40);
-      floater(e.x, e.y - 26, "COUNTER", "#9ad0ff");
+      floater(e.x, e.y - 26, e.pattern && e.pattern.needleRiposte ? "NEEDLE!" : "COUNTER", "#9ad0ff");
       const cid = ph.counter || (e.kind === "boss" ? "bossCounter" : null);
       if (cid) startPattern(e, cid);
       bump(0.05, 0.3, e.x - player.x, e.y - player.y);
+      return;
+    }
+    if (ph && ph.tag === "brace" && !opts.special) {
+      /* Decimus absorbs a light trade without flinch — skid sparks, brace continues into crush. */
+      sfx("skid");
+      burst(e.x, e.y - 10, "#c4a078", 6, 28);
+      floater(e.x, e.y - 26, "BRACE", "#c4a078");
+      const light = Math.max(1, Math.round((player.dmg || PLAYER.dmg) * (ph.armor != null ? ph.armor : 0.12)));
+      e.hp -= light;
+      e.flash = 0.55;
+      stats.dealt += light;
+      addHype(2, "hit");
+      bump(0.02, 0.1, e.x - player.x, e.y - player.y);
+      if (e.hp <= 0) killEnemy(e);
       return;
     }
     let dmg = player.dmg || PLAYER.dmg;
@@ -1544,6 +1631,7 @@
     const critChance = 0.08 + Math.min(0.22, comboHits * 0.04) + (hype >= 80 ? 0.08 : 0);
     const crit = !skid && Math.random() < critChance;
     if (crit) dmg = Math.round(dmg * 1.75);
+    const wasShowboat = !!(e.pattern && e.pattern.showboat && !e.pattern.superArmor);
     e.hp -= dmg;
     e.flash = 1;
     stats.dealt += dmg;
@@ -1596,12 +1684,18 @@
       e.hitstun = Math.max(e.hitstun, opts.special ? 0.28 : 0.12);
       e.vx += Math.cos(ang) * 100 * kbMul;
       e.vy += Math.sin(ang) * 100 * kbMul;
-      if (e.pattern && !e.pattern.superArmor) e.pattern = null;
+      if (wasShowboat) {
+        interruptShowboat(e);
+      } else if (e.pattern && !e.pattern.superArmor) {
+        e.pattern = null;
+      }
     }
     if (e.hp <= 0) {
       killEnemy(e);
       return;
     }
+    /* Aurelius: a clean (non-skid) hit snaps his ego into Pride's Fury next think. */
+    if (e.kind === "aurelius" && !skid) e.prideReady = true;
     if (e.kind === "vesper") kingPhase(e);
     else if (e.kind === "boss" && !e.enraged && e.hp <= e.hpMax * 0.45) triggerEnrage(e);
     else if (!e.enraged && e.hp <= e.hpMax * 0.4 && (e.kind === "varro" || e.kind === "aelia")) triggerRivalRage(e);
@@ -1844,6 +1938,7 @@
     player.iFrames = Math.max(0, player.iFrames - dt);
     player.flash = Math.max(0, player.flash - dt * 7);
     player.slowT = Math.max(0, (player.slowT || 0) - dt);
+    player.sandBlindT = Math.max(0, (player.sandBlindT || 0) - dt);
     player.armedParry = Math.max(0, player.armedParry - dt);
     player.guardLock = Math.max(0, player.guardLock - dt);
     player.hitstun = Math.max(0, player.hitstun - dt);
@@ -1946,9 +2041,18 @@
 
   /* ---------- enemy AI ---------- */
   function onPhaseEnter(e, ph) {
-    /* Quintus Measured Feint HUD callout — AI/telegraph only; no sprite frame changes. */
-    if (ph && ph.feintCall && e && e.kind === "quintus") {
+    /* Rival signature HUD callouts — AI/telegraph only; no sprite frame changes. */
+    if (ph && ph.sigCall) {
+      floater(e.x, e.y - 36, ph.sigCall, ph.sigColor || "#ffe14a");
+      if (ph.sigSfx) sfx(ph.sigSfx);
+    } else if (ph && ph.feintCall && e && e.kind === "quintus") {
       floater(e.x, e.y - 36, "MEASURED FEINT!", "#e8c070");
+      sfx("feint");
+    }
+    if (ph && ph.showboatFinish) finishShowboat(e);
+    if (ph && ph.tag === "strike" && ph.hit && ph.hit.sandBlind) {
+      sandBurst(e.x, e.y, 12);
+      sandBurst(e.x + Math.cos(e.facing) * 14, e.y + Math.sin(e.facing) * 8, 10);
     }
     if (ph.tag === "strike" && ph.hit && !ph.hit.persist) {
       e.didHit = true;
@@ -1991,6 +2095,12 @@
         resolveEnemyHit(e, ph.hit);
       }
     }
+    /* Titus Sand Kick / range reset — back off during recover after the grit spray. */
+    if (ph.retreat && (ph.tag === "recover" || ph.tag === "gap")) {
+      const ang = Math.atan2(e.y - player.y, e.x - player.x);
+      tryMove(e, Math.cos(ang) * ph.retreat * dt, Math.sin(ang) * ph.retreat * dt);
+      e.facing = Math.atan2(player.y - e.y, player.x - e.x);
+    }
     const remain = ph.t - e.phaseT;
     e.parryOpen = !!(ph.tag === "windup" && ph.flare && remain <= ph.flare);
     e.phaseT += dt;
@@ -2003,7 +2113,7 @@
       e.parryOpen = false;
       if (e.phase >= pat.phases.length) {
         e.pattern = null;
-        e.thinkT = 0.16;
+        e.thinkT = e.speedBoostT > 0 ? 0.06 : 0.16;
       }
     }
   }
@@ -3090,6 +3200,7 @@
     player.attackHit = false;
     player.blockStart = -10;
     player.slowT = 0;
+    player.sandBlindT = 0;
     applyCareerCombat(player);
     resetArenaFx();
     if (hasPower("fever")) hype = 50;
@@ -5041,6 +5152,22 @@
         : ("rgba(255,244,220," + (worldFlash * 0.22) + ")");
       g.fillRect(0, 0, W, H);
     }
+
+    /* Titus Sand Kick vision scramble — brief grit spray overlay, no control lock. */
+    if (player && player.sandBlindT > 0 && (mode === "fight" || mode === "intro")) {
+      const a = Math.min(1, player.sandBlindT / 0.55);
+      g.save();
+      g.globalAlpha = 0.22 + a * 0.38;
+      g.fillStyle = "rgba(140,100,60,0.55)";
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 28; i++) {
+        const sx = (Math.sin(time * 17 + i * 2.1) * 0.5 + 0.5) * W;
+        const sy = (Math.cos(time * 13 + i * 1.7) * 0.5 + 0.5) * H;
+        g.fillStyle = i % 2 ? "#c4a078" : "#8a6848";
+        g.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+      }
+      g.restore();
+    }
   }
 
   function draw() {
@@ -5405,6 +5532,42 @@
     }
     beginCareerFight();
     return fightId;
+  };
+
+  /* Debug helpers for rival signature verification (headless / QA). */
+  window.__GS_DEBUG = {
+    mode: () => mode,
+    hype: () => hype,
+    enemy: () => enemy ? {
+      kind: enemy.kind,
+      hp: enemy.hp,
+      hpMax: enemy.hpMax,
+      patternId: enemy.pattern && enemy.pattern.id,
+      phaseTag: enemy.pattern && enemy.pattern.phases[enemy.phase] && enemy.pattern.phases[enemy.phase].tag,
+      speedBoostT: enemy.speedBoostT || 0,
+      prideReady: !!enemy.prideReady,
+    } : null,
+    player: () => player ? {
+      hp: player.hp,
+      sandBlindT: player.sandBlindT || 0,
+      slowT: player.slowT || 0,
+      action: player.action,
+    } : null,
+    floaters: () => numbers.map((n) => n.text),
+    forcePattern: (id) => {
+      if (!enemy || !PATTERNS[id]) return false;
+      startPattern(enemy, id);
+      return id;
+    },
+    ensureRun: () => {
+      if (!run) {
+        run = window.GS_CAREER.createRun({ name: "QA", hp: 100, gold: 40 });
+        if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+        player = makePlayer();
+        act = 2;
+      }
+      return !!run;
+    },
   };
 
   document.documentElement.classList.add("gs-booting");
