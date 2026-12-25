@@ -245,7 +245,8 @@ test("Career victories, the Smith and rival encounters teach permanent weapon pa
 });
 
 test("The six rival rewards survive death and New Game Plus as knowledge, never gear",()=>{
-  for (const [rival,spare,kill] of [["sabina","thread","needle"],["titus","rail","shank"],["aurelius","whisper","gilt"]]) {
+  for (const [rival,spare,kill] of [["sabina","thread","needle"],["titus","rail","shank"],
+    ["decimus","brace","maul"],["quintus","rig","pike"],["aurelius","whisper","gilt"]]) {
     for (const blood of [true,false]) {
       const {C,S,st,run,storage}=campaign();
       const chosen=blood?kill:spare, other=blood?spare:kill;

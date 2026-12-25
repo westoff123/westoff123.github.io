@@ -67,7 +67,7 @@ test("Smith, sandbox and arena weapons in disposable browser storage", async t =
     window.trial = {setup,capture,attack,check};
   });
   const ids = await page.evaluate(()=>RWBDev.listWeapons().map(w=>w.id));
-  assert.equal(ids.length,17);
+  assert.equal(ids.length,21);
   for (const target of ["sabina","decimus","act5_executioner_solo","varro_phase1","varro_phase2"]) {
     await t.test("Basic, special and mid-attack resume against "+target,async()=>{
       const rows = await page.evaluate(({target,ids})=>{
@@ -170,13 +170,13 @@ test("Smith, sandbox and arena weapons in disposable browser storage", async t =
     });
     assert.ok(plain>0 && weighted>plain && hammer>weighted,[plain,weighted,hammer].join());
   });
-  await t.test("A real perfect block activates the two defensive named rewards",async()=>{
+  await t.test("A real perfect block activates the three defensive named rewards",async()=>{
     const results=await page.evaluate(()=>{
       trial.setup("decimus");
       const canvas=document.getElementById("game");
-      return ["gladius","whisper","rail"].map(id=>{
+      return ["gladius","whisper","rail","brace"].map(id=>{
         const cp=JSON.parse(RWBDev.exportCheckpoint("start"));
-        cp.fight.player.hp=50; cp.fight.player.iFrames=0;
+        cp.fight.player.hp=50; cp.fight.player.stam=40; cp.fight.player.iFrames=0;
         Object.assign(cp.fight.enemy,{pattern:GS_CAREER.PATTERNS.decimusBrace,phase:3,phaseT:0,
           phaseEntered:false,facing:Math.PI/2,didHit:false});
         trial.check(RWBDev.importCheckpoint("parry",cp).ok,"parry");
@@ -185,14 +185,78 @@ test("Smith, sandbox and arena weapons in disposable browser storage", async t =
         advance(1);
         window.dispatchEvent(new MouseEvent("mouseup",{button:2}));
         const f=trial.capture();
-        return [f.player.perfects,f.player.hp,f.player.counterT,f.hype];
+        return [f.player.perfects,f.player.hp,f.player.counterT,f.hype,f.player.stam];
       });
     });
-    const [base,whisper,rail]=results;
+    const [base,whisper,rail,brace]=results;
     assert.ok(results.every(r=>r[0]===1),JSON.stringify(results));
     assert.equal(whisper[1],base[1]+5);
     assert.ok(whisper[2]>base[2]);
     assert.ok(rail[3]>base[3]);
+    assert.equal(brace[4],base[4]+6);
+  });
+  await t.test("Decimus and Quintus named steel passives match the strike table",async()=>{
+    const result=await page.evaluate(()=>{
+      const hit=(id,opts={})=>GS_ARMORY.strike(
+        GS_ARMORY.profile(GS_ARMORY.weapons[id]),{},opts.p||{},opts.e||{},opts.d??25,0,0,false,1);
+      trial.setup("decimus");
+      RWBDev.equipWeapon("maul");
+      trial.check(trial.capture().player.weaponProfile.weaponId==="maul","maul equip");
+      RWBDev.equipWeapon("pike");
+      trial.check(trial.capture().player.weaponProfile.weaponId==="pike","pike equip");
+      RWBDev.equipWeapon("rig");
+      trial.check(trial.capture().player.weaponProfile.specialCd===3,"rig cooldown");
+      return {
+        maul:hit("maul",{e:{crackT:1}}).factor,
+        maulPlain:hit("maul").factor,
+        pike:hit("pike",{d:34}).factor,
+        spear:hit("spear",{d:34}).factor,
+        rig:GS_ARMORY.profile(GS_ARMORY.weapons.rig).specialCd,
+        trident:GS_ARMORY.profile(GS_ARMORY.weapons.trident).specialCd,
+      };
+    });
+    assert.equal(result.maul,1.25);
+    assert.equal(result.maulPlain,1);
+    assert.equal(result.pike,1.35);
+    assert.equal(result.spear,1.2);
+    assert.equal(result.rig,3);
+    assert.equal(result.trident,4);
+  });
+  await t.test("Decimus and Quintus Blood Games unlocks reach Smith and Barracks Armory",async()=>{
+    for (const [rival,spare,kill] of [["decimus","brace","maul"],["quintus","rig","pike"]]) {
+      for (const blood of [false,true]) {
+        const chosen=blood?kill:spare, other=blood?spare:kill;
+        const result=await page.evaluate(({rival,blood,chosen,other})=>{
+          RWBDev.loadPreset("act4_blood_games");
+          GS_STORY.applyAct4Fate(rival,blood);
+          if (typeof GS_STORY.close==="function") GS_STORY.close();
+          const run=GS_CAREER.loadRun(), st=GS_STORY.getState();
+          const buy=GS_CAREER.perform(run,"weapon",chosen);
+          const locked=GS_CAREER.perform(run,"weapon",other);
+          GS_CAREER.saveRun(run);
+          const label=GS_ARMORY.weapons[chosen].name;
+          const id="weapon-"+chosen;
+          const recorded=blood
+            ? (st.brotherhood.armory.blueprints||[]).some(b=>b.id===id)
+            : (st.brotherhood.techniques||[]).includes(id);
+          const root=document.getElementById("story-overlay");
+          root.hidden=false; root.dataset.open="barracks"; root.innerHTML="";
+          GS_DISTRICT.barracks(root,st,run,"armory");
+          const armory=root.querySelector(".bh-detail")?.innerText||"";
+          root.hidden=true; root.dataset.open=""; root.innerHTML="";
+          return {
+            buy:!!buy.ok, locked:!!locked.ok, weapon:run.weapon, recorded, label,
+            armory, smithReady:GS_ARMORY.available(GS_ARMORY.weapons[chosen],run,st),
+          };
+        },{rival,blood,chosen,other});
+        assert.equal(result.buy,true,chosen);
+        assert.equal(result.locked,false,other);
+        assert.equal(result.weapon,chosen);
+        assert.equal(result.recorded,true,chosen);
+        assert.equal(result.smithReady,true,chosen);
+        assert.match(result.armory,new RegExp(result.label.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")));
+      }
+    }
   });
   await t.test("Curved blade rewards dodging an actual strike, never an empty roll",async()=>{
     const times=await page.evaluate(()=>{
@@ -219,7 +283,7 @@ test("Smith, sandbox and arena weapons in disposable browser storage", async t =
     await page.evaluate(()=>{RWBDev.loadPreset("act4_blood_games");advance(1);});
     await click('.hub-row [data-arg="smith"]');
     await click('[data-smith="named"]');
-    assert.equal(await page.locator('.smith-item:visible').count(),6);
+    assert.equal(await page.locator('.smith-item:visible').count(),10);
     await click('[data-smith="weapon"]');
     await click('[data-act="weapon"][data-arg="dual"]');
     await click('.smith-fit summary');
@@ -232,7 +296,7 @@ test("Smith, sandbox and arena weapons in disposable browser storage", async t =
     });
     assert.deepEqual(await gear(),["dual","light",182,1,10]);
     await click("#rwb-dev-badge");
-    assert.equal(await page.locator("#rwb-weapon option").count(),17);
+    assert.equal(await page.locator("#rwb-weapon option").count(),21);
     await page.selectOption("#rwb-weapon","gilt");
     await page.selectOption("#rwb-refit","weighted");
     await click('[data-dev="equip-weapon"]');

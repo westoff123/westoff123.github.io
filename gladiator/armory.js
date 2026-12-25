@@ -92,6 +92,15 @@
     "Over a cup at Mara’s, the favorite shows you the signal before a blow.","Perfect blocks extend the counter window by 0.6 seconds and restore 5 HP.");
   heirloom("gilt","greatsword","Gilded Oath","aurelius","killed",
     "Kaeso melts the trophy from the favorite’s seat into a blade that catches the light.","At 70 Hype or higher, basic hits deal 15% more damage.");
+  heirloom("brace","gladius","Veteran’s Brace","decimus","spared",
+    "Decimus still drills the plant that kept him alive twenty years — bitter about the pity, exact about the footing.","Perfect blocks restore 6 extra stamina.");
+  heirloom("maul","hammer","Decimus’s Maul","decimus","killed",
+    "Kaeso reforges the Iron Wall’s scarred hammer into a maul that remembers cracked armor.","Hits against armor-cracked foes deal 25% more damage.");
+  heirloom("pike","spear","Quintus’s Pike","quintus","killed",
+    "Kaeso measures the surveyor’s captured steel into a tip that rewards the same geometry.","Tip-range hits deal 35% more damage instead of 20%.");
+  heirloom("rig","trident","Architect’s Rig","quintus","spared",
+    "Quintus leaves his trap schematics on Mara’s bar. Kaeso wires them into the net.","Cast Net recharges in 3 seconds instead of 4.");
+  weapons.rig.adjust = { ...(weapons.rig.adjust || {}), specialCd: 3 };
 
   for (const [id,w] of Object.entries(weapons)) {
     w.id = id;
@@ -169,7 +178,7 @@
     if (s.id === "dual" && n%2 === 0) factor *= ranks?.wolf ? 1.30 : 1.20;
     if (s.id === "spear" && !special) {
       if (distance >= 32) {
-        factor *= 1.2;
+        factor *= s.weaponId === "pike" ? 1.35 : 1.2;
         if (ranks?.iron) stamina += 4;
       } else if (distance < 22) factor *= .7;
     }
@@ -188,6 +197,7 @@
     if (s.weaponId === "thread" && p.evadeT > 0) stamina += 7;
     if (s.weaponId === "shank" && !p.hitsLanded) factor *= 1.5;
     if (s.weaponId === "gilt" && !special && hype >= 70) factor *= 1.15;
+    if (s.weaponId === "maul" && e.crackT > 0) factor *= 1.25;
     // Pierce a fraction of the reduction, never add damage to unarmored hits.
     const pierce = Math.min(1,(s.pierce || 0) + (e.crackT > 0 ? .55 : 0));
     return {factor,stamina,cheer,armor:special ? 1 : armor + (1-armor)*pierce};

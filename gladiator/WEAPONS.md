@@ -52,6 +52,8 @@ The original rival’s fate opens one item in **Smith → Named steel**. Learnin
 |---|---|---|
 | Sabina | **Silken Thread** · 110. Her evasive dagger technique refunds 7 stamina on the first hit after avoiding a strike. | **Sabina’s Needle** · 110. Reforged stilettos deal 20% more damage below one-third enemy HP. |
 | Titus | **Rail Wraps** · 55. His alley boxing lesson earns 8 extra Hype on a perfect block. | **Titus’s Shank** · 80. The hidden curved edge grants +50% damage on the first hit of the bout. |
+| Decimus | **Veteran’s Brace** · 55. His bitter defensive drills restore 6 extra stamina on a perfect block. | **Decimus’s Maul** · 145. The Iron Wall’s reforged hammer deals 25% more damage to armor-cracked foes. |
+| Quintus | **Architect’s Rig** · 90. His trap schematics cut Cast Net’s recharge to 3 seconds. | **Quintus’s Pike** · 95. Measured tip-range hits deal 35% more damage instead of 20%. |
 | Aurelius | **High Box Whisper** · 55. Reading his signal heals 5 HP and extends the sword and shield counter window by 0.6 seconds on a perfect block. | **Gilded Oath** · 120. His trophy becomes a greatsword that adds 15% basic damage at 70 Hype or higher. |
 
 ## Save behavior
