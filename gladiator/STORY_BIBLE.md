@@ -1,7 +1,7 @@
 # Rome Wants Blood — Story Bible
 
 Canon for the 20+ hour rogue-lite career story. Living design notes for Easton & co.  
-**Status:** Acts I–V playable in code (Crown narrative + NG+). **Six named rivals** with Acts I–V arcs are in code (clinic recovery — no permadeath yet). Leader **final boss combat** and **rival permadeath** remain deferred.  
+**Status:** Acts I–V playable in code (Crown narrative + NG+). **Six named rivals** locked: fights 1–4 mercy streak, Drusus fight-5 kill, **Act IV Spare/Kill permadeath** for the five survivors, rival-beats-you lines. Leader **final boss combat** remains deferred.  
 **Rule:** Do not treat future-build notes as implemented features.
 
 ---
@@ -271,7 +271,8 @@ Named sand cast for Acts I–V. They recur across runs, recover when defeated, a
 
 - **Fights 1–4 mercy streak.** First four non-Drusus rival bouts (preferred order: **Sabina → Titus → Decimus → Quintus**) always end with **crowd mercy** + **Livia’s clinic** recovery. Sets the expectation that early rivals live — and lets the player bond with them in town.
 - **Fight 5 — Drusus mandatory kill.** When you beat Drusus, the crowd begs for their darling — and you **never spare him**. Killing him is required to progress. Marks Drusus **permanently fallen** for the rest of the cycle (Ledger “Fallen,” no Act III–V living beats, no rematch). **Aftermath:** temporary **Cold Stands / Crowd Betrayed** (slower hype for ~2 bouts) plus sharp Nix / Mara / Felix reactions.
-- **Later-act permadeath for the other five rivals is still deferred.** Sabina, Titus, Decimus, Quintus, and Aurelius keep clinic recovery and their existing post-first-bout arcs (including Aurelius’s Act IV anti-mercy centerpiece).
+- **Act IV rematch Spare vs Kill (five survivors).** When the crowd demands thumbs-down, the player chooses. **Both paths are rewarded** — never guilt-trip the district for killing (*Rome Wants Blood*). **Kill** = permanent `fallen` this cycle (no living rematches; New Cycle resets). **Spare** = distinct relationship / tactical / endgame payoff.
+- **Rival-beats-you lines.** All six named rivals have a punchy character-specific taunt when they defeat the player (mercy/dead overlay + banner).
 - **Dialogue personality traits** (`Defiant` / `Pragmatic` / `Kind` / `Greedy`) stay **out of combat stats** (deferred).
 - **Fighter sprite / frame animation** stays Easton’s lane. Rival combat flavor = AI timing, telegraphs, HUD callouts, palette/title — not new sprite work.
 
@@ -324,19 +325,19 @@ Shared rules: AI timing + telegraph + HUD callout + Web Audio SFX (respects mute
 - Baits an early block; snaps around a standard guard for a fast dirty punish unless the player waits the feint out or dodges/counters the real strike
 - Implemented via AI timing, feint-pause / bait logic, guard-bypass hit flags, and existing HUD/telegraph callouts
 
-### Sabina — Potential Love Interest
+### Sabina — Potential Love Interest · Act IV fate
 
-Former legionary scout’s daughter. Pit debt to buy the house back. Fast. Dry humor. Spits on theatrical finishes.
+Former legionary scout’s daughter. Fast. Dry humor. Spits on theatrical finishes.
 
 | Act | Arc |
 | --- | --- |
 | **I** | Resents you for taking the headline purses she needs for the house deed. |
-| **II** | Patched at Livia’s; shares a reluctant drink at Mara’s. Respect cracks the ice. |
-| **III** | Quiet late-night rapport — shared scars, real tension. Romance / rival-respect fork stays open. |
-| **IV** | Sees the Fix coming. Tells you not to lose yourself to the box. |
-| **V** | Hardest reckoning once you take the Chair — mirrors whether you romanced her or stayed steel-only rivals. |
+| **II** | After Drusus: opens up about **rigged family debt** tied to Felix / High Box backers. Digging the ledger deepens romance. |
+| **III** | Late-night rapport + debt dig. Romance / rival-respect fork stays open. |
+| **IV Rematch (crowd demands blood)** | **Spare:** tear her family’s debt ledger; ride-or-die romance; **takes the throne with you in Act V**. **Kill:** big purse + crowd hype; debt auctioned; Mara leaves an **empty cup** (weighty, not scolding). |
+| **V** | If spared: explicitly celebrated beside the Chair. If fallen: empty-cup echo only. |
 
-**Romance track:** Clinic / tavern / post-bout choices can keep the bond as **rival respect** or deepen into a **real romance**. Neither path is mandatory. Ledger shows romance state.
+**Romance track:** Clinic / tavern / post-bout choices deepen bond; Act IV Spare locks **throne companion**. Ledger shows romance + fate.
 
 ### Drusus — The Crowd’s Darling · **early minor · Fight 5 betrayal**
 
@@ -350,43 +351,58 @@ Tight early-game showman. Arc climaxes at **rival fight 5**, not stretched throu
 | **Aftermath** | Cold Stands (hype crawls). Nix thrills/disturbs at the spectacle. Mara names the betrayal. Felix rewrites odds. |
 | **III+** | Empty gilt seat / ghost echo only — never alive again this cycle. New Cycle resets cleanly. |
 
-### Decimus — The Old Veteran
+### Decimus — The Old Veteran · Act IV fate
 
 | Act | Arc |
 | --- | --- |
-| **I–II** | Treats you like a coworker. Zero trash talk. Shares water, not speeches. |
-| **III–IV** | Quiet warnings about what the High Box does to winners. Drinks with Bran without performing grief. |
-| **V** | Hangs up the blade — or watches you take Severus’s seat with tired pity. |
+| **I** | Coworker rules. Water skin. Zero trash talk. |
+| **II** | Sharpens after Drusus (“Now you know what the sand actually is”). Blunt combat wisdom + **torn-shackle wrist brand** foreshadowing (climbed the stairs, never came down). |
+| **III** | High Box warnings with Bran. Rematch will demand blood. |
+| **IV Rematch** | **Kill is the respectful option:** clean warrior’s exit, quiet nod, roar, fat purse, **notched veteran’s keepsake**. **Spare:** he is *pissed* — pity case, refuses corner-man duty. |
+| **V** | Fallen keepsake echo — or bitter living distance if spared. |
 
-### Titus — The Hungry Kid
-
-| Act | Arc |
-| --- | --- |
-| **I–II** | Pure spite. Cheap shots. Wants your spot the exact way you started. |
-| **III–IV** | Grudgingly studies your stance. Hangs around Kaeso’s forge asking the wrong questions the right way. |
-| **V** | Hungry fighter climbing the ladder under the Chair you now sit in. |
-
-### Aurelius — The King’s Favorite · **Act IV centerpiece**
-
-Hand-picked by the High Box. Custom imperial steel. Clean pairings. Private trainer. Convinced the Leader is grooming him for the Chair.
+### Titus — The Hungry Kid · Act IV fate
 
 | Act | Arc |
 | --- | --- |
-| **I–II** | Barely glances at you. Warm-up meat. Pedigree over pit-born. |
-| **III** | Sweats as the High Box’s gaze drifts toward you. |
-| **IV** | **CENTERPIECE:** After losing to you and **being spared**, Aurelius does **not** take mercy gracefully. Humiliation from a pit-born fighter’s spare breaks his pride worse than the loss. Pair that rage with outrage that the Leader stepped in to spare *you* during Felix’s rigged dive. Multi-beat confrontation — memorable, ugly, personal. |
-| **V** | Shattered when he learns Severus never cared about pedigree — only who owns the sand — as you take the Chair he believed was his. |
+| **I** | Pure spite. Cheap shots. Wants your rung. |
+| **II** | Right when stands go cold after Drusus: **the one kid still cheering from the grates**. Loyal street runner — scouts fighters, tips Felix’s odds, street rumors. |
+| **III** | Jumps into tougher bouts too fast trying to make you proud. Forge homework. |
+| **IV Rematch** | **Spare:** brief boo; stays loyal right-hand → **street captain** into Act V. **Kill:** big roar, fat purse (zero town lecturing); goes out grinning it was you; empty grate. |
+| **V** | Street captain under your Chair — or empty grate echo. |
 
-### Quintus — The Nerd · Measured Feint
+### Aurelius — The King’s Favorite · **Act IV centerpiece fate**
 
-Ex-aqueduct surveyor / clerk. Treats fighting like geometry. Wax tablet of footwork diagrams. Mutters recovery frames at Mara’s bar.
+Hand-picked by the High Box. Custom imperial steel. Convinced the Chair is inheritance.
 
 | Act | Arc |
 | --- | --- |
-| **I–II** | Awkwardly takes notes on your stance between bouts. |
-| **III** | Obsessed with solving your timing. You’re a fascinating dataset. |
-| **IV** | Notices Felix’s Act IV odds don’t match the math. Quietly warns you. |
-| **V** | Only person in Rome who isn’t emotional about you taking the Chair — flips to a clean wax tablet and charts the next era. |
+| **I–II** | Above the early mud. After Drusus: sneers from the rails. |
+| **III** | Steps down when your name eclipses his. Sweats. |
+| **IV Centerpiece (crowd demands blood)** | **Kill:** biggest roar/bounty, **gilded trophy**, Leader drops the polite act early. **Spare:** ego vaporizes into a **hilarious Roman lotus-dust / poppy-wine wreck** who blows his fortune and spills High Box secrets in Act V. |
+| **V** | Drug-wreck gossip in the back corner — or trophy dust if fallen. |
+
+### Quintus — The Nerd · Measured Feint · Act IV fate
+
+Ex-aqueduct surveyor. Geometry in the sand.
+
+| Act | Arc |
+| --- | --- |
+| **I–II** | Notes your stance. Maps how the High Box engineers matchups / odds / gate timings. |
+| **III** | Obsessed dataset energy. Warns that rematch crowds will want blood — he knows the trapdoors. |
+| **IV Rematch** | **Kill:** stands love flattening the know-it-all; fat purse + surface notes. **Spare (hard choice):** lives at Mara’s to **crack Felix’s live betting lines** (real odds edge) **and** sabotage/tilt the Act V finale via pit trapdoors / gate weights. |
+| **V** | Charts the era — with sabotage already in the gates if spared. |
+
+### Rival victory lines (when they beat you)
+
+| Rival | Tone |
+| --- | --- |
+| **Sabina** | Cold burn: too weak; maybe a tougher man next. |
+| **Titus** | Scrappy disbelief — dropped his own mentor; look proud. |
+| **Decimus** | Blunt: rushed your footing — get up and learn. |
+| **Quintus** | Smug surveyor math (exact angles / timing). |
+| **Aurelius** | “Mud can’t stain gold.” |
+| **Drusus** | Flashy showman playing the stands over your body. |
 
 See **Rival signature moves** above for Measured Feint and the other five exclusives.
 
@@ -396,9 +412,9 @@ See **Rival signature moves** above for Measured Feint and the other five exclus
 
 These are **design locks / backlog**, not current scope.
 
-### Rival permadeath (beyond Drusus)
+### Rival permadeath
 
-> **Drusus fight-5 kill is live.** Later-act permadeath choices for Sabina / Titus / Decimus / Quintus / Aurelius remain deferred — clinic recovery keeps those arcs intact until a dedicated pass.
+> **Live.** Drusus fight-5 mandatory kill + Act IV Spare/Kill for Sabina, Titus, Decimus, Quintus, Aurelius. Kill marks `fallen` for the cycle; Spare grants perks. New Cycle resets cleanly (VERSION 10+ `rivalPerks` / `fate`).
 
 ### Leader of Rome — final boss fight
 
@@ -453,9 +469,10 @@ Landed in code (Act I alignment + Act II missions pass):
 - Leader **final boss combat** and post-freedom betting are **explicitly deferred**.
 - Act V narrative climax + New Cycle continuity are **in code**; do not re-defer the scar / accession / Felix fate beats.
 - Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. Leader’s revealed name: **Severus**.
-- Six named rivals are **canon**. **Fights 1–4 mercy streak** + **Drusus fight-5 mandatory kill / crowd betrayal** are locked. Later-act permadeath for the other five is deferred.
-- Aurelius’s Act IV **anti-mercy humiliation** is a locked centerpiece beat (clinic spare — not a kill).
-- All six rival **signature moves** are exclusive (Needle Riposte, Showboat Flourish, Veteran's Brace, Sand Kick, Pride's Fury, Measured Feint); no sprite/frame animation changes for them.
+- Six named rivals are **canon**. **Fights 1–4 mercy streak** + **Drusus fight-5 mandatory kill / crowd betrayal** + **Act IV Spare/Kill** (both rewarded; Kill = fallen) are locked.
+- Aurelius Act IV is a **Spare/Kill centerpiece** (spare → drug-wreck comedy; kill → gilded trophy) — not clinic-only anti-mercy.
+- All six rival **signature moves** are exclusive; no sprite/frame animation changes for them.
+- Rival-beats-you taunts for all six are locked in `RIVAL_VICTORY_LINES`.
 - Dialogue traits stay out of combat stats until a later pass.
 
 ---
@@ -464,4 +481,4 @@ Landed in code (Act I alignment + Act II missions pass):
 
 Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
 
-*Last updated: First-five rival arc (mercy streak fights 1–4 → Drusus fight-5 kill + Cold Stands); six signature moves; Aurelius Act IV anti-mercy; later-act rival permadeath deferred.*
+*Last updated: Act II–V Spare/Kill arcs for five survivors (permadeath on Kill); Sabina throne / Titus street captain / Decimus keepsake / Quintus odds+sabotage / Aurelius drug wreck; rival victory lines; VERSION 10.*

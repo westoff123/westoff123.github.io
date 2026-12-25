@@ -429,21 +429,33 @@
     return { ok: true };
   }
 
+  function quintusOddsEdge() {
+    if (window.GS_STORY && window.GS_STORY.missionBonus) {
+      try { return !!window.GS_STORY.missionBonus().oddsHacker; } catch (err) { return false; }
+    }
+    const f = storyFlags();
+    return !!(f["quintus-odds-hacker"] || f["perk-odds-hacker"]);
+  }
+
   function placeBackYourself(run, fight, wager) {
     if (!isFree(run)) return { ok: false, msg: "Win your freedom first—dead meat can't open a tab." };
     const amount = wagerCap(run, wager);
     if (amount < 10) return { ok: false, msg: "Need at least 10 denarii to back yourself." };
     if (activePlay(run)) return { ok: false, msg: "Already have a play on your next bout." };
-    const odds = boutOdds(run, fight);
+    let odds = boutOdds(run, fight);
+    const hacked = quintusOddsEdge();
+    if (hacked) odds = Math.round(Math.min(3.2, odds * 1.18) * 100) / 100;
     run.gold -= amount;
-    const res = setPlay(run, { type: "back", wager: amount, odds: odds, fightId: fight && fight.id });
+    const res = setPlay(run, { type: "back", wager: amount, odds: odds, fightId: fight && fight.id, quintusEdge: hacked });
     if (!res.ok) {
       run.gold += amount;
       return res;
     }
     return {
       ok: true,
-      msg: "Felix grins. “" + amount + "d on you at " + formatOdds(odds) + ". Don't die boring.”",
+      msg: hacked
+        ? "Quintus tipped the live line. “" + amount + "d on you at " + formatOdds(odds) + ". Geometry pays.”"
+        : "Felix grins. “" + amount + "d on you at " + formatOdds(odds) + ". Don't die boring.”",
     };
   }
 

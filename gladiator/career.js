@@ -1260,15 +1260,33 @@
   function storyRivalOffers(run) {
     const act = storyAct();
     const offers = [];
+    const rivalFate = (id) => {
+      if (window.GS_STORY && typeof window.GS_STORY.listRivals === "function") {
+        try {
+          const row = window.GS_STORY.listRivals().find((r) => r.id === id);
+          return row && row.fate ? row.fate : "";
+        } catch (err) { return ""; }
+      }
+      return "";
+    };
     const pushId = (id, extra) => {
       const f = fightById(id);
       if (!f) return;
-      /* Fallen rivals never return — Drusus after fight 5. */
+      /* Fallen rivals never return. */
       if (rivalFallen(id)) return;
+      /* Act IV rematch: living rival without fate yet — crowd demands blood. */
+      if (act === "IV" && run.beaten && run.beaten[id] && !rivalFate(id)) {
+        offers.push(Object.assign({}, f, extra || {}, {
+          risk: "Crowd demands blood",
+          tagline: (extra && extra.tagline) || (f.tagline + " Rematch. Thumbs down in the stands."),
+          act4Fate: true,
+        }));
+        return;
+      }
       if (run.beaten && run.beaten[id] && act !== "V") return;
-      /* Act V rematches for living clinic rivals only. */
+      /* Act V rematches for living rivals only (spared Act IV or never fate-killed). */
       if (run.beaten && run.beaten[id] && act === "V") {
-        offers.push(Object.assign({}, f, extra || {}, { risk: "Rematch", tagline: f.tagline + " Livia patched them. Again." }));
+        offers.push(Object.assign({}, f, extra || {}, { risk: "Rematch", tagline: f.tagline + " Still breathing. Still dangerous." }));
         return;
       }
       offers.push(Object.assign({}, f, extra || {}));
@@ -1295,9 +1313,11 @@
       pushId("aurelius", { risk: "Sweating" });
       pushId("titus", { risk: "Forge shadow" });
     } else if (act === "IV") {
-      pushId("aurelius", { risk: "Favorite" });
-      pushId("sabina", { risk: "Fix warning" });
-      pushId("quintus", { risk: "Bad odds" });
+      pushId("aurelius", { risk: "Favorite", tagline: "King's favorite. Crowd demands blood." });
+      pushId("sabina", { risk: "Fix warning", tagline: "Debt-fighter rematch. Thumbs down." });
+      pushId("quintus", { risk: "Bad odds", tagline: "Surveyor rematch. Math vs steel." });
+      pushId("titus", { risk: "Street kid", tagline: "Hungry rematch. Crowd wants blood." });
+      pushId("decimus", { risk: "Veteran exit", tagline: "Old iron. Crowd demands a clean end." });
       /* Only if the player somehow skipped fight 5 — never after he falls. */
       if (mercyLadderCleared(run)) pushId("drusus");
     } else if (act === "V") {
