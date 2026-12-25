@@ -3,97 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101012">
-<title>Easton’s Games · Rome Wants Blood</title>
-<meta name="description" content="Play Rome Wants Blood, join the crowd, and read the dispatches from Easton’s spectacularly understaffed news desk.">
-<link rel="icon" href="eastons-zine/assets/pad.svg">
-<link rel="stylesheet" href="eastons-zine/zine.css?v=verdict">
-<script defer src="eastons-zine/menu.js"></script>
-<script defer src="eastons-zine/stands.js"></script>
+<meta http-equiv="refresh" content="0; url=./">
+<title>Easton’s Games · Redirecting</title>
+<script>
+  location.replace('./' + location.hash);
+</script>
 </head>
 <body>
-<a href="#lineup" class="skip">Skip to game</a>
-<header>
-  <div class="wrap top">
-    <a class="brand" href="index.html" aria-label="Easton’s Games home"><img src="eastons-zine/assets/pad.svg" alt=""><span>Easton’s <em>Games</em></span></a>
-    <button id="toggle" type="button" aria-expanded="false" aria-controls="nav" hidden>Menu <svg width="19" height="15" viewBox="0 0 19 15" aria-hidden="true"><path d="M0 2h19M0 8h19M4 14h15" stroke="currentColor" stroke-width="2"/></svg></button>
-    <nav aria-label="Main" id="nav">
-      <a href="#lineup" aria-current="page">Games</a>
-      <a href="#crowd">The stands</a>
-      <a href="#stories">Stories</a>
-      <a href="gladiator/feedback.html">Feedback <svg viewBox="0 0 15 15" width="14" height="14" aria-hidden="true"><path d="M2 13L13 2M3 2h10v10" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>
-    </nav>
-  </div>
-</header>
-<main>
-<section class="cover" id="lineup" aria-labelledby="title">
-  <div class="wrap layout">
-    <div class="lead">
-      <div class="tag">Blood &amp; Glory · Career expansion</div>
-      <h1 id="title"><span>Rome Wants</span> <img src="eastons-zine/assets/blood.svg" alt="Blood" width="431" height="150"></h1>
-      <p>They paid to see you die. Make them chant your name.</p>
-      <div class="actions">
-        <a class="play" href="gladiator/" aria-label="Play Rome Wants Blood now"><svg width="19" viewBox="0 0 18 20" fill="currentColor" aria-hidden="true"><path d="M1 0h3v2h4v2h3v2h3v2h3v4h-3v2h-3v2H8v2H4v2H1z"/></svg>Play now</a>
-        <div class="platform"><svg viewBox="0 0 44 24" width="43" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 2h24v15H2zM14 17v5M8 22h12M32 3h10v19H32zM36 19h2"/></g></svg><span>Desktop<br>Keyboard &amp; mouse</span></div>
-      </div>
-    </div>
-    <figure class="poster">
-      <div class="print"><img src="eastons-zine/assets/arena.webp" width="1536" height="1024" alt="Cover art of a silver-haired gladiator in spiked armor facing the crowd in a torchlit arena."></div>
-      <span class="tape"></span>
-      <figcaption class="sticker">
-        <div><span class="rating" aria-label="One star out of five">★☆☆☆☆</span><strong>“This is unfair.”</strong><span>– Brandon</span></div>
-      </figcaption>
-    </figure>
-  </div>
-</section>
-<aside class="bulletin">
-  <div class="wrap">
-    <b><svg viewBox="0 0 14 19" aria-hidden="true"><path fill="currentColor" d="M7 0h7L8 7h6L2 19l3-9H0z"/></svg>Breaking</b>
-    <span>Gladiator spared by crowd returns to work, immediately demands a rematch.</span>
-    <i aria-hidden="true"></i>
-  </div>
-</aside>
-<div class="paper">
-  <section class="wrap layout" id="crowd" aria-labelledby="crowd-title">
-    <div class="invite">
-      <div class="tag">Live in the pit</div>
-      <h2 id="crowd-title">Join the crowd</h2>
-      <p>The crowd decides the loser’s fate. Prisoners always get Blood. Earn your freedom, take a bet at the Tavern and press Q to salute the stands. Even at full Hype, Rome still calls for Blood 60% of the time.</p>
-      <div class="moves" role="group" aria-label="Make some noise in the stands">
-        <button type="button" data-move="cheer">Cheer</button>
-        <button type="button" data-move="boo">Boo</button>
-        <button type="button" data-move="rate">Scores</button>
-      </div>
-      <noscript>Enable JavaScript to join the crowd.</noscript>
-    </div>
-    <div class="stands">
-      <canvas id="fans" width="360" height="116" role="img" aria-label="Pixel spectators in a torchlit Roman arena"></canvas>
-      <div class="chant" role="status" aria-live="polite" aria-atomic="true">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="25" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6L18 4v15L8 14H2zM6 14l2 7h3l-2-6M8 9v5M21 8q3 3 0 7"/></svg><span id="line">“Who let Brandon in?”</span>
-      </div>
-    </div>
-  </section>
-  <section id="stories" class="wrap" aria-labelledby="desk">
-    <div class="row"><h2 id="desk">The News Desk</h2><span>100% satire</span></div>
-<div class="news">
-<a href="stories/candle.html">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 0h2v2h2v2h1v4h-1v2h3v9h4v3h-2v2H4v-2H2v-3h4v-9h3V8H8V4h2V2h1z"/><path fill="#f64518" d="M12 2h1v2h1v4h-4V5h2z"/><path fill="#ffce33" d="M11 6h2v3h-2zM8 12h8v8H8z"/><path fill="#fff6cb" d="M8 12h8v1h-2v3h-2v-3H8zM9 14h1v5H9z"/><path fill="#8f95a7" d="M5 21h14v1H5z"/></svg>
-<strong>Local Candle Reviews the Catalog, Melts Before the Credits</strong></a>
-<a href="stories/tokens.html">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 1h6v6h-2v2h-2v2h-2v2h-2v2h-2v2h2v4h-4v-2H9v-2H7v2H6v4H1v-5h4v-2h2v-1H5v-2H3V9h4v2h2V9h2V7h2V5h2V3h2z"/><path fill="#b9c5d3" d="M18 3h3v3h-2v2h-2v2h-2v2h-2v2h-2v-2h-1v-1h2V9h2V7h2V5h2z"/><path fill="#fff" d="M18 3h2v1h-1v2h-2v2h-2v2h-2v2h-2v-1h1V9h2V7h2V5h2z"/><path fill="#ffbe13" d="M5 11h2v2h2v2h2v2h2v2h-2v-2H9v-2H7v-2H5zM2 19h3v3H2z"/><path fill="#db3c23" d="M5 17h2v2H5z"/></svg>
-<strong>Developer One-Shots the Idea Budget on a Single Sword Swing</strong></a>
-<a href="stories/overwhelmed.html">
-<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 1h12v2h3v3h2v12h-2v3h-3v2H6v-2H3v-3H1V6h2V3h3z"/><path fill="#ef4b2c" d="M7 3h10v2h2v2h2v10h-2v2h-2v2H7v-2H5v-2H3V7h2V5h2z"/><path fill="#ff9470" d="M7 4h9v1H7v2H5v4H4V7h1V5h2z"/><path d="M7 8h4v10H7zm6 0h4v10h-4z"/><path fill="#fff6cb" d="M7 7h3v9H7zm6 0h3v9h-3z"/></svg>
-<strong>Day-One Player Opens the Settings, Is Declared Missing by the Pause Menu</strong></a>
-</div>
-<details class="more"><summary>Two more stories</summary>
-<a href="stories/no-content.html">Champion Clears Rome, Now Stares at the Title Screen Waiting for a New Crime</a>
-<a href="stories/expansion.html">Big Update Review Is In: “It Added a Button and Took My Weekend”</a>
-</details>
-  </section>
-  <section class="wrap soon"><h3>Coming soon</h3><p>Games Two and Three are still plotting. The sticky note says “soon” and has hired a lawyer.</p></section>
-</div>
-</main>
-<footer><div class="wrap"><span>Made by Easton · 2026 · Officially unsupervised</span><a href="index.html">Home</a><a href="christmas.html">Christmas list</a><a href="https://brandon-games-2026.github.io">See the competition ↗</a></div></footer>
+<p>Easton’s Games moved to the home page. <a href="./">Continue to Easton’s Games</a>.</p>
 </body>
 </html>
