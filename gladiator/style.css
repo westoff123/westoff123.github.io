@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Share+Tech+Mono&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Share+Tech+Mono&display=swap");
 
 @font-face {
   font-family: Anton;
@@ -1165,42 +1165,42 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 }
 .story-lines { margin: 0 0 12px; }
 .story-line {
-  margin: 0 0 10px;
-  color: #b3a89b;
-  font-family: "Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif;
-  font-size: 15.5px;
-  font-weight: 400;
-  line-height: 1.6;
-  letter-spacing: 0.01em;
+  margin: 0 0 11px;
+  color: #c8bdb0;
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 17.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0.015em;
 }
 .story-line.is-now {
-  color: #b3a89b;
+  color: #c8bdb0;
 }
 .story-line.has-spoken.is-now {
-  border-left: 3px solid rgba(245, 239, 226, 0.42);
+  border-left: 4px solid rgba(255, 248, 236, 0.55);
   padding-left: 12px;
   margin-left: 1px;
 }
 .story-line .seg-stage {
-  color: #b3a89b;
-  font-style: italic;
-  font-weight: 400;
-  opacity: 0.92;
+  color: #c8bdb0;
+  font-style: normal;
+  font-weight: 500;
 }
 .story-line .seg-spoken {
-  color: #f5efe2;
+  color: #fff8ec;
   font-style: normal;
   font-weight: 700;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 248, 236, 0.08);
 }
 .story-line.is-now .seg-spoken {
-  color: #fff6e8;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  color: #fff8ec;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 2px 0 rgba(0, 0, 0, 0.25);
 }
 .story-line .reveal-caret {
   display: inline-block;
   width: 0.55ch;
   margin-left: 1px;
-  color: #f5efe2;
+  color: #fff8ec;
   opacity: 0.75;
   animation: reveal-caret 480ms steps(1) infinite;
 }
@@ -1221,10 +1221,12 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   background: #1a1018;
   color: var(--ink);
   border: 2px solid var(--cyan);
+  border-radius: 10px;
   padding: 10px 12px;
-  font-family: "Source Sans 3", "Segoe UI", "Helvetica Neue", sans-serif;
-  font-size: 14px;
-  letter-spacing: 0.02em;
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
   text-align: left;
   cursor: pointer;
   box-shadow: 3px 3px 0 #000;
@@ -1233,8 +1235,10 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   background: var(--blood);
   color: #050308;
   border-color: #050308;
+  border-radius: 10px;
   font-family: "Bangers", Impact, sans-serif;
   font-size: 16px;
+  font-weight: normal;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: center;
@@ -1245,9 +1249,10 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 6px 10px;
-  padding: 11px 12px;
-  border-color: #5a3a48;
-  color: #f5efe2;
+  padding: 12px 14px;
+  border: 2px solid #5a3a48;
+  border-radius: 12px;
+  color: #fff8ec;
   transition: border-color 120ms ease, color 120ms ease, background 120ms ease, transform 120ms ease;
 }
 .story-btn.choice .tone-tag {
@@ -1262,15 +1267,16 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   flex: 0 0 auto;
   display: inline-grid;
   place-items: center;
-  min-width: 1.55em;
-  height: 1.55em;
-  padding: 0 5px;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 6px;
   margin-top: 1px;
-  border: 1px solid #6a5048;
+  border: 2px solid #6a5048;
+  border-radius: 8px;
   background: #0c080a;
-  box-shadow: 1px 1px 0 #000;
-  font-family: "Share Tech Mono", "Courier New", monospace;
-  font-size: 12px;
+  box-shadow: 2px 2px 0 #000;
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0;
   color: #ffe14a;
@@ -1279,10 +1285,12 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 .story-btn.choice .choice-text {
   flex: 1 1 0;
   min-width: 0;
-  color: #f5efe2;
-  font-size: 14.5px;
-  font-weight: 600;
-  line-height: 1.4;
+  color: #fff8ec;
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
 }
 .story-btn.choice.tone-defiant { border-color: #ff2d4a; }
 .story-btn.choice.tone-defiant .tone-tag { color: #ff2d4a; }
@@ -1297,7 +1305,7 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   outline: none;
   background: #2a141c;
   border-color: var(--lime);
-  color: #f8f4ea;
+  color: #fff8ec;
   transform: translateX(2px);
 }
 .story-btn.choice:hover .tone-tag,
@@ -1309,7 +1317,7 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   background: var(--lime);
 }
 .story-btn.choice:hover .choice-text,
-.story-btn.choice:focus-visible .choice-text { color: #fff8ee; }
+.story-btn.choice:focus-visible .choice-text { color: #fff8ec; }
 .story-hint {
   margin: 4px 0 0;
   color: #b3a89b;
@@ -1321,11 +1329,13 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   appearance: none;
   background: transparent;
   border: 2px solid #8a7870;
+  border-radius: 8px;
   color: #d8cfc4;
-  padding: 4px 10px;
-  font-family: "Share Tech Mono", "Courier New", monospace;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  padding: 5px 12px;
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
 }
