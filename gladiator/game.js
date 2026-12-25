@@ -10,6 +10,7 @@
   const H = 180;
   // Only the render grid changes. Movement, aim and combat stay in W × H.
   const fx = window.GS_FX;
+  const motion = window.GS_MOTION;
   const SCALE = window.GS_ASSETS?.scale || 3;
   const RW = W * SCALE;
   const RH = H * SCALE;
@@ -215,6 +216,7 @@
   let shake = 0;
   let shakeX = 0;
   let shakeY = 0;
+  let joltAge = 1;
   let hitstop = 0;
   let worldFlash = 0;
   let timeScale = 1;
@@ -579,6 +581,20 @@
   function floater(x, y, text, color) {
     const str = String(text);
     const big = /CRIT|PARRY|STAGGER|FRENZY|ROARS|THUMBS|SURGE|BREAK|COUNTER|RIPOSTE|WHIFF|SNARE|MEASURED FEINT|FEINT|NEEDLE RIPOSTE|NEEDLE|SHOWBOAT|STOLEN|VETERAN'S BRACE|BRACE|SAND KICK|SAND!|PRIDE'S FURY/i.test(str);
+    if (motion && player && y>36 && !(x===ARENA.cx && y<=58) && str!=="!") {
+      // Keep callouts off the two silhouettes, especially in close quarters.
+      const ref = [player,enemy,partner].filter(Boolean).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];
+      const numeric = /^\d/.test(str);
+      const away = Math.cos(ref.facing)>=0 ? -1 : 1;
+      const width = str.length*1.5+3;
+      x = clamp(ref.x + away*(numeric ? 21 : 6),width,320-width);
+      y = ref.y - (numeric ? 26 : 50);
+      for (let lane=0; lane<4; lane++) {
+        if (!numbers.some(n=>Math.abs(n.x-x)<width+n.text.length*1.5 && Math.abs(n.y-y)<6.5)) break;
+        y-=7;
+      }
+      y = Math.max(24,y);
+    }
     numbers.push({
       x: x + (Math.random() * 6 - 3),
       y,
@@ -627,6 +643,16 @@
     hitstop = Math.max(hitstop, stop);
     const add = reduceMotion ? sh * 0.25 : sh;
     shake = Math.min(1.35, shake + add);
+    if (motion) {
+      // One impulse with a damped return. Stack simultaneous effects by
+      // strength so a roar on top of a heavy hit can't wrench the camera.
+      if (joltAge<0.04 && Math.hypot(shakeX,shakeY)>add) return;
+      const length = Math.hypot(dirX||0,dirY||0);
+      shakeX = length ? dirX*add/length : 0;
+      shakeY = length ? dirY*add/length : add;
+      joltAge = 0;
+      return;
+    }
     if (dirX != null && dirY != null) {
       const len = Math.hypot(dirX, dirY) || 1;
       shakeX = (dirX / len) * add;
@@ -670,8 +696,8 @@
     }
   }
 
-  function addSwingArc(x, y, facing, range, arc) {
-    swingArcs.push({ x, y, facing, range, arc, life: 0.16, max: 0.16 });
+  function addSwingArc(x, y, facing, range, arc, reverse=false) {
+    swingArcs.push({ x, y, facing, range, arc, reverse, life: 0.16, max: 0.16 });
     if (swingArcs.length > 8) swingArcs.shift();
   }
 
@@ -834,7 +860,7 @@
     crowdMood = Math.min(1, crowdMood + 0.15);
   }
 
-  function collectGifts(dt) {
+  function collectGifts(dt, pickup=true) {
     for (let i = gifts.length - 1; i >= 0; i--) {
       const g = gifts[i];
       g.life -= dt;
@@ -843,7 +869,7 @@
       if (!g.landed && g.flyDur) {
         g.fly = Math.min(1, (g.fly || 0) + dt / g.flyDur);
         const t = g.fly;
-        const lift = Math.sin(t * Math.PI) * 28;
+        const lift = motion ? 112*t*(1-t) : Math.sin(t * Math.PI) * 28;
         g.x = g.ox + (g.tx - g.ox) * t;
         g.y = g.oy + (g.ty - g.oy) * t - lift;
         if (t >= 1) {
@@ -851,13 +877,15 @@
           g.x = g.tx;
           g.y = g.ty;
           g.ring = 1;
-          burst(g.x, g.y, "#ffe14a", 6, 30);
-          sfx("gift");
+          if (pickup) {
+            burst(g.x, g.y, "#ffe14a", 6, 30);
+            sfx("gift");
+          }
         }
         continue;
       }
       if (g.ring > 0) g.ring = Math.max(0, g.ring - dt * 1.2);
-      if (!player || !player.alive || !g.landed) continue;
+      if (!pickup || !player || !player.alive || !g.landed) continue;
       if (Math.hypot(player.x - g.x, player.y - g.y) > 14) continue;
       if (g.kind === "laurel") {
         player.stam = player.stamMax;
@@ -895,6 +923,8 @@
   }
 
   function resetArenaFx() {
+    motion?.reset();
+    joltAge = 1;
     bout = rally = null;
     dare = null;
     arenaEvent = null;
@@ -1104,6 +1134,7 @@
     if (!fallen || !fallen.alive) return;
     fallen.hp = 0;
     fallen.alive = false;
+    motion?.drop(fallen,player);
     fallen.pattern = null;
     burst(fallen.x, fallen.y - 8, "#ff2d4a", 18, 70);
     burst(fallen.x, fallen.y - 12, "#ff3db8", 8, 50);
@@ -1554,6 +1585,7 @@
     player.alive = false;
     player.hp = 0;
     player.action = "dead";
+    motion?.drop(player,enemy || {x:player.x,y:player.y-1});
     bump(0.12, 0.9);
     if (spectator) {
       settleSpectator("foe");
@@ -1632,7 +1664,7 @@
     burst(player.x, player.y - 10, "#e23b32", 8, 46);
     splatter(player.x, player.y, "#6a1414");
     sfx("hurt");
-    bump(dmg >= 18 ? 0.07 : 0.05, dmg >= 18 ? 0.55 : 0.32);
+    bump(dmg >= 18 ? 0.07 : 0.05, dmg >= 18 ? 0.55 : 0.32,player.x-srcX,player.y-srcY);
     if (dmg >= 14 || player.hp / player.hpMax < 0.34) {
       if (window.GS_AUDIO) window.GS_AUDIO.gasp(0.55 + Math.min(0.35, dmg / 40));
       crowdReact(0.55, 0.28);
@@ -1641,6 +1673,7 @@
   }
 
   function perfectEffect(e, staggerTime) {
+    motion?.impact(e,player,"parry",1.15);
     player.perfects += 1;
     playToStands("parry");
     if (bout?.title === "iron") player.hp = Math.min(player.hpMax,player.hp+4);
@@ -1687,6 +1720,11 @@
     const blocking = player.action === "block" && facingEnemy() && player.guardLock <= 0;
     // A perfect block is a press in the last moment, not a shield held up the whole windup.
     const perfect = blocking && (time - player.blockStart) <= 0.24 && (time - player.blockStart) >= 0;
+    if (!blocking || (hit.guardbreak && (!perfect || player.stam<16))) {
+      motion?.impact(e,player,"hit",(hit.kb||80)/90);
+    } else if (!perfect || hit.dirty && !hit.guardbreak) {
+      motion?.impact(e,player,"guard",0.8);
+    }
 
     if (hit.guardbreak && blocking) {
       if (perfect && player.stam >= 16) {
@@ -1764,6 +1802,7 @@
     if (!e || !e.alive) return;
     const ph = currentPhase(e);
     if (ph && ph.tag === "guard" && !opts.special) {
+      motion?.impact(player,e,"guard",0.85);
       sfx("block");
       burst(e.x, e.y - 12, "#9ad0ff", 8, 40);
       floater(e.x, e.y - 26, e.pattern && e.pattern.needleRiposte ? "NEEDLE!" : "COUNTER", "#9ad0ff");
@@ -1806,6 +1845,7 @@
     if (skid) dmg = Math.max(1, Math.round(dmg * armor));
     const critChance = 0.08 + Math.min(0.22, comboHits * 0.04) + (hype >= 80 ? 0.08 : 0);
     const crit = !skid && Math.random() < critChance;
+    motion?.impact(player,e,skid ? "armor":"hit",opts.heavy?1.35:crit?1.15:0.84);
     if (crit) dmg = Math.round(dmg * 1.75);
     const wasShowboat = !!(e.pattern && e.pattern.showboat && !e.pattern.superArmor);
     e.hp -= dmg;
@@ -1987,10 +2027,12 @@
     player.actionT = 0;
     player.attackHit = false;
     player.attackProf = ap;
+    player.arcStarted = false;
     player.swings.push(time);
     player.swings = player.swings.filter((t) => time - t < 1.25);
     attackBuffer = 0;
-    addSwingArc(player.x, player.y, player.facing, ap.range || ATTACK.range, ap.arc || ATTACK.arc);
+    if (motion) motion.attack(player);
+    else addSwingArc(player.x, player.y, player.facing, ap.range || ATTACK.range, ap.arc || ATTACK.arc);
     lastFightActionT = time;
     sfx("swing");
   }
@@ -2066,7 +2108,7 @@
             player.swingFoe = list[0];
             onPlayerHitEnemy({ special: true, mul: 0.55 * (player.specialMul || 1), kb: 0.7 });
           }
-          addSwingArc(player.x, player.y, player.facing + (i - 1) * 0.35, 26, 2.1);
+          addSwingArc(player.x, player.y, player.facing + (i - 1) * 0.35, 26, 2.1, i===1);
         }
       });
       if (player.actionT >= 0.36) player.action = "none";
@@ -2176,10 +2218,12 @@
     } else if (player.action === "dodge") {
       const spd = DODGE.speed * (frenzyT > 0 ? 1.15 : 1);
       tryMove(player, Math.cos(player.dodgeDir) * spd * dt, Math.sin(player.dodgeDir) * spd * dt);
-      player.trail.push({ x: player.x, y: player.y, a: 0.35 });
-      if (player.trail.length > 7) player.trail.shift();
-      afterimages.push({ x: player.x, y: player.y, life: 0.22, facing: player.facing });
-      if (afterimages.length > 12) afterimages.shift();
+      if (!motion) {
+        player.trail.push({ x: player.x, y: player.y, a: 0.35 });
+        if (player.trail.length > 7) player.trail.shift();
+        afterimages.push({ x: player.x, y: player.y, life: 0.22, facing: player.facing });
+        if (afterimages.length > 12) afterimages.shift();
+      }
       player.actionT += dt;
       if (player.actionT >= DODGE.dur) player.action = "none";
     } else if (player.action === "special") {
@@ -2198,6 +2242,10 @@
       const step = (ap.step || 36) * (frenzyT > 0 ? 1.1 : 1);
       if (t >= (ap.hitStart || ATTACK.hitStart) && t <= (ap.hitEnd || ATTACK.hitEnd)) {
         tryMove(player, Math.cos(player.facing) * step * dt, Math.sin(player.facing) * step * dt);
+        if (motion && !player.arcStarted) {
+          player.arcStarted = true;
+          addSwingArc(player.x,player.y,player.facing,ap.range,ap.arc,motion.strike(player));
+        }
       }
       if (!player.attackHit && t >= (ap.hitStart || ATTACK.hitStart) && t <= (ap.hitEnd || ATTACK.hitEnd) && swingConnects()) {
         player.attackHit = true;
@@ -2234,7 +2282,7 @@
 
   /* ---------- enemy AI ---------- */
   function onPhaseEnter(e, ph) {
-    /* Rival signature HUD callouts — AI/telegraph only; no sprite frame changes. */
+    /* Keep rival callouts and effects in sync with the phase change. */
     if (ph && ph.sigCall) {
       floater(e.x, e.y - 36, ph.sigCall, ph.sigColor || "#ffe14a");
       if (ph.sigSfx) sfx(ph.sigSfx);
@@ -2272,6 +2320,7 @@
       sandBurst(e.x, e.y, 12);
       sandBurst(e.x + Math.cos(e.facing) * 14, e.y + Math.sin(e.facing) * 8, 10);
     }
+    if (ph.tag === "strike" || ph.tag === "spin") motion?.strike(e);
     if (ph.tag === "strike" && ph.hit && !ph.hit.persist) {
       e.didHit = true;
       resolveEnemyHit(e, ph.hit);
@@ -2836,6 +2885,7 @@
     window.GS_CAREER.saveRun(run);
     const result = spectator.result;
     spectator = null;
+    delete player.spriteOverride;
     hitstop = 0;
     timeScale = 1;
     slowMoT = 0;
@@ -2861,6 +2911,7 @@
       : (Math.random() < 0.5 ? "hero" : "foe");
     if (player) { player.alive = winner === "hero"; player.hp = winner === "hero" ? Math.max(1, player.hp) : 0; }
     if (enemy) { enemy.alive = winner === "foe"; enemy.hp = winner === "foe" ? Math.max(1, enemy.hp) : 0; }
+    if (player && enemy) motion?.drop(winner==="hero" ? enemy : player, winner==="hero" ? player : enemy);
     settleSpectator(winner);
   }
 
@@ -4232,6 +4283,18 @@
   }
 
   function update(dt) {
+    const before = mode;
+    simulate(dt);
+    // Use the simulation clock for slow motion. Once a vote starts, finish
+    // the animations on the verdict clock without re-running combat.
+    if (motion && before !== "paused" && !(mode==="fight" && window.GS_STORY?.isOpen())) {
+      const voting = mode === "judging" || mode === "victory";
+      if (voting && before!=="fight") collectGifts(dt,false);
+      motion.tick(voting ? dt : dt*timeScale*(spectator?.speed || 1),mode,player,enemy,partner,corpses);
+    }
+  }
+
+  function simulate(dt) {
     attackBuffer = Math.max(0, attackBuffer - dt);
     if (slowMoT > 0) {
       slowMoT -= dt;
@@ -4242,6 +4305,7 @@
     const step = dt * timeScale * specMul;
     time += step;
     shake = Math.max(0, shake - dt * 1.7);
+    joltAge+=dt;
     shakeX *= Math.exp(-8 * dt);
     shakeY *= Math.exp(-8 * dt);
     worldFlash = Math.max(0, worldFlash - dt * 3.2);
@@ -4300,7 +4364,7 @@
       }
       if (fightOn) syncMusicFightState();
     }
-    updateParticles(step);
+    updateParticles(motion && (mode==="judging" || mode==="victory") ? dt : step);
 
     if (mode === "title") {
       player.facing = -Math.PI / 2 + Math.sin(time * 0.8) * 0.7;
@@ -4530,13 +4594,35 @@
       const key=ent.echo+(tag==="windup" ? 2 : tag==="strike" || tag==="spin" ? 3 : 0);
       if (window.GS_ASSETS.get(key)) return key;
     }
-    const kind = isPlayer ? "player" : (ent && ent.kind);
+    const kind = isPlayer ? "player" : (motion && ent ? motion.bodyFor(ent) : ent?.kind);
     const key = window.GS_ASSETS.spriteKeyFor(kind, isPlayer);
     return window.GS_ASSETS.get(key) ? key : null;
   }
 
   function drawActor(g, ent, sprite, isPlayer) {
     const ph = isPlayer ? null : currentPhase(ent);
+    if (motion) {
+      const style = isPlayer ? attackProfile().id : ent.echo;
+      const frame = motion.pose(ent,isPlayer,style,ph);
+      const art = window.GS_ASSETS;
+      const key = art.get(frame.key) ? frame.key : artSpriteKey(ent,isPlayer);
+      if (key) {
+        const large = !isPlayer && ["boss","aelia","varro","executioner","firstLegend"].includes(ent.kind);
+        const flare = ph?.tag==="windup" && ph.flare && ph.t-ent.phaseT<=ph.flare;
+        const rim = flare ? "#fffcdd" : frame.rim ? frame.rim : isPlayer && ent.alive ?
+          (frenzyT>0 ? "#ffda5e" : "#84fff5") : ent.echo && ent.alive ? "#ff478b" : null;
+        const baseX = frame.prone ? ent.x+frame.dx : ent.x;
+        const baseY = frame.prone ? ent.y+frame.dy : ent.y;
+        const span = frame.prone ? art.DRAW[key].w*0.48 : ent.r+4;
+        fx.contact(g,baseX,baseY,span*(large?1.15:1),isPlayer && ent.alive);
+        art.drawSprite(g,key,ent.x+frame.dx,ent.y+frame.dy-frame.lift,{
+          facingRight:frame.right,scale:large?1.18:1,flash:frame.prone?0:ent.flash,rim,
+          tint:ent.enraged || ph?.tag==="roar" ? "#ff4229" : null,tintAlpha:0.13,
+        });
+        if (isPlayer && ent.alive && (mode==="fight" || mode==="intro")) fx.guard(g,player,frenzyT>0);
+        return;
+      }
+    }
     const moving = isPlayer
       ? Math.hypot(player.vx, player.vy) > 8
       : Math.hypot(ent.vx || 0, ent.vy || 0) > 6;
@@ -5510,7 +5596,7 @@
     });
 
     /* Visible throw arcs from the stands */
-    throwArcs.forEach((arc) => {
+    if (!motion) throwArcs.forEach((arc) => {
       g.save();
       g.globalAlpha = Math.max(0, arc.life / arc.max) * 0.75;
       g.strokeStyle = "#ffe14a";
@@ -5534,7 +5620,7 @@
       if (gf.landed) return; /* landed gifts Y-sort with fighters */
       if (gf.tx != null) {
         g.save();
-        g.globalAlpha = 0.4;
+        g.globalAlpha = motion ? 0.18:0.4;
         g.strokeStyle = "#ffe14a";
         g.lineWidth = 1.2;
         g.beginPath();
@@ -5542,6 +5628,7 @@
         g.stroke();
         g.restore();
       }
+      if (motion) fx.throwTrail(g,gf);
       if (fx) return fx.gift(g,gf,0);
       g.fillStyle = gf.kind === "heal" ? "#b8ff3a" : gf.kind === "stam" ? "#2ef0e0" : gf.kind === "buff" ? "#ff2d4a" : "#ffe14a";
       g.beginPath();
@@ -5581,6 +5668,7 @@
       g.restore();
     });
 
+    if (motion) motion.ground(g,attackProfile().id);
     afterimages.forEach((a) => {
       const facingRight = Math.cos(a.facing) >= 0;
       if (window.GS_ASSETS && window.GS_ASSETS.get("hero")) {
@@ -5611,7 +5699,8 @@
       actors.push({
         y: gf.y,
         draw: () => {
-          const bob = Math.sin(time * 6 + gf.bob) * 2;
+          const bob = motion ? (reduceMotion ? 0 : -3*gf.ring**2*Math.abs(Math.sin((1-gf.ring)*10))) :
+            Math.sin(time * 6 + gf.bob) * 2;
           if (gf.ring > 0) {
             g.save();
             g.globalAlpha = Math.min(1, gf.ring) * 0.85;
@@ -5634,6 +5723,7 @@
     });
     actors.sort((a, b) => a.y - b.y);
     actors.forEach((a) => a.draw());
+    motion?.sparks(g);
     if (fx && player.action==="salute") fx.salute(g,player);
     if (fx && mode==="judging" && verdict.won && enemy) {
       const angle = Math.atan2(enemy.y-player.y,enemy.x-player.x);
@@ -5696,7 +5786,8 @@
     numbers.forEach((n) => {
       const life = n.big ? 0.95 : 0.75;
       g.globalAlpha = Math.max(0, n.life / life);
-      drawText(g, n.text, n.x, n.y, n.color, n.big ? 2 : 1, { size: n.big ? 6.8 : 5, outline:fx ? 1.5 : 1.15 });
+      drawText(g, n.text, n.x, n.y, n.color, n.big ? 2 : 1,
+        {size:motion ? (n.big ? 5.2:4.35) : (n.big?6.8:5),outline:fx ? 1.3 : 1.15});
       g.globalAlpha = 1;
     });
 
@@ -5710,10 +5801,10 @@
       g.fillRect(0, 0, W, H);
     }
 
-    if (worldFlash > 0) {
+    if (worldFlash > 0 && !(motion && reduceMotion)) {
       g.fillStyle = frenzyT > 0
-        ? ("rgba(255,61,184," + (worldFlash * 0.28) + ")")
-        : ("rgba(255,244,220," + (worldFlash * 0.22) + ")");
+        ? ("rgba(255,61,184," + (worldFlash * (motion?0.11:0.28)) + ")")
+        : ("rgba(255,244,220," + (worldFlash * (motion?0.09:0.22)) + ")");
       g.fillRect(0, 0, W, H);
     }
 
@@ -5735,9 +5826,11 @@
   }
 
   function draw() {
-    const mag = shake * shake * (reduceMotion ? 2 : 5);
-    const ox = mag ? shakeX * mag * 4 + (Math.random() - 0.5) * mag : 0;
-    const oy = mag ? shakeY * mag * 4 + (Math.random() - 0.5) * mag : 0;
+    const mag = motion ? (reduceMotion || joltAge>0.32 ? 0 : 2.1*Math.cos(joltAge*38)*Math.exp(-5*joltAge))
+      : shake * shake * (reduceMotion ? 2 : 5);
+    const offset = dir => motion ? Math.round(dir*mag*SCALE)/SCALE :
+      mag ? dir * mag * 4 + (Math.random() - 0.5) * mag : 0;
+    const ox = offset(shakeX), oy = offset(shakeY);
     /* Render in logical W×H space scaled up to RW×RH for crisp art */
     ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
     ctx.imageSmoothingEnabled = false;

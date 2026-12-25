@@ -18,24 +18,26 @@
   const backdrop = document.createElement("canvas");
   let locationArt;
   function background(g, image, arena) {
+    const pad = arena ? 2 : 0;
     if (locationArt !== image) {
-      backdrop.width = g.canvas.width;
-      backdrop.height = g.canvas.height;
+      backdrop.width = g.canvas.width+2*pad*assets.scale;
+      backdrop.height = g.canvas.height+2*pad*assets.scale;
       const layer = backdrop.getContext("2d",{alpha:false});
       layer.scale(assets.scale,assets.scale);
+      layer.translate(pad,pad);
       layer.imageSmoothingQuality = "high";
-      layer.drawImage(image,0,0,320,180);
+      layer.drawImage(image,-pad,-pad,320+2*pad,180+2*pad);
       if (arena) {
         const shade = layer.createRadialGradient(arena.cx,arena.cy,40,arena.cx,arena.cy,158);
         shade.addColorStop(0,"#04020800");
         shade.addColorStop(1,"#04020842");
         layer.fillStyle = shade;
-        layer.fillRect(0,0,320,180);
+        layer.fillRect(-pad,-pad,320+2*pad,180+2*pad);
         boundary(layer,arena,false);
       }
       locationArt = image;
     }
-    g.drawImage(backdrop,0,0,320,180);
+    g.drawImage(backdrop,-pad,-pad,320+2*pad,180+2*pad);
   }
 
   function light(g, x, y, r, color, power) {
@@ -180,6 +182,21 @@
     return true;
   }
 
+  function throwTrail(g,item) {
+    if (still || item.landed) return;
+    g.save();
+    for (let i=1; i<=9; i++) {
+      const t=item.fly-i*0.014;
+      if (t<0) break;
+      const x=item.ox+(item.tx-item.ox)*t;
+      const y=item.oy+(item.ty-item.oy)*t-112*t*(1-t);
+      g.globalAlpha=0.72-i*0.075;
+      g.fillStyle=i%3?"#ffbb4b":"#fffbe7";
+      g.fillRect(x,y,1,1);
+    }
+    g.restore();
+  }
+
   function gift(g, item, bob) {
     const color = {heal:"#bbff36",stam:"#41faff",buff:"#ff3771",gold:"#ffe456",
       rose:"#ff397a",laurel:"#ffce37",steel:"#4bfff5"}[item.kind];
@@ -241,8 +258,9 @@
     g.save();
     g.translate(arc.x, arc.y-9);
     g.rotate(arc.facing);
+    if (arc.reverse) g.scale(1,-1);
     g.globalCompositeOperation = "lighter";
-    g.globalAlpha = Math.sqrt(life);
+    g.globalAlpha = Math.sqrt(life)*0.76;
     if (style === "spear") {
       for (const y of [-2.5,0,2.5]) {
         g.fillStyle = y === 0 ? "#fff" : color;
@@ -254,8 +272,9 @@
         g.fill();
       }
     } else {
-      const head = sweep*(0.5-0.48*life*life);
-      const tail = sweep*(-0.5+0.45*(1-life)**3);
+      // At contact, the edge is already through the center of the arc.
+      const head = sweep*(0.5-0.5*life**3);
+      const tail = sweep*(-0.5+0.95*(1-life)**2);
       const stroke = (radius,thickness,ink) => {
         g.fillStyle = ink;
         g.beginPath();
@@ -267,10 +286,10 @@
         }
         g.fill();
       };
-      stroke(r,style === "hammer" ? 9 : 6,color+"80");
-      stroke(r,2.9,color);
-      stroke(r,0.92,"#fff8dc");
-      stroke(r+1.45,0.35,color);
+      stroke(r,style === "hammer" ? 6 : 4,color+"65");
+      stroke(r,1.7,color);
+      stroke(r,0.64,"#fff8dc");
+      stroke(r+1.15,0.25,color);
       light(g,r*Math.cos(head),r*Math.sin(head),5,color,0.85*life);
     }
     g.restore();
@@ -412,5 +431,5 @@
     g.restore();
   }
 
-  window.GS_FX = { background, atmosphere, boundary, hazard, gift, contact, trail, guard, ovation, salute, finish };
+  window.GS_FX = { background, atmosphere, boundary, hazard, gift, throwTrail, contact, trail, guard, ovation, salute, finish };
 })();

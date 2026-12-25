@@ -83,6 +83,22 @@
             }
           });
         }
+        // These extra frames are optional. Keep the base poses playable while
+        // loading, and release each full-resolution atlas after rasterizing.
+        const queue = [...(window.GS_ASSETS.motionSheets || [])];
+        async function stream() {
+          while (queue.length) {
+            const sheet = queue.shift();
+            const atlas = await loadOne(sheet,sheet+".webp");
+            if (!atlas) continue;
+            for (const [key,spec] of Object.entries(DRAW)) {
+              if (spec.sheet === sheet) rasterize(key,spec);
+            }
+            delete images[sheet];
+          }
+        }
+        stream();
+        stream();
       }
       ready = true;
       readyWaiters.splice(0).forEach((fn) => fn());
@@ -230,10 +246,15 @@
       ctx.globalAlpha = 1;
     }
     if (alpha < 1) ctx.globalAlpha = Math.max(0, alpha);
-    if (o.flash && o.flash > 0.05) {
+    if (!desktop && o.flash && o.flash > 0.05) {
       ctx.filter = "brightness(" + (1.35 + o.flash * 1.4) + ")";
     }
     ctx.drawImage(img, left, oy, w, h);
+    if (desktop && o.flash > 0.05) {
+      // A local glint preserves costume detail and avoids a filter per draw.
+      ctx.globalAlpha = alpha * o.flash * 0.47;
+      ctx.drawImage(silhouette(key,"#ffedce"), left, oy, w, h);
+    }
     if (o.tint) {
       ctx.globalAlpha = (typeof o.tintAlpha === "number" ? o.tintAlpha : 0.28) * alpha;
       ctx.drawImage(silhouette(key,o.tint), left, oy, w, h);
@@ -248,8 +269,10 @@
 
   // Menus use the original atlas bounds, independent of the arena zoom.
   function portrait(key) {
+    // Named rivals on the fight card use the same base art as their bouts.
+    if (!DRAW[key]) key = window.GS_CAREER?.KINDS?.[key]?.sprite || key;
     const spec = DRAW[key];
-    if (!desktop || !spec?.crop || !images[key]) return null;
+    if (!desktop || !spec?.crop || !images[key] || !images[spec.sheet || "roster"]) return null;
     const art = document.createElement("canvas");
     art.className = "portrait";
     art.setAttribute("aria-hidden", "true");
