@@ -481,7 +481,7 @@
       window.GS_AUDIO.setScene("victory");
     } else if (mode === "paused") {
       /* duck only — scene stays */
-    } else if (mode === "dead" || mode === "mercy" || mode === "champion" || mode === "free") {
+    } else if (mode === "dead" || mode === "mercy" || mode === "rival-fate" || mode === "champion" || mode === "free") {
       window.GS_AUDIO.setScene("title");
     }
   }
@@ -1250,14 +1250,73 @@
     window.GS_CAREER.saveRun(next);
   }
 
+  function rivalFatePending(card) {
+    if (!wonCardStory(card)) return false;
+    if (!window.GS_STORY || typeof window.GS_STORY.needsAct4FateChoice !== "function") return false;
+    try { return !!window.GS_STORY.needsAct4FateChoice(card.storyRival); } catch (err) { return false; }
+  }
+
+  function wonCardStory(card) {
+    return !!(card && card.storyRival);
+  }
+
+  function openRivalFateChoice(card) {
+    const rid = card.storyRival;
+    const copyKill = window.GS_STORY.rivalFateCopy ? window.GS_STORY.rivalFateCopy(rid, true) : null;
+    const copySpare = window.GS_STORY.rivalFateCopy ? window.GS_STORY.rivalFateCopy(rid, false) : null;
+    const who = (window.GS_STORY.listRivals && window.GS_STORY.listRivals().find((r) => r.id === rid)) || { name: rid };
+    $("rival-fate-kicker").textContent = "Act IV · Crowd demands blood";
+    $("rival-fate-title").textContent = (who.name || rid) + " · Your call";
+    $("rival-fate-odds").textContent = "Thumbs down. Rome wants a choice — both paths pay.";
+    $("rival-fate-blurb").textContent =
+      (copyKill && copyKill.choiceBlurb ? ("Kill: " + copyKill.choiceBlurb + " ") : "Kill: purse, roar, fallen. ") +
+      (copySpare && copySpare.choiceBlurb ? ("Spare: " + copySpare.choiceBlurb) : "Spare: a different kind of power.");
+    $("btn-rival-kill").textContent = (copyKill && copyKill.btn) || "Kill";
+    $("btn-rival-spare").textContent = (copySpare && copySpare.btn) || "Spare";
+    $("rival-fate-hint").textContent =
+      (copyKill && copyKill.hint) || "Kill marks them fallen. Spare keeps a living edge.";
+    mode = "rival-fate";
+    showOverlay("rival-fate");
+    announce("Crowd demands blood. Spare or kill " + (who.name || rid) + ".");
+    syncMusicScene(false);
+  }
+
+  function resolveRivalFateChoice(blood) {
+    if (mode !== "rival-fate" || !verdict || !verdict.won) return;
+    const card = currentCard();
+    if (!card || !card.storyRival) return;
+    sfx("ui");
+    verdict.blood = !!blood;
+    verdict.odds = blood
+      ? "Hype " + Math.round(hype) + " · Thumbs down · You answer with steel"
+      : "Hype " + Math.round(hype) + " · Thumbs down · You spare them anyway";
+    verdict.act4Fate = true;
+    if (window.GS_STORY && window.GS_STORY.applyAct4Fate) {
+      window.GS_STORY.applyAct4Fate(card.storyRival, !!blood);
+    }
+    hideOverlay();
+    if (bout) recordBout(card, true, !!blood);
+    mode = "judging";
+    verdictT = 0.35;
+    const deciding = blood ? "Blood. The stands roar." : "Spare. Brief boos — then a different kind of hush.";
+    showBanner(card.title + " down", deciding, verdict.odds, verdictT);
+    announce(deciding);
+  }
+
   function judgeBout(won) {
     const card = currentCard();
     let odds = bloodChance();
     let blood = odds === 100 || Math.random() * 100 < odds;
-    /* Rival fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill. */
+    /* Rival fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill.
+       Act IV rematch: player Spare/Kill choice when the crowd demands blood. */
+    let fateChoice = false;
     if (won && card && card.storyRival) {
       if (card.storyRival === "drusus") {
         blood = true;
+        odds = 100;
+      } else if (rivalFatePending(card)) {
+        fateChoice = true;
+        blood = false;
         odds = 100;
       } else {
         blood = false;
@@ -1267,14 +1326,29 @@
     const wave = run && run.endless ? run.endlessWave + 1 : 0;
     const deciding = (won && card && card.storyRival === "drusus")
       ? "The stands beg… you do not."
-      : (won && card && card.storyRival)
-        ? "Thumbs rise. The crowd spares them."
-        : "Rome decides…";
+      : (won && fateChoice)
+        ? "Thumbs down. The crowd demands blood — your call."
+        : (won && card && card.storyRival)
+          ? "Thumbs rise. The crowd spares them."
+          : "Rome decides…";
     verdict = {
       won, blood, wave,
       odds: "Hype " + Math.round(hype) + " · Blood " + odds + "% · Mercy " + (100 - odds) + "%",
       storyRival: card && card.storyRival || null,
+      act4Fate: fateChoice,
     };
+    if (fateChoice) {
+      mode = "judging";
+      taps.clear();
+      verdictT = 0.55;
+      hidePrompt();
+      const subject = card.title + " down";
+      showBanner(subject, deciding, "Crowd demands blood", verdictT);
+      announce(subject + ". " + deciding);
+      syncMusicScene(false);
+      /* Open choice UI after the short banner — handled in revealVerdict. */
+      return;
+    }
     mode = "judging";
     if (bout) recordBout(card,won,blood);
     taps.clear();
@@ -1287,6 +1361,7 @@
 
     // Commit the loss now, before the reveal, so a reload cannot reroll it.
     if (!won && !riot && !exhibition && !spectator) {
+      const lossLine = applyRivalVictoryLine(card);
       if (blood) {
         if (window.GS_BETTING) {
           const back = window.GS_BETTING.settleBackYourself(run, false);
@@ -1295,6 +1370,7 @@
           if (play) window.GS_BETTING.clearPlay(run);
         }
         bankDeath();
+        if (lossLine) $("dead-blurb").textContent = lossLine + " The sand keeps the body. The yard keeps the name.";
       } else {
         let diveLine = "";
         if (window.GS_BETTING) {
@@ -1311,14 +1387,33 @@
         if (window.GS_BETTING) window.GS_BETTING.resetPitBets(run);
         if (diveLine) run.note = diveLine;
         if (window.GS_STORY && window.GS_STORY.armStreetCheck) window.GS_STORY.armStreetCheck();
-        $("mercy-blurb").textContent = (wave ? "You fell in wave " + wave + ". " : "") + run.note;
+        const base = (wave ? "You fell in wave " + wave + ". " : "") + run.note;
+        $("mercy-blurb").textContent = lossLine ? (lossLine + " " + base) : base;
       }
     }
+  }
+
+  function applyRivalVictoryLine(card) {
+    if (!card || !card.storyRival || !window.GS_STORY || !window.GS_STORY.rivalVictoryLine) return "";
+    const row = window.GS_STORY.rivalVictoryLine(card.storyRival);
+    if (!row || !row.line) return "";
+    showBanner(row.kicker || row.name, "“" + row.line + "”", row.sub || "They stand over you.", 2.1);
+    floater(ARENA.cx, 52, (row.name || "RIVAL").toUpperCase(), "#ffe14a");
+    if (window.GS_STORY.showToast) {
+      window.GS_STORY.showToast(row.name || "Rival", "“" + row.line + "”", {
+        kind: "", duration: 4200, portrait: card.storyRival,
+      });
+    }
+    return "“" + row.line + "”";
   }
 
   function revealVerdict() {
     const { won, blood, wave, odds } = verdict;
     hideBanner();
+    if (won && verdict.act4Fate && !verdict._fatePicked && !exhibition && !riot) {
+      openRivalFateChoice(currentCard());
+      return;
+    }
     if (!won && !exhibition && riot) {
       if (blood) riotMenu("blood");
       else {
@@ -1343,6 +1438,8 @@
     syncMusicScene(false);
     victoryT = wave ? 1.45 : 2.35;
     const storyRival = verdict.storyRival || (currentCard() && currentCard().storyRival) || null;
+    const fateCopy = (storyRival && window.GS_STORY && window.GS_STORY.rivalFateCopy)
+      ? window.GS_STORY.rivalFateCopy(storyRival, !!blood) : null;
     let call = blood ? "Blood!" : "Mercy!";
     let result;
     if (exhibition) {
@@ -1359,6 +1456,23 @@
       result = "They begged for their golden boy. You answered with steel. Crowd betrayed. +10 denarii.";
       crowdBoo(0.95);
       floater(ARENA.cx, 48, "COLD STANDS", "#9a9088");
+    } else if (verdict.act4Fate && storyRival && fateCopy) {
+      const purse = fateCopy.purse | 0;
+      if (blood) {
+        call = "Blood!";
+        run.gold += Math.max(10, purse || 36);
+        result = (fateCopy.banner || "Rome pays for blood.") + " +" + Math.max(10, purse || 36) + " denarii.";
+        floater(ARENA.cx, 48, "FALLEN", "#ff2d4a");
+        crowdReact(1);
+      } else {
+        call = "Spare!";
+        if (storyRival === "titus" || storyRival === "decimus") crowdBoo(0.55);
+        else crowdReact(0.7);
+        run.fans += fateCopy.fans != null ? (fateCopy.fans | 0) : 2;
+        if (purse) run.gold += purse;
+        result = fateCopy.banner || "They live. A different kind of debt.";
+        floater(ARENA.cx, 48, "SPARED", "#3ecfcf");
+      }
     } else if (storyRival && !blood) {
       call = "Mercy!";
       run.fans += 2;
@@ -1377,7 +1491,9 @@
     showBanner("Crowd verdict · " + (wave ? "Wave " + wave : won ? "Victory" : "Defeat"), call, result, victoryT);
     $("banner").dataset.verdict = blood ? "blood" : "mercy";
     announce("Crowd verdict. " + call + " " + result);
-    if (!(storyRival === "drusus" && blood)) crowdReact(1);
+    if (!(storyRival === "drusus" && blood) && !(verdict.act4Fate && !blood && (storyRival === "titus" || storyRival === "decimus"))) {
+      crowdReact(1);
+    }
   }
 
   function finishWave() {
@@ -2975,8 +3091,9 @@
   function showOverlay(which) {
     $("overlay").hidden = false;
     $("overlay").dataset.panel = which;
-    ["title", "pause", "dead", "mercy", "champion", "hall", "legend", "riot", "guide", "replace", "exhibition"].forEach((name) => {
-      $("panel-" + name).hidden = name !== which;
+    ["title", "pause", "dead", "mercy", "rival-fate", "champion", "hall", "legend", "riot", "guide", "replace", "exhibition"].forEach((name) => {
+      const panel = $("panel-" + name);
+      if (panel) panel.hidden = name !== which;
     });
     if (which === "dead") {
       fillStats($("dead-stats"));
@@ -3362,6 +3479,8 @@
         fightId: f.id,
         id: f.id,
         storyRival: f.storyRival || null,
+        act4Fate: !!verdict.act4Fate,
+        _fateResolved: !!verdict.act4Fate,
       });
     }
     if (f.final) {
@@ -3807,7 +3926,7 @@
       player.y = 112 + Math.cos(time * 0.4) * 5;
       return;
     }
-    if (mode === "paused" || mode === "dead" || mode === "mercy" || mode === "free" || mode === "champion" || mode === "codex") return;
+    if (mode === "paused" || mode === "dead" || mode === "mercy" || mode === "rival-fate" || mode === "free" || mode === "champion" || mode === "codex") return;
 
     if (mode === "hub") {
       if (bannerT > 0) {
@@ -5462,6 +5581,16 @@
       else newPrisoner();
     });
     $("btn-town").addEventListener("click", returnToTown);
+    const killBtn = $("btn-rival-kill");
+    const spareBtn = $("btn-rival-spare");
+    if (killBtn) killBtn.addEventListener("click", () => {
+      if (verdict) verdict._fatePicked = true;
+      resolveRivalFateChoice(true);
+    });
+    if (spareBtn) spareBtn.addEventListener("click", () => {
+      if (verdict) verdict._fatePicked = true;
+      resolveRivalFateChoice(false);
+    });
     $("btn-again").addEventListener("click", () => { sfx("ui"); startRun(); });
     $("btn-dead-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-pause").addEventListener("click", () => { sfx("ui"); pause(); });
@@ -5612,13 +5741,26 @@
       }
       return !!run;
     },
-    /* Simulate knockout → judge for current card (mercy streak / Drusus kill). */
+    /* Simulate knockout → judge for current card (mercy streak / Drusus kill / Act IV fate). */
     forceWinJudge: () => {
       if (!run || !enemy) return null;
       enemy.hp = 0;
       enemy.alive = false;
       judgeBout(true);
       return window.__GS_DEBUG.verdict();
+    },
+    forceLossJudge: () => {
+      if (!run || !player) return null;
+      player.hp = 0;
+      judgeBout(false);
+      return window.__GS_DEBUG.verdict();
+    },
+    pickRivalFate: (blood) => {
+      if (mode === "rival-fate") {
+        if (verdict) verdict._fatePicked = true;
+        resolveRivalFateChoice(!!blood);
+      }
+      return { mode: mode, verdict: window.__GS_DEBUG.verdict() };
     },
     revealNow: () => {
       if (mode === "judging") revealVerdict();
@@ -5631,6 +5773,12 @@
           verdict: $("banner").dataset.verdict || null,
         } : null,
         floaters: numbers.map((n) => n.text),
+        fatePanel: $("panel-rival-fate") && !$("panel-rival-fate").hidden ? {
+          title: $("rival-fate-title") && $("rival-fate-title").textContent,
+          blurb: $("rival-fate-blurb") && $("rival-fate-blurb").textContent,
+        } : null,
+        mercyBlurb: $("mercy-blurb") && $("mercy-blurb").textContent,
+        deadBlurb: $("dead-blurb") && $("dead-blurb").textContent,
       };
     },
   };

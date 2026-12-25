@@ -88,8 +88,11 @@
       seenBeats: [],
       lastFightRun: 0,
       recovering: false,
-      /* VERSION 9+ — Drusus fight 5 mandatory kill; other rival permadeath still deferred. */
+      /* VERSION 9+ — Drusus fight 5 mandatory kill. */
       fallen: false,
+      /* VERSION 10+ — Act IV rematch Spare/Kill fate + perk flags. */
+      fate: "",
+      perk: "",
     };
   }
 
@@ -162,6 +165,22 @@
       pendingRivalFight: null,
       /* VERSION 9+ — Cold Stands after killing Drusus (fight 5 crowd betrayal). */
       crowdColdBouts: 0,
+      /* VERSION 10+ — Act IV rival fate payoffs (keepsakes / street captain / odds edge). */
+      rivalPerks: emptyRivalPerks(),
+    };
+  }
+
+  function emptyRivalPerks() {
+    return {
+      throneCompanion: false,
+      streetCaptain: false,
+      veteranKeepsake: false,
+      cornerRefused: false,
+      oddsHacker: false,
+      arenaSaboteur: false,
+      gildedTrophy: false,
+      drugWreck: false,
+      debtTorn: false,
     };
   }
 
@@ -270,7 +289,8 @@
     /* VERSION 5 → 6: preserve Act I–IV progress; add cycle fields with safe defaults.
        VERSION 6 → 7: street events (seen/log) default empty; never wipe Act I–V / NG+ progress.
        VERSION 7 → 8: rivals roster defaults empty; preserve street / Act I–V / NG+.
-       VERSION 8 → 9: rival.fallen + crowdColdBouts (Drusus fight-5 kill); clinic rivals unchanged. */
+       VERSION 8 → 9: rival.fallen + crowdColdBouts (Drusus fight-5 kill); clinic rivals unchanged.
+       VERSION 9 → 10: Act IV Spare/Kill fate + rivalPerks for five surviving rivals. */
     base.cycleCount = Math.max(0, raw.cycleCount | 0);
     base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
       ? raw.bookieIdentity
@@ -334,6 +354,8 @@
         dst.lastFightRun = Math.max(0, src.lastFightRun | 0);
         dst.recovering = !!src.recovering && !src.fallen;
         dst.fallen = !!src.fallen;
+        dst.fate = String(src.fate || "").slice(0, 24);
+        dst.perk = String(src.perk || "").slice(0, 40);
         if (dst.fallen) {
           dst.recovering = false;
           if (!dst.ending) dst.ending = "fallen";
@@ -345,6 +367,28 @@
       base.flags["drusus-fallen"] = true;
       base.flags["drusus-killed"] = true;
     }
+    base.rivalPerks = emptyRivalPerks();
+    if (raw.rivalPerks && typeof raw.rivalPerks === "object") {
+      Object.keys(base.rivalPerks).forEach((k) => {
+        if (raw.rivalPerks[k]) base.rivalPerks[k] = true;
+      });
+    }
+    Object.keys(base.rivals || {}).forEach((id) => {
+      const slot = base.rivals[id];
+      if (!slot) return;
+      if (slot.fate === "spare" || slot.fate === "act4-spare") base.flags[id + "-act4-spared"] = true;
+      if (slot.fate === "kill" || slot.fate === "act4-kill") base.flags[id + "-act4-killed"] = true;
+      if (slot.perk) base.flags["perk-" + slot.perk] = true;
+    });
+    if (base.rivalPerks.throneCompanion) base.flags["sabina-throne"] = true;
+    if (base.rivalPerks.streetCaptain) base.flags["titus-street-captain"] = true;
+    if (base.rivalPerks.veteranKeepsake) base.flags["decimus-keepsake"] = true;
+    if (base.rivalPerks.cornerRefused) base.flags["decimus-corner-refused"] = true;
+    if (base.rivalPerks.oddsHacker) base.flags["quintus-odds-hacker"] = true;
+    if (base.rivalPerks.arenaSaboteur) base.flags["quintus-arena-sabotage"] = true;
+    if (base.rivalPerks.gildedTrophy) base.flags["aurelius-gilded-trophy"] = true;
+    if (base.rivalPerks.drugWreck) base.flags["aurelius-drug-wreck"] = true;
+    if (base.rivalPerks.debtTorn) base.flags["sabina-debt-torn"] = true;
     base.pendingRivalBeat = raw.pendingRivalBeat ? String(raw.pendingRivalBeat).slice(0, 80) : null;
     base.pendingRivalFight = raw.pendingRivalFight ? String(raw.pendingRivalFight).slice(0, 40) : null;
     Object.keys(Data().RIVALS || {}).forEach((id) => {
@@ -857,6 +901,20 @@
       const slot = ensureRival(characterId);
       if (!slot || String(slot.act || "") !== String(w.requireRivalAct)) return false;
     }
+    if (w.requireRivalFate) {
+      const slot = ensureRival(characterId);
+      if (!slot || String(slot.fate || "") !== String(w.requireRivalFate)) return false;
+    }
+    if (w.forbidRivalFate) {
+      const slot = ensureRival(characterId);
+      if (slot && slot.fate) return false;
+    }
+    if (w.requireFallenRival && !rivalFallen(characterId)) return false;
+    if (beat.rival && rivalFallen(beat.rival) && !w.allowFallen && !w.requireFallenRival) {
+      const fallenOk = (w.requireFlag && /fallen|killed/.test(String(w.requireFlag))) ||
+        (w.requireFlags && w.requireFlags.some((f) => /fallen|killed/.test(String(f))));
+      if (!fallenOk) return false;
+    }
     if (beat.act && beat.rival) {
       if (String(beat.act) !== String(actNumber())) return false;
     }
@@ -1194,10 +1252,24 @@
       flash.classList.add("is-crown");
       flash.setAttribute("data-kind", "crown");
     }
+    const bits = ["The rail clears. A figure steps down from rumor into reach — gilded left glove still on. For now."];
+    const perks = missionBonus();
+    if (perks.arenaSaboteur) {
+      bits.push("Quintus’s trapdoor math lands — gate three hangs heavy in your favor.");
+    }
+    if (perks.throneCompanion) {
+      bits.push("Sabina stands where the rail ends. Ride-or-die. Visible.");
+    }
+    if (perks.streetCaptain) {
+      bits.push("Titus holds the street line below — captain chalk on his knuckles.");
+    }
+    if (perks.drugWreck) {
+      bits.push("Somewhere in the back corner, a lotus-dust favorite is still talking.");
+    }
     showToast(
       title,
-      "The rail clears. A figure steps down from rumor into reach — gilded left glove still on. For now.",
-      { kind: "highbox crown", duration: 4800, portrait: "leader" }
+      bits.join(" "),
+      { kind: "highbox crown", duration: 5200, portrait: "leader" }
     );
     try {
       if (window.GS_AUDIO) {
@@ -1508,12 +1580,12 @@
       unlockActIV(bout);
       unlockActV(bout);
 
-      /* Mercy / spare: blood false means rival lives */
+      /* Mercy / spare: blood false means rival lives (skip clinic toast when Act IV fate already toasted). */
       if (bout.blood === false && runN >= 3) {
         state.missions.healer.spared += 1;
         state.missions.healer.stories += 1;
         pushRunTag("spared rivals");
-        if (state.flags["mission-healer"]) {
+        if (!bout.act4Fate && !bout._fateResolved && state.flags["mission-healer"]) {
           showToast("Clinic", "Livia patched a spared rival on your tab.");
         }
         if (state.flags["act3"] && state.flags["mission-healer"]) {
@@ -2109,6 +2181,7 @@
     state.streetLog = [];
     state.pendingStreetCheck = false;
     state.rivals = emptyRivals();
+    state.rivalPerks = emptyRivalPerks();
     state.pendingRivalBeat = null;
     state.pendingRivalFight = null;
     state.crowdColdBouts = 0;
@@ -2472,6 +2545,8 @@
         notes: !!slot.notes || !!state.flags["quintus-notes"],
         recovering: !!slot.recovering && !slot.fallen,
         fallen: !!slot.fallen,
+        fate: slot.fate || "",
+        perk: slot.perk || "",
         ending: slot.ending || "",
         fightId: meta.fightId || id,
         specialMove: meta.specialMove || null,
@@ -2495,6 +2570,127 @@
     return null;
   }
 
+  const ACT4_FATE_RIVALS = ["sabina", "titus", "decimus", "quintus", "aurelius"];
+
+  function needsAct4FateChoice(rivalId) {
+    if (!rivalId || ACT4_FATE_RIVALS.indexOf(rivalId) < 0) return false;
+    if (actNumber() !== "IV") return false;
+    const slot = ensureRival(rivalId);
+    if (!slot || slot.fallen || slot.fate) return false;
+    /* Rematch after mercy-ladder spare, or Aurelius Act IV centerpiece. */
+    return (slot.beaten | 0) > 0 || (slot.spared | 0) > 0 || rivalId === "aurelius";
+  }
+
+  function rivalVictoryLine(rivalId) {
+    const table = (Data().RIVAL_VICTORY_LINES) || {};
+    const row = table[rivalId];
+    if (!row) return null;
+    return {
+      id: rivalId,
+      name: (rivalWho(rivalId) || {}).name || rivalId,
+      kicker: row.kicker || "Rival",
+      line: row.line || "",
+      sub: row.sub || "",
+    };
+  }
+
+  function rivalFateCopy(rivalId, blood) {
+    const table = (Data().RIVAL_FATE_COPY) || {};
+    const row = table[rivalId];
+    if (!row) return null;
+    return blood ? (row.kill || null) : (row.spare || null);
+  }
+
+  function setRivalPerk(key, flag) {
+    state.rivalPerks = state.rivalPerks || emptyRivalPerks();
+    if (key && state.rivalPerks[key] != null) state.rivalPerks[key] = true;
+    if (flag) state.flags[flag] = true;
+  }
+
+  function applyAct4Fate(rivalId, blood) {
+    const slot = ensureRival(rivalId);
+    if (!slot || slot.fate) return null;
+    const name = (rivalWho(rivalId) || {}).name || rivalId;
+    const copy = rivalFateCopy(rivalId, blood) || {};
+    slot.fate = blood ? "kill" : "spare";
+    state.flags[rivalId + "-act4-" + (blood ? "killed" : "spared")] = true;
+    state.callbacks = state.callbacks || {};
+
+    if (blood) {
+      slot.fallen = true;
+      slot.recovering = false;
+      slot.ending = "fallen";
+      state.flags[rivalId + "-fallen"] = true;
+      state.flags[rivalId + "-killed"] = true;
+      state.callbacks[rivalId + "-fallen"] = true;
+      if (Data().CLUES[rivalId + "-fallen"]) state.clues[rivalId + "-fallen"] = true;
+
+      if (rivalId === "sabina") {
+        state.flags["sabina-debt-auctioned"] = true;
+        state.callbacks["sabina-empty-cup"] = true;
+        if (Data().CLUES["sabina-debt-auction"]) state.clues["sabina-debt-auction"] = true;
+      } else if (rivalId === "titus") {
+        state.flags["titus-empty-grate"] = true;
+      } else if (rivalId === "decimus") {
+        slot.perk = "veteran-keepsake";
+        setRivalPerk("veteranKeepsake", "decimus-keepsake");
+        if (Data().CLUES["decimus-keepsake"]) state.clues["decimus-keepsake"] = true;
+      } else if (rivalId === "quintus") {
+        slot.notes = true;
+        state.flags["quintus-notes"] = true;
+        state.flags["quintus-surface-notes"] = true;
+      } else if (rivalId === "aurelius") {
+        slot.perk = "gilded-trophy";
+        setRivalPerk("gildedTrophy", "aurelius-gilded-trophy");
+        state.flags["leader-polite-dropped"] = true;
+        if (Data().CLUES["aurelius-gilded-trophy"]) state.clues["aurelius-gilded-trophy"] = true;
+      }
+      showToast(copy.toastTitle || ("Blood · " + name), copy.toast || (name + " falls. Rome pays."));
+      queueRivalBeat("rival-" + rivalId + "-act4-kill");
+    } else {
+      slot.spared = (slot.spared | 0) + 1;
+      slot.recovering = true;
+      state.flags[rivalId + "-spared"] = true;
+      state.flags["rival-clinic-recovery"] = true;
+      state.callbacks["rival-clinic-recovery"] = true;
+
+      if (rivalId === "sabina") {
+        slot.romance = Math.max(slot.romance | 0, 3);
+        slot.perk = "throne-companion";
+        setRivalPerk("throneCompanion", "sabina-throne");
+        setRivalPerk("debtTorn", "sabina-debt-torn");
+        state.flags["sabina-ending-romance"] = true;
+        if (Data().CLUES["sabina-debt-torn"]) state.clues["sabina-debt-torn"] = true;
+      } else if (rivalId === "titus") {
+        slot.perk = "street-captain";
+        setRivalPerk("streetCaptain", "titus-street-captain");
+        state.flags["titus-loyal"] = true;
+      } else if (rivalId === "decimus") {
+        slot.perk = "corner-refused";
+        setRivalPerk("cornerRefused", "decimus-corner-refused");
+        state.flags["decimus-bitter"] = true;
+      } else if (rivalId === "quintus") {
+        slot.notes = true;
+        slot.perk = "odds-hacker";
+        setRivalPerk("oddsHacker", "quintus-odds-hacker");
+        setRivalPerk("arenaSaboteur", "quintus-arena-sabotage");
+        state.flags["quintus-notes"] = true;
+        state.flags["quintus-lives-at-mara"] = true;
+        if (Data().CLUES["quintus-odds-edge"]) state.clues["quintus-odds-edge"] = true;
+      } else if (rivalId === "aurelius") {
+        slot.perk = "drug-wreck";
+        slot.mercyGrudge = false;
+        setRivalPerk("drugWreck", "aurelius-drug-wreck");
+        state.flags["aurelius-spared"] = true;
+        if (Data().CLUES["aurelius-drug-wreck"]) state.clues["aurelius-drug-wreck"] = true;
+      }
+      showToast(copy.toastTitle || ("Spare · " + name), copy.toast || (name + " lives. Different kind of debt."));
+      queueRivalBeat("rival-" + rivalId + "-act4-spare");
+    }
+    save(state);
+    return { rivalId: rivalId, blood: !!blood, copy: copy };
+  }
+
   function noteRivalBout(bout) {
     const fightId = bout && (bout.fightId || bout.id || bout.opponentId);
     const rivalId = rivalIdFromFight(fightId) || rivalIdFromFight(bout && bout.storyRival) ||
@@ -2513,6 +2709,7 @@
         slot.fallen = true;
         slot.recovering = false;
         slot.ending = "fallen";
+        slot.fate = "kill";
         state.flags["drusus-fallen"] = true;
         state.flags["drusus-killed"] = true;
         state.flags["crowd-betrayed"] = true;
@@ -2522,8 +2719,12 @@
         state.callbacks["crowd-betrayed"] = true;
         showToast("Crowd Betrayed", "Cold Stands. Their golden boy is dead.");
         queueRivalBeat("rival-drusus-killed");
+      } else if (slot.fate) {
+        /* Act IV Spare/Kill already resolved this cycle. */
+      } else if (bout._fateResolved && ACT4_FATE_RIVALS.indexOf(rivalId) >= 0) {
+        applyAct4Fate(rivalId, !!bout.blood);
       } else {
-        /* Other rivals: clinic recovery (later-act permadeath still deferred). */
+        /* Mercy ladder / early rematches: clinic recovery until Act IV fate. */
         slot.recovering = true;
         state.flags["rival-clinic-recovery"] = true;
         state.callbacks = state.callbacks || {};
@@ -2531,21 +2732,14 @@
         if (bout.blood === false) {
           slot.spared = (slot.spared | 0) + 1;
           state.flags[rivalId + "-spared"] = true;
-          if (rivalId === "aurelius") {
-            state.flags["aurelius-spared"] = true;
-            if (state.flags["act4"] || actNumber() === "IV") {
-              queueRivalBeat("rival-aurelius-act4-spared");
-            }
-          }
-          showToast("Clinic", (rivalWho(rivalId) || {}).name + " walks to Livia’s on your tab. Rematch later.");
-        } else {
-          showToast("Clinic", (rivalWho(rivalId) || {}).name + " recovers at Livia’s. No funerals — not yet.");
+          showToast("Clinic", nameOrRival(rivalId) + " walks to Livia’s on your tab. Rematch later.");
+        } else if (!slot.fallen) {
+          showToast("Clinic", nameOrRival(rivalId) + " recovers at Livia’s. No funerals — not yet.");
         }
         if (rivalId === "quintus") {
           slot.notes = true;
           state.flags["quintus-notes"] = true;
         }
-        /* Queue act beat if not already pending Aurelius / Drusus kill beat. */
         if (!state.pendingRivalBeat) {
           const beat = pickRivalBeatFor(rivalId, actNumber());
           if (beat) queueRivalBeat(beat.id);
@@ -2554,6 +2748,10 @@
     }
     save(state);
     return rivalId;
+  }
+
+  function nameOrRival(rivalId) {
+    return (rivalWho(rivalId) || {}).name || rivalId;
   }
 
   function rivalFallen(id) {
@@ -3122,13 +3320,22 @@
         if (slot.fallen) {
           bits.push("Fallen");
           li.classList.add("is-fallen");
+        } else if (slot.fate === "spare") {
+          bits.push("Spared · Act IV");
         } else if (slot.recovering) {
           bits.push("Recovering at clinic");
         }
+        if (slot.perk) bits.push("Perk · " + String(slot.perk).replace(/-/g, " "));
         if (slot.ending && slot.ending !== "fallen") bits.push("Ending · " + slot.ending);
         body.appendChild(el("p", "dim", bits.join(" · ")));
         if (slot.fallen && id === "drusus") {
           body.appendChild(el("p", "fallen-cause", "Crowd begged. You didn’t. Empty gilt seat."));
+        } else if (slot.fallen) {
+          const cause = ((Data().RIVAL_FATE_COPY || {})[id] || {}).kill;
+          body.appendChild(el("p", "fallen-cause", (cause && cause.ledger) || "Act IV · thumbs down. Permanent."));
+        } else if (slot.fate === "spare") {
+          const cause = ((Data().RIVAL_FATE_COPY || {})[id] || {}).spare;
+          if (cause && cause.ledger) body.appendChild(el("p", "dim", cause.ledger));
         }
         li.appendChild(body);
         ul.appendChild(li);
@@ -3138,9 +3345,7 @@
       rivalsBlock.appendChild(el("p", "dim",
         cold
           ? "Cold Stands · " + state.crowdColdBouts + " bout" + (state.crowdColdBouts === 1 ? "" : "s") + " left — hype crawls until they thaw."
-          : (state.flags["drusus-fallen"]
-            ? "Drusus fallen. Other rivals still clinic-recover — later-act permadeath deferred."
-            : "Fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill. Later-act permadeath deferred.")));
+          : "Fights 1–4: crowd mercy. Fight 5 Drusus: mandatory kill. Act IV rematches: Spare or Kill — both rewarded. Kill = fallen."));
     }
     card.appendChild(rivalsBlock);
 
@@ -3242,6 +3447,9 @@
 
     const endings = el("div", "ledger-block");
     endings.appendChild(el("h3", null, "Endings"));
+    const sabinaThrone = !!(state.flags["sabina-throne"] || (state.rivalPerks && state.rivalPerks.throneCompanion));
+    const titusCap = !!(state.flags["titus-street-captain"] || (state.rivalPerks && state.rivalPerks.streetCaptain));
+    const aureliusWreck = !!(state.flags["aurelius-drug-wreck"] || (state.rivalPerks && state.rivalPerks.drugWreck));
     const rows = [
       ["Kaeso", state.endings && state.endings.kaeso, "Twenty prisoner blades by morning. The hinge hook is empty."],
       ["Livia", state.endings && state.endings.livia, "Asked you to keep the worst off her patients."],
@@ -3253,6 +3461,19 @@
           : state.felixFate === "leash" ? "Spared on a short leash. Runs your books."
             : state.felixFate === "zero" ? "Zeroed out. Hustling under your shadow."
               : "Judgment pending."],
+      ["Sabina", sabinaThrone || !!(state.endings && state.endings.sabina),
+        sabinaThrone ? "Ride-or-die. Debt ledger torn. Beside you at the throne."
+          : (state.flags["sabina-fallen"] ? "Fallen in Act IV. Empty cup at Mara’s."
+            : "Still writing her own deed — or already gone.")],
+      ["Titus", titusCap || !!state.flags["titus-fallen"],
+        titusCap ? "Street captain under your Chair. Loyal right-hand on the grates."
+          : (state.flags["titus-fallen"] ? "Went out grinning. Empty spot by the grates."
+            : "Still hungry on the ladder.")],
+      ["Aurelius", aureliusWreck || !!state.flags["aurelius-fallen"] || !!state.flags["aurelius-gilded-trophy"],
+        aureliusWreck ? "Lotus-dust wreck in the back corner — spilling High Box secrets between hits."
+          : (state.flags["aurelius-fallen"] || state.flags["aurelius-gilded-trophy"]
+            ? "Gilded trophy claimed. Favorite erased."
+            : "Pedigree still arguing with the sand.")],
     ];
     const ul = el("ul", "ledger-list");
     rows.forEach((r) => {
@@ -4000,10 +4221,23 @@
   }
 
   function missionBonus() {
+    const perks = state.rivalPerks || emptyRivalPerks();
+    const keep = !!(perks.veteranKeepsake || state.flags["decimus-keepsake"]);
+    const gilt = !!(perks.gildedTrophy || state.flags["aurelius-gilded-trophy"]);
     return {
-      dmg: Math.min(4, state.missions.smith.edge | 0),
+      dmg: Math.min(4, (state.missions.smith.edge | 0) + (keep ? 1 : 0) + (gilt ? 1 : 0)),
       healBoost: state.missions.healer.healBoost | 0,
+      oddsHacker: !!(perks.oddsHacker || state.flags["quintus-odds-hacker"]),
+      arenaSaboteur: !!(perks.arenaSaboteur || state.flags["quintus-arena-sabotage"]),
+      streetCaptain: !!(perks.streetCaptain || state.flags["titus-street-captain"]),
+      throneCompanion: !!(perks.throneCompanion || state.flags["sabina-throne"]),
+      drugWreck: !!(perks.drugWreck || state.flags["aurelius-drug-wreck"]),
     };
+  }
+
+  function hasRivalPerk(key) {
+    const perks = state.rivalPerks || emptyRivalPerks();
+    return !!(perks[key] || state.flags["perk-" + key]);
   }
 
   window.GS_STORY = {
@@ -4028,6 +4262,11 @@
     triggerRivalBeat: triggerRivalBeat,
     spawnRivalFight: spawnRivalFight,
     noteRivalBout: noteRivalBout,
+    needsAct4FateChoice: needsAct4FateChoice,
+    applyAct4Fate: applyAct4Fate,
+    rivalVictoryLine: rivalVictoryLine,
+    rivalFateCopy: rivalFateCopy,
+    hasRivalPerk: hasRivalPerk,
     rivalIdFromFight: rivalIdFromFight,
     rivalFallen: rivalFallen,
     crowdCold: crowdCold,

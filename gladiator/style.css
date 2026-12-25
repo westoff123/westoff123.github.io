@@ -638,6 +638,45 @@ a.site-feedback:focus-visible {
 .panel.verdict { --call: #ff425c; border-color: var(--call); }
 #panel-mercy { --call: var(--cyan); }
 #panel-mercy button { background: var(--cyan); }
+#panel-rival-fate {
+  --call: #ffe14a;
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+#panel-rival-fate h2 {
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  transform: none;
+  text-shadow: 2px 2px 0 #050308;
+  color: var(--ink);
+}
+#panel-rival-fate .rival-fate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin: 14px 0 8px;
+}
+#panel-rival-fate .fate-kill {
+  background: var(--blood);
+  color: #050308;
+  min-width: 132px;
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-weight: 700;
+}
+#panel-rival-fate .fate-spare {
+  background: var(--cyan);
+  color: #050308;
+  min-width: 132px;
+  font-family: "Fredoka", "Nunito", ui-rounded, sans-serif;
+  font-weight: 700;
+}
+#panel-rival-fate .fate-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #c9bbb3;
+}
 .panel.verdict h2, #banner[data-verdict] h2 {
   margin: 6px auto;
   color: var(--call);
