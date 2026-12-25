@@ -74,6 +74,30 @@
     return { defiant: 0, pragmatic: 0, kind: 0, greedy: 0 };
   }
 
+  function emptyRivalSlot(id) {
+    return {
+      id: id,
+      met: false,
+      act: "",
+      beaten: 0,
+      spared: 0,
+      romance: 0,
+      mercyGrudge: false,
+      notes: false,
+      ending: "",
+      seenBeats: [],
+      lastFightRun: 0,
+      recovering: false,
+    };
+  }
+
+  function emptyRivals() {
+    const out = {};
+    const roster = (Data().RIVALS) || {};
+    Object.keys(roster).forEach((id) => { out[id] = emptyRivalSlot(id); });
+    return out;
+  }
+
   function emptyState() {
     const chars = {};
     Object.keys(Data().CHARACTERS).forEach((id) => {
@@ -81,6 +105,10 @@
     });
     /* Synthetic slot so Leader Act V beats can track seen/bond like townsfolk. */
     chars.leader = { bond: 0, seen: [], lastBeatRun: 0 };
+    /* Rival dialogue slots (not hub NPCs). */
+    Object.keys(Data().RIVALS || {}).forEach((id) => {
+      chars[id] = { bond: 0, seen: [], lastBeatRun: 0 };
+    });
     return {
       version: Data().VERSION,
       runNumber: 0,
@@ -126,6 +154,10 @@
       streetSeen: {},
       streetLog: [],
       pendingStreetCheck: false,
+      /* VERSION 8+ — six named rivals (clinic recovery; permadeath deferred) */
+      rivals: emptyRivals(),
+      pendingRivalBeat: null,
+      pendingRivalFight: null,
     };
   }
 
@@ -232,7 +264,8 @@
     }
     base.missions = migrateMissions(raw.missions);
     /* VERSION 5 → 6: preserve Act I–IV progress; add cycle fields with safe defaults.
-       VERSION 6 → 7: street events (seen/log) default empty; never wipe Act I–V / NG+ progress. */
+       VERSION 6 → 7: street events (seen/log) default empty; never wipe Act I–V / NG+ progress.
+       VERSION 7 → 8: rivals roster defaults empty; preserve street / Act I–V / NG+. */
     base.cycleCount = Math.max(0, raw.cycleCount | 0);
     base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
       ? raw.bookieIdentity
@@ -278,6 +311,35 @@
         })).filter((row) => row.id)
       : [];
     base.pendingStreetCheck = !!raw.pendingStreetCheck;
+    base.rivals = emptyRivals();
+    if (raw.rivals && typeof raw.rivals === "object") {
+      Object.keys(base.rivals).forEach((id) => {
+        const src = raw.rivals[id];
+        if (!src || typeof src !== "object") return;
+        const dst = base.rivals[id];
+        dst.met = !!src.met;
+        dst.act = String(src.act || "").slice(0, 8);
+        dst.beaten = Math.max(0, src.beaten | 0);
+        dst.spared = Math.max(0, src.spared | 0);
+        dst.romance = Math.max(0, Math.min(3, src.romance | 0));
+        dst.mercyGrudge = !!src.mercyGrudge;
+        dst.notes = !!src.notes;
+        dst.ending = String(src.ending || "").slice(0, 40);
+        dst.seenBeats = Array.isArray(src.seenBeats) ? src.seenBeats.slice(0, 40).map(String) : [];
+        dst.lastFightRun = Math.max(0, src.lastFightRun | 0);
+        dst.recovering = !!src.recovering;
+      });
+    }
+    base.pendingRivalBeat = raw.pendingRivalBeat ? String(raw.pendingRivalBeat).slice(0, 80) : null;
+    base.pendingRivalFight = raw.pendingRivalFight ? String(raw.pendingRivalFight).slice(0, 40) : null;
+    Object.keys(Data().RIVALS || {}).forEach((id) => {
+      if (!base.characters[id]) base.characters[id] = { bond: 0, seen: [], lastBeatRun: 0 };
+      const src = raw.characters && raw.characters[id];
+      if (!src) return;
+      base.characters[id].bond = Math.max(0, Math.min(Data().BOND.length - 1, src.bond | 0));
+      base.characters[id].seen = Array.isArray(src.seen) ? src.seen.slice(0, 40) : [];
+      base.characters[id].lastBeatRun = src.lastBeatRun | 0;
+    });
     base.version = Data().VERSION;
     return base;
   }
@@ -392,6 +454,34 @@
     return leaderNickname();
   }
 
+  function rivalWho(rivalId) {
+    const R = (Data().RIVALS || {})[rivalId];
+    if (!R) return null;
+    return {
+      id: R.id,
+      name: R.name,
+      role: R.title ? (R.role + " · " + R.title) : (R.role || "Rival"),
+      hook: R.hook || "",
+      portrait: R.portrait || "felix",
+      accent: R.accent || "gilt",
+      scene: R.scene || "district",
+      rival: true,
+    };
+  }
+
+  function ensureRival(id) {
+    if (!id) return null;
+    state.rivals = state.rivals || emptyRivals();
+    if (!state.rivals[id]) state.rivals[id] = emptyRivalSlot(id);
+    if (!state.characters[id]) state.characters[id] = { bond: 0, seen: [], lastBeatRun: 0 };
+    return state.rivals[id];
+  }
+
+  function romanceLabel(n) {
+    const table = Data().RIVAL_ROMANCE || ["Steel Only", "Reluctant Respect", "Late-Night Tension", "Something Real"];
+    return table[Math.max(0, Math.min(table.length - 1, n | 0))] || table[0];
+  }
+
   function characterWho(characterId) {
     if (characterId === "leader") {
       const L = Data().LEADER || {};
@@ -405,6 +495,8 @@
         scene: L.scene || "grandstand",
       };
     }
+    const asRival = rivalWho(characterId);
+    if (asRival) return asRival;
     const base = Data().CHARACTERS[characterId];
     if (!base) return null;
     if (characterId === "bookie") {
@@ -608,15 +700,30 @@
         if (((c.reputation && c.reputation[k]) | 0) < (w.reputation[k] | 0)) return false;
       }
     }
+    if (w.requireRivalRomanceMin != null) {
+      const slot = ensureRival(characterId);
+      if (!slot || (slot.romance | 0) < (w.requireRivalRomanceMin | 0)) return false;
+    }
+    if (w.requireRivalAct) {
+      const slot = ensureRival(characterId);
+      if (!slot || String(slot.act || "") !== String(w.requireRivalAct)) return false;
+    }
+    if (beat.act && beat.rival) {
+      if (String(beat.act) !== String(actNumber())) return false;
+    }
     if (characterId === "yard" && state.missions.yard.awayLeft > 0) return false;
     return true;
+  }
+
+  function allBeats() {
+    return (Data().BEATS || []).concat(Data().RIVAL_BEATS || []);
   }
 
   function pickBeat(characterId, run) {
     const c = ctx(run);
     let best = null;
     let bestPri = -1;
-    Data().BEATS.forEach((beat) => {
+    allBeats().forEach((beat) => {
       if (!matches(beat, characterId, c)) return;
       const pri = beat.priority | 0;
       if (pri > bestPri) {
@@ -871,7 +978,6 @@
     ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
       if (m[id]) m[id].act3 = true;
     });
-    if (Data().CLUES["gilded-salute"]) { /* chapter clue reserved for mirror beat */ }
     save(state);
     const nick = leaderNickname();
     showToast(
@@ -1238,6 +1344,7 @@
       gearUpgraded: !!(state.lastEvent && state.lastEvent.gearUpgraded),
     });
     state.reactiveTalkChars = {};
+    noteRivalBout(bout);
 
     if (bout.won) {
       state.lifetimeWins += 1;
@@ -1393,17 +1500,6 @@
     return true;
   }
 
-  function noteWin(run, hype) {
-    /* Legacy path — prefer noteBout from game.js. Keep fan/hype peak. */
-    state.hypePeak = Math.max(state.hypePeak, hype | 0);
-    if (!state.pendingWinTalk) {
-      state.lifetimeWins += 1;
-      state.pendingWinTalk = true;
-      state.winTalkChars = {};
-    }
-    save(state);
-  }
-
   function pushRunTag(tag) {
     if (!tag) return;
     state.runTags = state.runTags || [];
@@ -1487,10 +1583,6 @@
       state.hypePeak = v;
       save(state);
     }
-  }
-
-  function clearVisitFlags() {
-    /* Death/win talk linger until a matching beat is consumed or career ends. */
   }
 
   function returnMissionItem(id) {
@@ -1725,6 +1817,44 @@
     if (effects.clearBout) {
       if (state.lastEvent) state.lastEvent.bout = null;
     }
+    if (effects.rivalMeet) {
+      const slot = ensureRival(effects.rivalMeet);
+      if (slot) {
+        slot.met = true;
+        state.flags["rival-" + effects.rivalMeet + "-met"] = true;
+        if (Data().CLUES["rival-cast"]) state.clues["rival-cast"] = true;
+      }
+    }
+    if (effects.rivalAct) {
+      const rid = (session.beat && (session.beat.rival || session.beat.character)) || effects.rivalMeet;
+      const slot = ensureRival(rid);
+      if (slot) {
+        slot.act = String(effects.rivalAct);
+        slot.met = true;
+        state.flags["rival-" + rid + "-met"] = true;
+      }
+    }
+    if (effects.romance) {
+      const rid = (session.beat && (session.beat.rival || session.beat.character)) || "sabina";
+      const slot = ensureRival(rid);
+      if (slot) {
+        slot.romance = Math.max(0, Math.min(3, (slot.romance | 0) + (effects.romance | 0)));
+        state.flags["sabina-romance-" + slot.romance] = true;
+      }
+    }
+    if (effects.aureliusGrudge) {
+      const slot = ensureRival("aurelius");
+      if (slot) {
+        slot.mercyGrudge = true;
+        state.flags["aurelius-mercy-grudge"] = true;
+      }
+    }
+    if (effects.endingSabina) {
+      const slot = ensureRival("sabina");
+      if (slot) slot.ending = String(effects.endingSabina);
+      state.endings = state.endings || {};
+      state.endings.sabina = String(effects.endingSabina);
+    }
     if (effects.gold) {
       const run = activeRun();
       if (run) {
@@ -1746,9 +1876,18 @@
 
   function consumeBeat(beat) {
     state.seenIds[beat.id] = true;
+    if (!state.characters[beat.character]) {
+      state.characters[beat.character] = { bond: 0, seen: [], lastBeatRun: 0 };
+    }
     const ch = state.characters[beat.character];
     if (ch.seen.indexOf(beat.id) < 0) ch.seen.push(beat.id);
     ch.lastBeatRun = Math.max(1, state.runNumber | 0);
+    if (beat.rival) {
+      const slot = ensureRival(beat.rival);
+      if (slot && slot.seenBeats.indexOf(beat.id) < 0) slot.seenBeats.push(beat.id);
+      if (beat.act) slot.act = String(beat.act);
+      slot.met = true;
+    }
     const w = beat.when || {};
     if (w.afterDeath) state.deathTalkChars[beat.character] = true;
     if (w.afterWin) state.winTalkChars[beat.character] = true;
@@ -1819,6 +1958,9 @@
     state.streetSeen = {};
     state.streetLog = [];
     state.pendingStreetCheck = false;
+    state.rivals = emptyRivals();
+    state.pendingRivalBeat = null;
+    state.pendingRivalFight = null;
     state.flags["ng-plus"] = true;
     state.flags["leader-named"] = true;
     state.flags["cycle-" + cycleCount] = true;
@@ -1878,15 +2020,18 @@
 
     const card = el("div", "story-card accent-" + accentFor(beat.character) +
       (beat.character === "leader" ? " crown-card" : ""));
+    const isRival = !!(beat.rival || rivalWho(beat.character));
     const kicker = beat.streetEvent
       ? ("STREET EVENT · ACT " + (beat.act || actNumber()))
       : beat.character === "leader"
         ? ("High Box · Act " + actNumber() + " · " + actTitle())
-        : beat.reactive
-          ? "Street reaction · Act " + actNumber()
-          : beat.echo
-            ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
-            : "District talk · Act " + actNumber();
+        : isRival
+          ? ("Rival · Act " + (beat.act || actNumber()) + (beat.id && /aurelius-act4-spared/.test(beat.id) ? " · Mercy Brand" : ""))
+          : beat.reactive
+            ? "Street reaction · Act " + actNumber()
+            : beat.echo
+              ? "Street echo · Run " + Math.max(1, state.runNumber || 1)
+              : "District talk · Act " + actNumber();
     card.appendChild(el("p", "story-kicker", kicker));
 
     const nameplate = el("div", "story-nameplate");
@@ -1895,10 +2040,21 @@
     const bond = Data().BOND[ch.bond | 0] || Data().BOND[0];
     const rolePill = el("p", "story-role");
     rolePill.appendChild(el("span", "role-pill", who.role));
-    if (beat.character !== "leader") {
+    if (beat.character === "leader") {
+      if (state.flags["crown-scar-revealed"]) {
+        rolePill.appendChild(el("span", "bond-pill", "Torn-shackle scar"));
+      }
+    } else if (isRival) {
+      const slot = ensureRival(beat.rival || beat.character);
+      rolePill.appendChild(el("span", "bond-pill", "Act · " + (slot.act || beat.act || "—")));
+      if ((beat.rival || beat.character) === "sabina") {
+        rolePill.appendChild(el("span", "bond-pill", "Romance · " + romanceLabel(slot.romance)));
+      }
+      if (slot.mercyGrudge) {
+        rolePill.appendChild(el("span", "bond-pill", "Mercy grudge"));
+      }
+    } else {
       rolePill.appendChild(el("span", "bond-pill", "Bond · " + bond));
-    } else if (state.flags["crown-scar-revealed"]) {
-      rolePill.appendChild(el("span", "bond-pill", "Torn-shackle scar"));
     }
     nameplate.appendChild(rolePill);
     card.appendChild(nameplate);
@@ -1993,14 +2149,172 @@
 
   /** Debug / verify: open a specific beat by id (dismisses High Box flash). */
   function forceBeat(beatId) {
-    const beat = (Data().BEATS || []).find((b) => b.id === beatId);
+    const beat = allBeats().find((b) => b.id === beatId);
     if (!beat) return false;
+    if (beat.rival) ensureRival(beat.rival);
     session.beat = materializeBeat(beat);
     session.lineIndex = 0;
     session.choiceMade = false;
     session.showingReply = false;
     paintDialogue();
     return true;
+  }
+
+  function rivalFightId(rivalId) {
+    const R = (Data().RIVALS || {})[rivalId];
+    return (R && R.fightId) || rivalId;
+  }
+
+  function rivalIdFromFight(fightId) {
+    if (!fightId) return null;
+    const roster = Data().RIVALS || {};
+    if (roster[fightId]) return fightId;
+    for (const id of Object.keys(roster)) {
+      if (roster[id].fightId === fightId || roster[id].kind === fightId) return id;
+    }
+    return null;
+  }
+
+  function pickRivalBeatFor(rivalId, act) {
+    const wantAct = act || actNumber();
+    const c = ctx(activeRun());
+    let best = null;
+    let bestPri = -1;
+    (Data().RIVAL_BEATS || []).forEach((beat) => {
+      if (beat.rival !== rivalId && beat.character !== rivalId) return;
+      if (beat.act && String(beat.act) !== String(wantAct)) return;
+      if (!matches(beat, rivalId, c)) return;
+      const pri = beat.priority | 0;
+      if (pri > bestPri) {
+        best = beat;
+        bestPri = pri;
+      }
+    });
+    return best;
+  }
+
+  function triggerRivalBeat(rivalId, act) {
+    if (!rivalId) return false;
+    ensureRival(rivalId);
+    const beat = pickRivalBeatFor(rivalId, act) ||
+      (Data().RIVAL_BEATS || []).find((b) => (b.rival === rivalId || b.character === rivalId) &&
+        (!act || String(b.act) === String(act)));
+    if (!beat) return false;
+    /* Debug / verify: temporarily clear once-gate so the beat can replay. */
+    if (state.seenIds[beat.id]) delete state.seenIds[beat.id];
+    session.beat = materializeBeat(beat);
+    session.lineIndex = 0;
+    session.choiceMade = false;
+    session.showingReply = false;
+    paintDialogue();
+    return true;
+  }
+
+  function listRivals() {
+    const roster = Data().RIVALS || {};
+    return Object.keys(roster).map((id) => {
+      const meta = roster[id];
+      const slot = ensureRival(id);
+      return {
+        id: id,
+        name: meta.name,
+        title: meta.title,
+        act: slot.act || "",
+        currentAct: actNumber(),
+        met: !!slot.met,
+        beaten: slot.beaten | 0,
+        spared: slot.spared | 0,
+        romance: meta.romance ? romanceLabel(slot.romance) : null,
+        romanceRank: meta.romance ? (slot.romance | 0) : null,
+        mercyGrudge: !!slot.mercyGrudge,
+        notes: !!slot.notes || !!state.flags["quintus-notes"],
+        recovering: !!slot.recovering,
+        ending: slot.ending || "",
+        fightId: meta.fightId || id,
+        specialMove: meta.specialMove || null,
+      };
+    });
+  }
+
+  function queueRivalBeat(beatId) {
+    if (!beatId) return false;
+    state.pendingRivalBeat = beatId;
+    save(state);
+    return true;
+  }
+
+  function tryPendingRivalBeat() {
+    if (!state.pendingRivalBeat || isOpen()) return null;
+    const id = state.pendingRivalBeat;
+    state.pendingRivalBeat = null;
+    save(state);
+    if (forceBeat(id)) return id;
+    return null;
+  }
+
+  function noteRivalBout(bout) {
+    const fightId = bout && (bout.fightId || bout.id || bout.opponentId);
+    const rivalId = rivalIdFromFight(fightId) || rivalIdFromFight(bout && bout.opponent);
+    if (!rivalId) return null;
+    const slot = ensureRival(rivalId);
+    slot.met = true;
+    slot.lastFightRun = Math.max(1, state.runNumber | 0);
+    state.flags["rival-" + rivalId + "-met"] = true;
+    if (Data().CLUES["rival-cast"]) state.clues["rival-cast"] = true;
+    if (bout && bout.won) {
+      slot.beaten = (slot.beaten | 0) + 1;
+      state.flags[rivalId + "-beaten"] = true;
+      /* No permadeath: always clinic recovery. */
+      slot.recovering = true;
+      state.flags["rival-clinic-recovery"] = true;
+      state.callbacks = state.callbacks || {};
+      state.callbacks["rival-clinic-recovery"] = true;
+      if (bout.blood === false) {
+        slot.spared = (slot.spared | 0) + 1;
+        state.flags[rivalId + "-spared"] = true;
+        if (rivalId === "aurelius") {
+          state.flags["aurelius-spared"] = true;
+          if (state.flags["act4"] || actNumber() === "IV") {
+            queueRivalBeat("rival-aurelius-act4-spared");
+          }
+        }
+        showToast("Clinic", (rivalWho(rivalId) || {}).name + " walks to Livia’s on your tab. Rematch later.");
+      } else {
+        showToast("Clinic", (rivalWho(rivalId) || {}).name + " recovers at Livia’s. No funerals — not yet.");
+      }
+      if (rivalId === "quintus") {
+        slot.notes = true;
+        state.flags["quintus-notes"] = true;
+      }
+      /* Queue act beat if not already pending Aurelius centerpiece. */
+      if (!state.pendingRivalBeat) {
+        const beat = pickRivalBeatFor(rivalId, actNumber());
+        if (beat) queueRivalBeat(beat.id);
+      }
+    }
+    save(state);
+    return rivalId;
+  }
+
+  function spawnRivalFight(rivalId) {
+    if (!rivalId || !(Data().RIVALS || {})[rivalId]) return false;
+    const fightId = rivalFightId(rivalId);
+    ensureRival(rivalId);
+    state.pendingRivalFight = fightId;
+    save(state);
+    const run = activeRun();
+    if (run) {
+      run.currentId = fightId;
+      if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    }
+    if (typeof window.__GS_SPAWN_RIVAL_FIGHT === "function") {
+      try {
+        window.__GS_SPAWN_RIVAL_FIGHT(fightId);
+        return fightId;
+      } catch (err) { /* fall through */ }
+    }
+    showToast("Debug · Rival", "Queued " + fightId + ". Open the Gate card or call __GS_SPAWN_RIVAL_FIGHT.");
+    return fightId;
   }
 
   function streetEventList() {
@@ -2478,6 +2792,41 @@
     }
     card.appendChild(fallen);
 
+    const rivalsBlock = el("div", "ledger-block ledger-rivals");
+    const roster = Data().RIVALS || {};
+    const rivalIds = Object.keys(roster);
+    rivalsBlock.appendChild(el("h3", null, "Rivals · " + rivalIds.length));
+    if (!rivalIds.length) {
+      rivalsBlock.appendChild(el("p", "dim", "No named rivals locked yet."));
+    } else {
+      const ul = el("ul", "ledger-list rival-list");
+      rivalIds.forEach((id) => {
+        const meta = roster[id];
+        const slot = ensureRival(id);
+        const li = el("li", "rival-row");
+        li.appendChild(makePortraitImg(id, "rival-avatar"));
+        const body = el("div", "rival-body");
+        body.appendChild(el("b", null, meta.name + (meta.title ? (" · " + meta.title) : "")));
+        const bits = [];
+        bits.push(slot.met ? ("Act " + (slot.act || "—")) : "Not met");
+        bits.push("Beaten " + (slot.beaten | 0) + " · Spared " + (slot.spared | 0));
+        if (meta.romance) bits.push("Romance · " + romanceLabel(slot.romance));
+        if (slot.mercyGrudge) bits.push("Mercy grudge");
+        if (id === "quintus" && (meta.specialMove || slot.notes || state.flags["quintus-notes"])) {
+          bits.push(meta.specialMove || "Wax notes");
+        }
+        if (slot.recovering) bits.push("Recovering at clinic");
+        if (slot.ending) bits.push("Ending · " + slot.ending);
+        body.appendChild(el("p", "dim", bits.join(" · ")));
+        li.appendChild(body);
+        ul.appendChild(li);
+      });
+      rivalsBlock.appendChild(ul);
+      rivalsBlock.appendChild(el("p", "dim",
+        "Permadeath deferred — beaten rivals recover at Livia’s so every Act I–V line can finish."));
+    }
+    card.appendChild(rivalsBlock);
+
     const street = el("div", "ledger-block ledger-street");
     const streetTotal = (Data().STREET_EVENTS || []).length;
     const streetSeenN = Object.keys(state.streetSeen || {}).filter((id) => state.streetSeen[id]).length;
@@ -2686,6 +3035,20 @@
         const pick = pool[streetKey][(state.lifetimeWins + state.deaths) % pool[streetKey].length];
         return fillRaw(pick);
       }
+    }
+    const rivalKeys = ["rival-aurelius", "rival-sabina", "rival-quintus", "rival-drusus", "rival-decimus", "rival-titus"];
+    for (let ri = 0; ri < rivalKeys.length; ri++) {
+      const rk = rivalKeys[ri];
+      const metFlag = "rival-" + rk.slice(6) + "-met";
+      if (state.flags[metFlag] && pool[rk] && pool[rk].length &&
+          ((state.lifetimeWins + state.deaths + ri) % 5 === 0)) {
+        const pick = pool[rk][(state.lifetimeWins + ri) % pool[rk].length];
+        return fillRaw(pick);
+      }
+    }
+    if (state.flags["aurelius-mercy-grudge"] && pool["rival-aurelius"] && pool["rival-aurelius"].length &&
+        ((state.lifetimeWins + state.deaths) % 3 === 1)) {
+      return fillRaw(pool["rival-aurelius"][(state.lifetimeWins) % pool["rival-aurelius"].length]);
     }
     if (state.flags["ng-plus"] && (state.cycleCount | 0) > 0 && pool.ng && pool.ng.length) {
       if (state.flags["bookie-cassius"] && pool["ng-cassius"] && ((state.lifetimeWins + state.deaths) % 3 === 0)) {
@@ -3076,18 +3439,23 @@
     dismissHighBoxFlash(true);
     dismissToast();
     ensureOverheard(dock);
-    if (state.pendingStreetCheck && !isOpen()) {
-      /* Defer so hub chrome paints under the dialogue stage. */
-      const pending = true;
+    if ((state.pendingRivalBeat || state.pendingStreetCheck) && !isOpen()) {
+      /* Prefer queued rival beats (Aurelius Act IV centerpiece, post-bout arcs). */
+      const rivalId = state.pendingRivalBeat;
+      const streetPending = !!state.pendingStreetCheck;
       state.pendingStreetCheck = false;
       save(state);
-      if (pending) {
-        setTimeout(() => {
-          if (isOpen()) return;
+      setTimeout(() => {
+        if (isOpen()) return;
+        if (rivalId) {
+          state.pendingRivalBeat = rivalId;
+          if (tryPendingRivalBeat()) return;
+        }
+        if (streetPending) {
           const ev = pickStreetEvent();
           if (ev) openStreetEvent(ev);
-        }, 40);
-      }
+        }
+      }, 40);
     }
     const row = dock.querySelector(".hub-row");
     ensureBookieAndLedgerTabs(row);
@@ -3279,47 +3647,36 @@
     return state;
   }
 
-  function reload() {
-    state = load();
-    return state;
-  }
-
   function missionBonus() {
     return {
       dmg: Math.min(4, state.missions.smith.edge | 0),
-      healBoost: state.flags["clinic-boost"] ? (state.missions.healer.healBoost | 0) : (state.missions.healer.healBoost | 0),
-      smithDiscount: Math.min(0.28, (state.missions.smith.returned.length | 0) * 0.08),
+      healBoost: state.missions.healer.healBoost | 0,
     };
-  }
-
-  function applyHealBoost(run, baseHeal) {
-    if (!run) return baseHeal;
-    const bonus = missionBonus().healBoost | 0;
-    if (!bonus) return baseHeal;
-    return baseHeal + bonus;
   }
 
   window.GS_STORY = {
     KEY: KEY,
     load: load,
     save: save,
-    reload: reload,
     getState: getState,
     beginCareer: beginCareer,
     noteDeath: noteDeath,
-    noteWin: noteWin,
     noteBout: noteBout,
     noteSalute: noteSalute,
     noteBet: noteBet,
     noteGearUpgrade: noteGearUpgrade,
     noteHype: noteHype,
     clearTownHooks: clearTownHooks,
-    clearVisitFlags: clearVisitFlags,
     hasFresh: hasFresh,
     pickBeat: pickBeat,
     hubToChar: hubToChar,
     openTalk: openTalk,
     forceBeat: forceBeat,
+    listRivals: listRivals,
+    triggerRivalBeat: triggerRivalBeat,
+    spawnRivalFight: spawnRivalFight,
+    noteRivalBout: noteRivalBout,
+    rivalIdFromFight: rivalIdFromFight,
     triggerStreetEvent: triggerStreetEvent,
     listStreetEvents: listStreetEvents,
     tryStreetEvent: tryStreetEvent,
@@ -3336,7 +3693,6 @@
     onClose: onClose,
     debugSet: debugSet,
     missionBonus: missionBonus,
-    applyHealBoost: applyHealBoost,
     showToast: showToast,
     dismissToast: dismissToast,
     showHighBoxFlash: showHighBoxFlash,
@@ -3363,7 +3719,5 @@
     overheardLine: overheardLine,
     lastFallen: lastFallen,
     dominantTone: dominantTone,
-    bondLabel: (n) => Data().BOND[Math.max(0, Math.min(Data().BOND.length - 1, n | 0))],
-    fanLabel: (n) => Data().FAN[Math.max(0, Math.min(Data().FAN.length - 1, n | 0))],
   };
 })();
