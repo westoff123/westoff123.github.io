@@ -88,6 +88,8 @@
       seenBeats: [],
       lastFightRun: 0,
       recovering: false,
+      /* VERSION 9+ — Drusus fight 5 mandatory kill; other rival permadeath still deferred. */
+      fallen: false,
     };
   }
 
@@ -158,6 +160,8 @@
       rivals: emptyRivals(),
       pendingRivalBeat: null,
       pendingRivalFight: null,
+      /* VERSION 9+ — Cold Stands after killing Drusus (fight 5 crowd betrayal). */
+      crowdColdBouts: 0,
     };
   }
 
@@ -265,7 +269,8 @@
     base.missions = migrateMissions(raw.missions);
     /* VERSION 5 → 6: preserve Act I–IV progress; add cycle fields with safe defaults.
        VERSION 6 → 7: street events (seen/log) default empty; never wipe Act I–V / NG+ progress.
-       VERSION 7 → 8: rivals roster defaults empty; preserve street / Act I–V / NG+. */
+       VERSION 7 → 8: rivals roster defaults empty; preserve street / Act I–V / NG+.
+       VERSION 8 → 9: rival.fallen + crowdColdBouts (Drusus fight-5 kill); clinic rivals unchanged. */
     base.cycleCount = Math.max(0, raw.cycleCount | 0);
     base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
       ? raw.bookieIdentity
@@ -327,8 +332,18 @@
         dst.ending = String(src.ending || "").slice(0, 40);
         dst.seenBeats = Array.isArray(src.seenBeats) ? src.seenBeats.slice(0, 40).map(String) : [];
         dst.lastFightRun = Math.max(0, src.lastFightRun | 0);
-        dst.recovering = !!src.recovering;
+        dst.recovering = !!src.recovering && !src.fallen;
+        dst.fallen = !!src.fallen;
+        if (dst.fallen) {
+          dst.recovering = false;
+          if (!dst.ending) dst.ending = "fallen";
+        }
       });
+    }
+    base.crowdColdBouts = Math.max(0, Math.min(8, raw.crowdColdBouts | 0));
+    if (base.rivals && base.rivals.drusus && base.rivals.drusus.fallen) {
+      base.flags["drusus-fallen"] = true;
+      base.flags["drusus-killed"] = true;
     }
     base.pendingRivalBeat = raw.pendingRivalBeat ? String(raw.pendingRivalBeat).slice(0, 80) : null;
     base.pendingRivalFight = raw.pendingRivalFight ? String(raw.pendingRivalFight).slice(0, 40) : null;
@@ -1479,6 +1494,7 @@
     });
     state.reactiveTalkChars = {};
     noteRivalBout(bout);
+    tickCrowdCold(bout);
 
     if (bout.won) {
       state.lifetimeWins += 1;
@@ -2095,6 +2111,7 @@
     state.rivals = emptyRivals();
     state.pendingRivalBeat = null;
     state.pendingRivalFight = null;
+    state.crowdColdBouts = 0;
     state.flags["ng-plus"] = true;
     state.flags["leader-named"] = true;
     state.flags["cycle-" + cycleCount] = true;
@@ -2393,6 +2410,14 @@
   function pickRivalBeatFor(rivalId, act) {
     const wantAct = act || actNumber();
     const c = ctx(activeRun());
+    /* Dead Drusus never gets living Act III–V dialogue. */
+    if (rivalFallen(rivalId) && rivalId === "drusus") {
+      const ghost = (Data().RIVAL_BEATS || []).find((b) => b.id === "rival-drusus-ghost" && matches(b, rivalId, c));
+      if (ghost && (!ghost.act || String(ghost.act) === String(wantAct) || wantAct === "III" || wantAct === "IV" || wantAct === "V")) {
+        return ghost;
+      }
+      return null;
+    }
     let best = null;
     let bestPri = -1;
     (Data().RIVAL_BEATS || []).forEach((beat) => {
@@ -2445,7 +2470,8 @@
         romanceRank: meta.romance ? (slot.romance | 0) : null,
         mercyGrudge: !!slot.mercyGrudge,
         notes: !!slot.notes || !!state.flags["quintus-notes"],
-        recovering: !!slot.recovering,
+        recovering: !!slot.recovering && !slot.fallen,
+        fallen: !!slot.fallen,
         ending: slot.ending || "",
         fightId: meta.fightId || id,
         specialMove: meta.specialMove || null,
@@ -2471,7 +2497,8 @@
 
   function noteRivalBout(bout) {
     const fightId = bout && (bout.fightId || bout.id || bout.opponentId);
-    const rivalId = rivalIdFromFight(fightId) || rivalIdFromFight(bout && bout.opponent);
+    const rivalId = rivalIdFromFight(fightId) || rivalIdFromFight(bout && bout.storyRival) ||
+      rivalIdFromFight(bout && bout.opponent);
     if (!rivalId) return null;
     const slot = ensureRival(rivalId);
     slot.met = true;
@@ -2481,36 +2508,81 @@
     if (bout && bout.won) {
       slot.beaten = (slot.beaten | 0) + 1;
       state.flags[rivalId + "-beaten"] = true;
-      /* No permadeath: always clinic recovery. */
-      slot.recovering = true;
-      state.flags["rival-clinic-recovery"] = true;
-      state.callbacks = state.callbacks || {};
-      state.callbacks["rival-clinic-recovery"] = true;
-      if (bout.blood === false) {
-        slot.spared = (slot.spared | 0) + 1;
-        state.flags[rivalId + "-spared"] = true;
-        if (rivalId === "aurelius") {
-          state.flags["aurelius-spared"] = true;
-          if (state.flags["act4"] || actNumber() === "IV") {
-            queueRivalBeat("rival-aurelius-act4-spared");
-          }
-        }
-        showToast("Clinic", (rivalWho(rivalId) || {}).name + " walks to Livia’s on your tab. Rematch later.");
+      /* Fight 5 — Drusus: mandatory kill. Crowd betrayal. Permanent fallen this cycle. */
+      if (rivalId === "drusus" && bout.blood === true) {
+        slot.fallen = true;
+        slot.recovering = false;
+        slot.ending = "fallen";
+        state.flags["drusus-fallen"] = true;
+        state.flags["drusus-killed"] = true;
+        state.flags["crowd-betrayed"] = true;
+        state.crowdColdBouts = Math.max(state.crowdColdBouts | 0, 2);
+        state.callbacks = state.callbacks || {};
+        state.callbacks["drusus-fallen"] = true;
+        state.callbacks["crowd-betrayed"] = true;
+        showToast("Crowd Betrayed", "Cold Stands. Their golden boy is dead.");
+        queueRivalBeat("rival-drusus-killed");
       } else {
-        showToast("Clinic", (rivalWho(rivalId) || {}).name + " recovers at Livia’s. No funerals — not yet.");
-      }
-      if (rivalId === "quintus") {
-        slot.notes = true;
-        state.flags["quintus-notes"] = true;
-      }
-      /* Queue act beat if not already pending Aurelius centerpiece. */
-      if (!state.pendingRivalBeat) {
-        const beat = pickRivalBeatFor(rivalId, actNumber());
-        if (beat) queueRivalBeat(beat.id);
+        /* Other rivals: clinic recovery (later-act permadeath still deferred). */
+        slot.recovering = true;
+        state.flags["rival-clinic-recovery"] = true;
+        state.callbacks = state.callbacks || {};
+        state.callbacks["rival-clinic-recovery"] = true;
+        if (bout.blood === false) {
+          slot.spared = (slot.spared | 0) + 1;
+          state.flags[rivalId + "-spared"] = true;
+          if (rivalId === "aurelius") {
+            state.flags["aurelius-spared"] = true;
+            if (state.flags["act4"] || actNumber() === "IV") {
+              queueRivalBeat("rival-aurelius-act4-spared");
+            }
+          }
+          showToast("Clinic", (rivalWho(rivalId) || {}).name + " walks to Livia’s on your tab. Rematch later.");
+        } else {
+          showToast("Clinic", (rivalWho(rivalId) || {}).name + " recovers at Livia’s. No funerals — not yet.");
+        }
+        if (rivalId === "quintus") {
+          slot.notes = true;
+          state.flags["quintus-notes"] = true;
+        }
+        /* Queue act beat if not already pending Aurelius / Drusus kill beat. */
+        if (!state.pendingRivalBeat) {
+          const beat = pickRivalBeatFor(rivalId, actNumber());
+          if (beat) queueRivalBeat(beat.id);
+        }
       }
     }
     save(state);
     return rivalId;
+  }
+
+  function rivalFallen(id) {
+    if (!id) return false;
+    const slot = state.rivals && state.rivals[id];
+    return !!(slot && slot.fallen) || !!state.flags[id + "-fallen"] || !!state.flags[id + "-killed"];
+  }
+
+  function crowdCold() {
+    return (state.crowdColdBouts | 0) > 0 || !!state.flags["crowd-betrayed"];
+  }
+
+  function crowdBetrayalMul() {
+    if ((state.crowdColdBouts | 0) > 0) return 0.42;
+    return 1;
+  }
+
+  function tickCrowdCold(bout) {
+    if ((state.crowdColdBouts | 0) <= 0) return;
+    const isDrususKill = bout && bout.won && bout.blood &&
+      (bout.storyRival === "drusus" || rivalIdFromFight(bout.fightId || bout.id) === "drusus");
+    if (isDrususKill) return;
+    if (!(bout && bout.won)) return;
+    state.crowdColdBouts = Math.max(0, (state.crowdColdBouts | 0) - 1);
+    if (state.crowdColdBouts === 0) {
+      state.flags["crowd-betrayed"] = false;
+      showToast("Stands", "The stands thaw a degree. Memory stays colder.");
+    }
+    save(state);
   }
 
   function spawnRivalFight(rivalId) {
@@ -3047,15 +3119,28 @@
         if (slot.mercyGrudge) bits.push("Mercy grudge");
         if (meta.specialMove && slot.met) bits.push(meta.specialMove);
         else if (id === "quintus" && (slot.notes || state.flags["quintus-notes"])) bits.push("Wax notes");
-        if (slot.recovering) bits.push("Recovering at clinic");
-        if (slot.ending) bits.push("Ending · " + slot.ending);
+        if (slot.fallen) {
+          bits.push("Fallen");
+          li.classList.add("is-fallen");
+        } else if (slot.recovering) {
+          bits.push("Recovering at clinic");
+        }
+        if (slot.ending && slot.ending !== "fallen") bits.push("Ending · " + slot.ending);
         body.appendChild(el("p", "dim", bits.join(" · ")));
+        if (slot.fallen && id === "drusus") {
+          body.appendChild(el("p", "fallen-cause", "Crowd begged. You didn’t. Empty gilt seat."));
+        }
         li.appendChild(body);
         ul.appendChild(li);
       });
       rivalsBlock.appendChild(ul);
+      const cold = (state.crowdColdBouts | 0) > 0;
       rivalsBlock.appendChild(el("p", "dim",
-        "Permadeath deferred — beaten rivals recover at Livia’s so every Act I–V line can finish."));
+        cold
+          ? "Cold Stands · " + state.crowdColdBouts + " bout" + (state.crowdColdBouts === 1 ? "" : "s") + " left — hype crawls until they thaw."
+          : (state.flags["drusus-fallen"]
+            ? "Drusus fallen. Other rivals still clinic-recover — later-act permadeath deferred."
+            : "Fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill. Later-act permadeath deferred.")));
     }
     card.appendChild(rivalsBlock);
 
@@ -3268,10 +3353,17 @@
         return fillRaw(pick);
       }
     }
+    if (state.flags["drusus-fallen"] && pool["rival-drusus-fallen"] && pool["rival-drusus-fallen"].length &&
+        ((state.lifetimeWins + state.deaths) % 4 === 0)) {
+      const pick = pool["rival-drusus-fallen"][(state.lifetimeWins) % pool["rival-drusus-fallen"].length];
+      return fillRaw(pick);
+    }
     const rivalKeys = ["rival-aurelius", "rival-sabina", "rival-quintus", "rival-drusus", "rival-decimus", "rival-titus"];
     for (let ri = 0; ri < rivalKeys.length; ri++) {
       const rk = rivalKeys[ri];
-      const metFlag = "rival-" + rk.slice(6) + "-met";
+      const rivalId = rk.slice(6);
+      const metFlag = "rival-" + rivalId + "-met";
+      if (rivalFallen(rivalId)) continue;
       if (state.flags[metFlag] && pool[rk] && pool[rk].length &&
           ((state.lifetimeWins + state.deaths + ri) % 5 === 0)) {
         const pick = pool[rk][(state.lifetimeWins + ri) % pool[rk].length];
@@ -3586,6 +3678,14 @@
         note.appendChild(el("span", null, "Nix kept a stool by the rail. Best week he’s had all year."));
         sheetEl.appendChild(note);
       }
+    }
+
+    if ((state.crowdColdBouts | 0) > 0 && !sheetEl.querySelector(".hub-cold-stands")) {
+      const cold = el("div", "hub-line mission-actions hub-cold-stands");
+      cold.appendChild(el("span", null,
+        "Cold Stands · " + state.crowdColdBouts + " bout" + (state.crowdColdBouts === 1 ? "" : "s") +
+        " — the crowd still feels Drusus."));
+      sheetEl.appendChild(cold);
     }
   }
 
@@ -3929,6 +4029,9 @@
     spawnRivalFight: spawnRivalFight,
     noteRivalBout: noteRivalBout,
     rivalIdFromFight: rivalIdFromFight,
+    rivalFallen: rivalFallen,
+    crowdCold: crowdCold,
+    crowdBetrayalMul: crowdBetrayalMul,
     triggerStreetEvent: triggerStreetEvent,
     listStreetEvents: listStreetEvents,
     tryStreetEvent: tryStreetEvent,

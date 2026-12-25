@@ -1243,13 +1243,30 @@
     return "I";
   }
 
+  /* Fights 1–4 mercy streak (clinic spare). Fight 5 = Drusus mandatory kill. Aurelius stays Act IV. */
+  const MERCY_LADDER = ["sabina", "titus", "decimus", "quintus"];
+
+  function rivalFallen(id) {
+    if (window.GS_STORY && typeof window.GS_STORY.rivalFallen === "function") {
+      try { return !!window.GS_STORY.rivalFallen(id); } catch (err) { return false; }
+    }
+    return false;
+  }
+
+  function mercyLadderCleared(run) {
+    return MERCY_LADDER.every((id) => run && run.beaten && run.beaten[id]);
+  }
+
   function storyRivalOffers(run) {
     const act = storyAct();
     const offers = [];
     const pushId = (id, extra) => {
       const f = fightById(id);
-      if (!f || (run.beaten && run.beaten[id] && act !== "V")) return;
-      /* Act V rematches allowed even if beaten — clinic recovery, no permadeath. */
+      if (!f) return;
+      /* Fallen rivals never return — Drusus after fight 5. */
+      if (rivalFallen(id)) return;
+      if (run.beaten && run.beaten[id] && act !== "V") return;
+      /* Act V rematches for living clinic rivals only. */
       if (run.beaten && run.beaten[id] && act === "V") {
         offers.push(Object.assign({}, f, extra || {}, { risk: "Rematch", tagline: f.tagline + " Livia patched them. Again." }));
         return;
@@ -1260,17 +1277,29 @@
       pushId("sabina");
       pushId("titus");
     } else if (act === "II") {
-      pushId("drusus");
+      /* Mercy ladder continues: Decimus + Quintus before the darling. */
       pushId("decimus");
+      pushId("quintus");
+      if (mercyLadderCleared(run)) {
+        pushId("drusus", { risk: "Crowd's darling", tagline: "Gilt. Chant. The stands will beg for him." });
+      }
       pushId("sabina", { risk: "Clinic debt" });
     } else if (act === "III") {
-      pushId("quintus");
+      if (!mercyLadderCleared(run)) {
+        pushId("decimus");
+        pushId("quintus");
+      }
+      if (mercyLadderCleared(run)) {
+        pushId("drusus", { risk: "Crowd's darling", tagline: "Gilt. Chant. The stands will beg for him." });
+      }
       pushId("aurelius", { risk: "Sweating" });
       pushId("titus", { risk: "Forge shadow" });
     } else if (act === "IV") {
       pushId("aurelius", { risk: "Favorite" });
       pushId("sabina", { risk: "Fix warning" });
       pushId("quintus", { risk: "Bad odds" });
+      /* Only if the player somehow skipped fight 5 — never after he falls. */
+      if (mercyLadderCleared(run)) pushId("drusus");
     } else if (act === "V") {
       pushId("sabina");
       pushId("titus");
@@ -1946,6 +1975,9 @@
     fameTitle: fameTitle,
     fightById: fightById,
     card: card,
+    storyRivalOffers: storyRivalOffers,
+    mercyLadderCleared: mercyLadderCleared,
+    MERCY_LADDER: MERCY_LADDER,
     saveRun: saveRun,
     loadRun: loadRun,
     clearRun: clearRun,

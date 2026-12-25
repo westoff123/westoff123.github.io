@@ -1563,6 +1563,22 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   display: block;
   margin: 0 0 2px;
 }
+.ledger-rivals .rival-row.is-fallen {
+  opacity: 0.72;
+}
+.ledger-rivals .rival-row.is-fallen .rival-avatar {
+  filter: grayscale(0.85) contrast(0.9);
+}
+.ledger-rivals .rival-row.is-fallen .fallen-cause {
+  margin-top: 4px;
+}
+#banner[data-verdict="blood"] .sub {
+  color: #e8d0c8;
+}
+.hub-cold-stands {
+  color: #9a9088;
+  letter-spacing: 0.04em;
+}
 .ledger-rivals .rival-body .dim {
   line-height: 1.35;
 }
