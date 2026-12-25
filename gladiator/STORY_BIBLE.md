@@ -274,14 +274,54 @@ Named sand cast for Acts I–V. They recur across runs, recover when defeated, a
 - **Dialogue personality traits** (`Defiant` / `Pragmatic` / `Kind` / `Greedy`) stay **out of combat stats** (deferred).
 - **Fighter sprite / frame animation** stays Easton’s lane. Rival combat flavor = AI timing, telegraphs, HUD callouts, palette/title — not new sprite work.
 
-| ID | Name | Hook | Combat accent |
+| ID | Name | Hook | Exclusive signature |
 | --- | --- | --- | --- |
-| `sabina` | **Sabina** | Scout’s daughter / debt-fighter buying back a family house. Fast, dry. Hates arena theater. **Slow-burn romance track.** | Quick rusher cuts; no showboating |
-| `drusus` | **Drusus** | Loud gilded showman. Felix’s favorite horse. Crowd darling. | Flashy murmillo / gilt steel |
-| `decimus` | **Decimus** | Scarred soft-spoken heavy. Fought beside Bran. Wants a farm, not a chant. | Veteran cadence; no trash talk |
-| `titus` | **Titus** | Scrappy bitter street kid. Wants your ladder rung the way you took it. | Dirty rusher; cheap angles |
-| `aurelius` | **Aurelius** | High Box golden boy. Imperial steel, clean pairings, private trainer. Believes the Chair is his inheritance. | Polished champion tempo |
-| `quintus` | **Quintus** | Ex-aqueduct surveyor. Wax-tablet geometry fighter. **Exclusive Measured Feint.** | Feint-pause / guard-bypass punish |
+| `sabina` | **Sabina** | Scout’s daughter / debt-fighter buying back a family house. Fast, dry. Hates arena theater. **Slow-burn romance track.** | **Needle Riposte** |
+| `drusus` | **Drusus** | Loud gilded showman. Felix’s favorite horse. Crowd darling. | **Showboat Flourish** |
+| `decimus` | **Decimus** | Scarred soft-spoken heavy. Fought beside Bran. Wants a farm, not a chant. | **Veteran's Brace** |
+| `titus` | **Titus** | Scrappy bitter street kid. Wants your ladder rung the way you took it. | **Sand Kick** |
+| `aurelius` | **Aurelius** | High Box golden boy. Imperial steel, clean pairings, private trainer. Believes the Chair is his inheritance. | **Pride's Fury** |
+| `quintus` | **Quintus** | Ex-aqueduct surveyor. Wax-tablet geometry fighter. | **Measured Feint** |
+
+### Rival signature moves (all six)
+
+Shared rules: AI timing + telegraph + HUD callout + Web Audio SFX (respects mute). **No new fighter sprite frames.** Each move is exclusive to that rival. District Ledger shows the signature name once the rival is met.
+
+#### Sabina — Needle Riposte
+
+- Crisp teal guard-ring telegraph + **`NEEDLE RIPOSTE!`** callout
+- Swinging into the stance triggers a fast counter-lunge
+- Waiting the stance out or dodging leaves a clear recover punish
+
+#### Drusus — Showboat Flourish
+
+- Interruptible gilt pose with **`SHOWBOAT FLOURISH!`** callout
+- If he finishes uninterrupted: steals player hype and gains a brief speed/aggression burst
+- If the player hits him mid-pose: he staggers and the player steals a burst of crowd hype
+
+#### Decimus — Veteran's Brace
+
+- Plants feet (`BRACE` absorb) with **`VETERAN'S BRACE!`** callout — light trades skid off without flinching
+- Auto-follows into a heavy telegraphed crush that chunks block stamina
+- Rewards circling/dodging around him instead of trading into the plant
+
+#### Titus — Sand Kick
+
+- Scrappy low-damage grit kick with **`SAND KICK!`** callout + sand-spray particles
+- On connect: brief vision scramble overlay + snare; he retreats to reset range
+- Punish the startup windup or dodge back — eating it muddies your read
+
+#### Aurelius — Pride's Fury
+
+- Below half HP, or right after a clean hit on him: relentless 3-hit royal flurry (**`PRIDE'S FURY!`**)
+- Hits scale harder the lower his health gets
+- Long recover after the third swing is the punish window (parry or survive the chain)
+
+#### Quintus — Measured Feint
+
+- Distinct delayed half-step / feint telegraph, HUD callout **`MEASURED FEINT!`**
+- Baits an early block; snaps around a standard guard for a fast dirty punish unless the player waits the feint out or dodges/counters the real strike
+- Implemented via AI timing, feint-pause / bait logic, guard-bypass hit flags, and existing HUD/telegraph callouts
 
 ### Sabina — Potential Love Interest
 
@@ -343,11 +383,7 @@ Ex-aqueduct surveyor / clerk. Treats fighting like geometry. Wax tablet of footw
 | **IV** | Notices Felix’s Act IV odds don’t match the math. Quietly warns you. |
 | **V** | Only person in Rome who isn’t emotional about you taking the Chair — flips to a clean wax tablet and charts the next era. |
 
-**Exclusive combat move — Measured Feint** (Quintus only):
-
-- Distinct delayed half-step / feint telegraph, HUD callout e.g. **`MEASURED FEINT!`**
-- Baits an early block; snaps around a standard guard for a fast punish unless the player waits the feint out or dodges/counters the real strike
-- Implemented via AI timing, feint-pause / bait logic, guard-bypass hit flags, and existing HUD/telegraph callouts — **no new fighter sprite frames**
+See **Rival signature moves** above for Measured Feint and the other five exclusives.
 
 ---
 
@@ -414,7 +450,7 @@ Landed in code (Act I alignment + Act II missions pass):
 - Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. Leader’s revealed name: **Severus**.
 - Six named rivals are **canon**; **rival permadeath is deferred** — clinic recovery keeps Acts I–V intact.
 - Aurelius’s Act IV **anti-mercy humiliation** is a locked centerpiece beat.
-- Quintus’s **Measured Feint** is exclusive; no sprite/frame animation changes for it.
+- All six rival **signature moves** are exclusive (Needle Riposte, Showboat Flourish, Veteran's Brace, Sand Kick, Pride's Fury, Measured Feint); no sprite/frame animation changes for them.
 - Dialogue traits stay out of combat stats until a later pass.
 
 ---
@@ -423,4 +459,4 @@ Landed in code (Act I alignment + Act II missions pass):
 
 Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
 
-*Last updated: Six-rival cast locked (Acts I–V); Aurelius Act IV anti-mercy centerpiece; Quintus Measured Feint; rival permadeath deferred; street events across Acts I–V.*
+*Last updated: Six rival signature moves (Needle Riposte, Showboat Flourish, Veteran's Brace, Sand Kick, Pride's Fury, Measured Feint); Aurelius Act IV anti-mercy; rival permadeath deferred; street events across Acts I–V.*

@@ -1563,6 +1563,9 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   display: block;
   margin: 0 0 2px;
 }
+.ledger-rivals .rival-body .dim {
+  line-height: 1.35;
+}
 .story-stage.rival-centerpiece .story-card {
   border-color: #f0d78a;
   box-shadow: 8px 8px 0 #000, -3px -3px 0 #ff2d4a;

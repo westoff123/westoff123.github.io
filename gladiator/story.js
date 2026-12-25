@@ -3045,9 +3045,8 @@
         bits.push("Beaten " + (slot.beaten | 0) + " · Spared " + (slot.spared | 0));
         if (meta.romance) bits.push("Romance · " + romanceLabel(slot.romance));
         if (slot.mercyGrudge) bits.push("Mercy grudge");
-        if (id === "quintus" && (meta.specialMove || slot.notes || state.flags["quintus-notes"])) {
-          bits.push(meta.specialMove || "Wax notes");
-        }
+        if (meta.specialMove && slot.met) bits.push(meta.specialMove);
+        else if (id === "quintus" && (slot.notes || state.flags["quintus-notes"])) bits.push("Wax notes");
         if (slot.recovering) bits.push("Recovering at clinic");
         if (slot.ending) bits.push("Ending · " + slot.ending);
         body.appendChild(el("p", "dim", bits.join(" · ")));

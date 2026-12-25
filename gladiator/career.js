@@ -143,7 +143,7 @@
       risk: "Fast",
       tagline: "Scout's daughter. Dry humor. Needs the purse more than the chant.",
       sub: "No theater. Just footwork and a deed to buy back.",
-      tip: "She hates lazy blocks. Dodge the second cut. Don't salute for the cheap seats — she'll punish the show.",
+      tip: "NEEDLE RIPOSTE! Don't swing into the teal ring — wait it out or dodge, then punish the recover.",
       purse: 44,
       storyRival: "sabina",
     },
@@ -156,24 +156,24 @@
       kicker: "Rival",
       title: "Titus · Hungry Kid",
       risk: "Dirty",
-      tagline: "Street chalk and spite. Wants your rung the ugly way.",
+      tagline: "Street chalk and spite. Exclusive Sand Kick.",
       sub: "Elbows. Cheap angles. Homework in his eyes.",
-      tip: "Flurries come dirty. Chip will land through a held block. Roll the dash; punish the greed.",
+      tip: "SAND KICK! Punish the grit windup or dodge back — eating it blinds your read and resets range.",
       purse: 40,
       storyRival: "titus",
     },
     {
       id: "decimus",
       match: "rival",
-      kind: "veteran",
+      kind: "decimus",
       tier: "colosseum",
       venue: "colosseum",
       kicker: "Rival",
       title: "Decimus · Old Iron",
       risk: "Trained",
-      tagline: "Bran's old card-mate. Soft-spoken heavy. Coworker rules.",
+      tagline: "Bran's old card-mate. Soft-spoken heavy. Exclusive Veteran's Brace.",
       sub: "Sunset. Water skin. Zero trash talk.",
-      tip: "Two quick cuts, then a circle at his feet. Leave the circle. His lunge can be blocked. His guard cannot be hit.",
+      tip: "VETERAN'S BRACE! Don't trade into the plant — dodge around. His crush chunks stamina on a held block.",
       purse: 54,
       storyRival: "decimus",
     },
@@ -186,9 +186,9 @@
       kicker: "Rival",
       title: "Drusus · Crowd's Darling",
       risk: "Showy",
-      tagline: "Gilt armor. Loud finishes. Felix's favorite horse.",
+      tagline: "Gilt armor. Loud finishes. Exclusive Showboat Flourish.",
       sub: "Marble light loves him. For now.",
-      tip: "He telegraphs for the stands. Punish the bow. Perfect-block the white flare; dodge the gilt rush.",
+      tip: "SHOWBOAT FLOURISH! Interrupt the pose to steal the crowd. Let him finish and he steals yours — then comes faster.",
       purse: 62,
       storyRival: "drusus",
     },
@@ -217,9 +217,9 @@
       kicker: "Rival",
       title: "Aurelius · King's Favorite",
       risk: "Pedigree",
-      tagline: "Imperial steel. Clean pairings. Convinced the Chair is inheritance.",
+      tagline: "Imperial steel. Clean pairings. Exclusive Pride's Fury.",
       sub: "Private trainer on the rail. Warm-up meat no longer.",
-      tip: "Polished tempo. Don't eat the spear lane. His pride breaks uglier than his guard.",
+      tip: "PRIDE'S FURY! Survive or parry the three-hit chain — the recover after hit three is your punish. Harder the lower he is.",
       purse: 95,
       storyRival: "aurelius",
     },
@@ -526,7 +526,7 @@
       superArmor: true,
       measuredFeint: true,
       phases: [
-        { t: 0.34, tag: "windup", track: 0.22, flare: 0.2, cock: 0.9, armor: 0.35, feintCall: true, telegraph: cone(32, 1.05, "#e8c070") },
+        { t: 0.34, tag: "windup", track: 0.22, flare: 0.2, cock: 0.9, armor: 0.35, feintCall: true, sigCall: "MEASURED FEINT!", sigColor: "#e8c070", sigSfx: "feint", telegraph: cone(32, 1.05, "#e8c070") },
         { t: 0.42, tag: "gap", armor: 0.4 },
         { t: 0.18, tag: "windup", track: 0.12, flare: 0.12, cock: 1.2, armor: 0.45, telegraph: cone(36, 1.25, "#e23b32") },
         { t: 0.1, tag: "strike", armor: 0.45, hit: hitCone(38, 1.35, { dmg: 14, dirty: true, chip: 10, perfectChip: 4, kb: 110, hitstun: 0.22, stagger: 0.35, blockStam: 12 }) },
@@ -541,6 +541,24 @@
         { t: 0.48, tag: "recover" },
       ],
     },
+    /* Sabina — Needle Riposte: crisp guard stance; swing into it → fast counter-lunge. Wait/dodge leaves her open. */
+    sabinaNeedle: {
+      superArmor: true,
+      needleRiposte: true,
+      phases: [
+        { t: 0.2, tag: "windup", track: 0.16, guardRaise: true, armor: 0.5, sigCall: "NEEDLE RIPOSTE!", sigColor: "#3ecfcf", sigSfx: "needle", telegraph: { shape: "ring", range: 14, color: "#3ecfcf" } },
+        { t: 0.92, tag: "guard", counter: "sabinaNeedleLunge", telegraph: { shape: "ring", range: 18, color: "#7ef0f0" } },
+        { t: 0.58, tag: "recover" },
+      ],
+    },
+    sabinaNeedleLunge: {
+      superArmor: true,
+      phases: [
+        { t: 0.1, tag: "windup", flare: 0.1, cock: 1.05, armor: 0.75, telegraph: cone(30, 1.05, "#e23b32") },
+        { t: 0.08, tag: "strike", move: 210, armor: 0.75, hit: hitCone(32, 1.15, { dmg: 13, kb: 135, hitstun: 0.22, stagger: 0.32, blockStam: 8 }) },
+        { t: 0.4, tag: "recover" },
+      ],
+    },
     sabinaCut: {
       superArmor: false,
       phases: [
@@ -552,6 +570,16 @@
         { t: 0.42, tag: "recover" },
       ],
     },
+    /* Titus — Sand Kick: scrappy low-dmg grit spray; blinds timing/vision and resets range unless punished. */
+    titusSand: {
+      superArmor: false,
+      sandKick: true,
+      phases: [
+        { t: 0.26, tag: "windup", track: 0.1, flare: 0.14, cock: 0.45, sigCall: "SAND KICK!", sigColor: "#c4a078", sigSfx: "sandkick", telegraph: { shape: "circle", range: 24, color: "#c4a078" } },
+        { t: 0.1, tag: "strike", hit: { shape: "circle", range: 26, dmg: 5, kb: 170, hitstun: 0.12, snare: 0.75, sandBlind: 0.95, chip: 2, blockStam: 4 } },
+        { t: 0.48, tag: "recover", retreat: 110 },
+      ],
+    },
     titusDirty: {
       superArmor: false,
       phases: [
@@ -560,12 +588,35 @@
         { t: 0.38, tag: "recover" },
       ],
     },
+    /* Drusus — Showboat Flourish: interruptible pose. Finish steals hype + speed; interrupt staggers him and steals hype for the player. */
+    drususShowboat: {
+      superArmor: false,
+      showboat: true,
+      phases: [
+        { t: 0.32, tag: "windup", track: 0.18, flare: 0.12, cock: 1.25, sigCall: "SHOWBOAT FLOURISH!", sigColor: "#d4b45a", sigSfx: "showboat", telegraph: { shape: "ring", range: 20, color: "#d4b45a" } },
+        { t: 0.55, tag: "pose", cock: 1.4, telegraph: { shape: "ring", range: 22, color: "#f0d78a" } },
+        { t: 0.08, tag: "gap", showboatFinish: true },
+        { t: 0.42, tag: "recover" },
+      ],
+    },
     drususBow: {
       superArmor: true,
       phases: [
         { t: 0.5, tag: "windup", track: 0.28, flare: 0.18, cock: 1.1, armor: 0.35, telegraph: cone(34, 1.15, "#d4b45a") },
         { t: 0.12, tag: "strike", armor: 0.35, hit: hitCone(36, 1.25, { dmg: 15, chip: 4, kb: 120, hitstun: 0.22, stagger: 0.55, blockStam: 9 }) },
         { t: 0.58, tag: "recover" },
+      ],
+    },
+    /* Decimus — Veteran's Brace: plant & absorb a light hit, then heavy crush that chunks block stamina. Dodge around, don't trade. */
+    decimusBrace: {
+      superArmor: true,
+      veteranBrace: true,
+      phases: [
+        { t: 0.26, tag: "windup", guardRaise: true, armor: 0.28, sigCall: "VETERAN'S BRACE!", sigColor: "#c4a078", sigSfx: "brace", telegraph: { shape: "ring", range: 16, color: "#c4a078" } },
+        { t: 0.72, tag: "brace", armor: 0.1, telegraph: { shape: "ring", range: 20, color: "#e8d0a8" } },
+        { t: 0.52, tag: "windup", track: 0.32, flare: 0.2, cock: 1.25, armor: 0.4, telegraph: cone(40, 1.55, "#e23b32") },
+        { t: 0.12, tag: "strike", armor: 0.4, hit: hitCone(42, 1.7, { dmg: 18, chip: 7, kb: 145, hitstun: 0.28, stagger: 0.55, blockStam: 24 }) },
+        { t: 0.68, tag: "recover" },
       ],
     },
     aureliusSpear: {
@@ -582,6 +633,23 @@
         { t: 0.48, tag: "windup", track: 0.26, flare: 0.18, cock: 1.05, armor: 0.4, telegraph: cone(36, 0.95, "#f0d78a") },
         { t: 0.1, tag: "strike", armor: 0.4, hit: hitCone(38, 1.05, { dmg: 17, chip: 5, kb: 100, hitstun: 0.2, stagger: 0.7, blockStam: 10 }) },
         { t: 0.55, tag: "recover" },
+      ],
+    },
+    /* Aurelius — Pride's Fury: ego flurry below half HP / after a clean hit; harder as he bleeds; long punish after hit 3. */
+    aureliusFury: {
+      superArmor: true,
+      prideFury: true,
+      scales: true,
+      phases: [
+        { t: 0.2, tag: "windup", track: 0.12, flare: 0.12, cock: 0.9, armor: 0.4, sigCall: "PRIDE'S FURY!", sigColor: "#f0d78a", sigSfx: "pride", telegraph: cone(32, 1.05, "#f0d78a") },
+        { t: 0.08, tag: "strike", armor: 0.4, hit: hitCone(34, 1.15, { dmg: 9, kb: 65, hitstun: 0.1, blockStam: 6 }) },
+        { t: 0.09, tag: "gap", armor: 0.45 },
+        { t: 0.16, tag: "windup", track: 0.1, flare: 0.1, cock: 0.95, armor: 0.4, telegraph: cone(34, 1.15, "#f0d78a") },
+        { t: 0.08, tag: "strike", armor: 0.4, hit: hitCone(36, 1.25, { dmg: 11, kb: 75, hitstun: 0.12, blockStam: 7 }) },
+        { t: 0.09, tag: "gap", armor: 0.45 },
+        { t: 0.26, tag: "windup", track: 0.14, flare: 0.16, cock: 1.2, armor: 0.35, telegraph: cone(40, 1.45, "#e23b32") },
+        { t: 0.1, tag: "strike", armor: 0.35, hit: hitCone(42, 1.55, { dmg: 15, chip: 5, kb: 125, hitstun: 0.22, stagger: 0.55, blockStam: 11 }) },
+        { t: 0.75, tag: "recover" },
       ],
     },
     aeliaJudgment: {
@@ -693,6 +761,7 @@
     sabina: { sprite: "rusher", hp: 88, speed: 72, r: 7, prefer: 24, think: 0.15, weapon: { len: 14, thick: 1, color: "#3ecfcf", edge: "#0a2a2a", jagged: true } },
     titus: { sprite: "rusher", hp: 78, speed: 80, r: 7, prefer: 20, think: 0.12, weapon: { len: 12, thick: 1, color: "#ff3db8", edge: "#050308", jagged: true } },
     drusus: { sprite: "murmillo", hp: 128, speed: 34, r: 10, prefer: 28, think: 0.28, weapon: { len: 18, thick: 2, color: "#d4b45a", edge: "#050308", jagged: true } },
+    decimus: { sprite: "veteran", hp: 150, speed: 36, r: 9, prefer: 30, think: 0.24, weapon: { len: 20, thick: 1, color: "#c4a078", edge: "#3a2010", jagged: true } },
     aurelius: { sprite: "varro", hp: 198, speed: 38, r: 9, prefer: 34, think: 0.19, weapon: { len: 24, thick: 1, color: "#f0d78a", edge: "#050308", jagged: true } },
     quintus: { sprite: "veteran", hp: 132, speed: 40, r: 9, prefer: 30, think: 0.22, weapon: { len: 18, thick: 1, color: "#e8c070", edge: "#3a2010", jagged: true } },
   };
@@ -781,13 +850,15 @@
     }
     if (e.kind === "sabina") {
       return weighted(e, [
-        ["sabinaCut", 6],
+        ["sabinaNeedle", mash || blocking ? 8 : 3.5],
+        ["sabinaCut", 5],
         ["rushDash", d > 36 || blocking ? 5 : 2],
         ["rushFlurry", d < 38 ? 4 : 2],
       ]);
     }
     if (e.kind === "titus") {
       return weighted(e, [
+        ["titusSand", mash || d < 30 ? 8 : 2.5],
         ["titusDirty", blocking ? 7 : 5],
         ["rushDash", d > 32 ? 5 : 3],
         ["rushFlurry", 4],
@@ -795,14 +866,29 @@
     }
     if (e.kind === "drusus") {
       return weighted(e, [
+        ["drususShowboat", d > 34 && !mash ? 6 : 2.5],
         ["drususBow", 5],
         ["shieldBash", blocking ? 5 : 3],
         ["shieldHook", 4],
         ["shieldWall", mash ? 6 : 1.2],
       ]);
     }
-    if (e.kind === "aurelius") {
+    if (e.kind === "decimus") {
       return weighted(e, [
+        ["decimusBrace", mash || blocking ? 9 : 3.5],
+        ["vetCombo", 5],
+        ["vetLunge", d > 48 ? 5 : 2],
+        ["vetGuard", mash && !blocking ? 4 : 1.2],
+      ]);
+    }
+    if (e.kind === "aurelius") {
+      if (e.prideReady) {
+        e.prideReady = false;
+        return "aureliusFury";
+      }
+      const low = ctx.hp <= 0.5;
+      return weighted(e, [
+        ["aureliusFury", low ? 7 : 1.5],
         ["aureliusJudgment", 5],
         ["aureliusSpear", d > 48 || blocking ? 6 : 2],
         ["varroAegis", mash ? 7 : 1.4],
