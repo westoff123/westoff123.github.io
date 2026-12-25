@@ -11,6 +11,9 @@
   // Only the render grid changes. Movement, aim and combat stay in W × H.
   const fx = window.GS_FX;
   const motion = window.GS_MOTION;
+  const district=window.GS_DISTRICT;
+  const deskName=()=>window.GS_STORY.characterWho("bookie").name;
+  const lastCrown=()=>district.chair(window.GS_STORY.getState());
   const SCALE = window.GS_ASSETS?.scale || 3;
   const RW = W * SCALE;
   const RH = H * SCALE;
@@ -736,7 +739,12 @@
   }
 
   function finishShowboat(e) {
-    if (!e || e.kind !== "drusus") return;
+    if (!e || (e.kind!=="drusus" && e.kind!=="cassian")) return;
+    if (e.kind==="cassian" && hype>=65) {
+      floater(e.x,e.y-38,"OFF SCRIPT","#ff83be");
+      staggerEnemy(e,.78);
+      return;
+    }
     const took = stealHype(14 + Math.round(hype * 0.12));
     e.speedBoostT = Math.max(e.speedBoostT || 0, 2.6);
     e.thinkGap = Math.max(0.1, (e.thinkGap || 0.28) * 0.72);
@@ -1042,12 +1050,14 @@
     /* Act V finale uses fixed HP — Phase 1 stays intentionally trivial. */
     const level = (!act5 && run && !riot && !exhibition && !spectator && !run.endless)
       ? window.GS_CAREER.pressure(run) : 0;
-    const hp = Math.round(k.hp * (1 + level * 0.15));
+    const mod=card?.kind===kind && card.combatMod ? window.GS_SEATS.combatModifier(card.combatMod) : null;
+    const hp = Math.round((k.hp+(mod?.hp||0)) * (1 + level * 0.15));
     const grudge = run?.grudge && run.grudge === run.currentId;
     return {
       kind, sprite: k.sprite, weapon: k.weapon, stage:1, turn:0,
       x: 160, y: ARENA.cy - 18, r: k.r,
-      hp, hpMax: hp, level, speed: grudge ? Math.round(k.speed * 1.12) : k.speed, prefer: k.prefer, thinkGap: k.think,
+      hp, hpMax: hp, level, speed: Math.round((k.speed+(mod?.speed||0))*(grudge?1.12:1)), prefer:k.prefer,
+      thinkGap: Math.max(.1,k.think+(mod?.think||0)), combatMod:mod?.id,
       facing: Math.PI / 2, alive: true, enraged: false,
       vx: 0, vy: 0, flash: 0, hitstun: 0,
       pattern: null, phase: 0, phaseT: 0, phaseEntered: false, didHit: false,
@@ -1071,6 +1081,17 @@
       hit: p.hit ? { ...p.hit } : undefined,
       telegraph: p.telegraph ? { ...p.telegraph } : undefined,
     }));
+    if (id==="luciusGuard") {
+      e.guardTool=player.lastTool || "attack";
+      phases[0].sigCall=e.guardTool==="special"?"READS SPECIAL!":"READS CUT!";
+    }
+    if (id==="euclidRead" && player.repeatDodge) {
+      e.facing=Math.atan2(player.y+Math.sin(player.dodgeDir)*19-e.y,player.x+Math.cos(player.dodgeDir)*19-e.x);
+    }
+    if (e.combatMod==="showy") {
+      const first=phases.find(p=>p.tag==="windup");
+      if(first){first.t+=.12;first.flare=Math.max(first.flare||0,.20)}
+    }
     if (e.level) {
       phases.forEach(p => {
         if (p.hit?.dmg) p.hit.dmg = Math.round(p.hit.dmg * (1 + e.level * 0.08));
@@ -1193,10 +1214,10 @@
   }
 
   // The HUD and the single roll at knockout use the same whole percentages.
-  function bloodChance() {
+  function bloodChance(won=false) {
     if (spectator) return 0;
-    // Dive: Felix paid the refs — always Mercy.
-    if (run && window.GS_BETTING && window.GS_BETTING.activePlay(run)?.type === "dive") return 0;
+    // The reprieve covers the player alone.
+    if (!won && run && window.GS_BETTING && window.GS_BETTING.activePlay(run)?.type === "dive") return 0;
     return act === 1 ? 100 : Math.round(95 - Math.round(hype) * 35 / 100);
   }
 
@@ -1286,10 +1307,31 @@
     const next = won ? structuredClone(run) : run;
     verdict.receipt = Glory.settle(next,f,detail);
     if (!won) return;
-    if (blood) next.gold += 10;
-    else next.fans += 2;
+    // Apply fate rewards to the durable winner, not the outgoing arena view.
+    const reward=verdict.act4Fate && window.GS_STORY.rivalFateCopy(f.storyRival,blood);
+    if (!verdict.act4Fate || window.GS_STORY_DATA.RIVALS[f.storyRival]) {
+      if (blood) next.gold+=reward ? Math.max(10,reward.purse||36) : 10;
+      else {
+        next.fans+=reward?.fans ?? 2;
+        next.gold+=reward?.purse || 0;
+      }
+    }
     const result = window.GS_CAREER.onWin(next,f,player.hp,player.hpMax);
     next.note = result.note;
+    const desk=window.GS_BETTING;
+    if (desk) {
+      const back=desk.settleBackYourself(next,true);
+      const play=desk.activePlay(next);
+      if (back) verdict.betLine=" "+back.msg;
+      if (play?.type==="dive") {
+        desk.clearPlay(next);
+        verdict.betLine=play.fix && window.GS_STORY.refuseFix()
+          ? " You defied the Chair. No hush money. The bookie owes the House."
+          : " You won. No dive payout.";
+      }
+      next.note+=verdict.betLine || "";
+      desk.resetPitBets(next);
+    }
     if (f.final) next.pendingCrown = true;
     verdict.winner = next;
     verdict.purse = result.purse;
@@ -1316,8 +1358,8 @@
     const rid = card.storyRival;
     const copyKill = window.GS_STORY.rivalFateCopy ? window.GS_STORY.rivalFateCopy(rid, true) : null;
     const copySpare = window.GS_STORY.rivalFateCopy ? window.GS_STORY.rivalFateCopy(rid, false) : null;
-    const who = (window.GS_STORY.listRivals && window.GS_STORY.listRivals().find((r) => r.id === rid)) || { name: rid };
-    $("rival-fate-kicker").textContent = "Act IV · Crowd demands blood";
+    const who = window.GS_STORY.getState().champions[rid] || (window.GS_STORY.listRivals && window.GS_STORY.listRivals().find((r) => r.id === rid)) || { name: rid };
+    $("rival-fate-kicker").textContent = "Act "+window.GS_STORY.arenaAct()+" · Crowd demands blood";
     $("rival-fate-title").textContent = (who.name || rid) + " · Your call";
     $("rival-fate-odds").textContent = "Thumbs down. Rome wants a choice — both paths pay.";
     $("rival-fate-blurb").textContent =
@@ -1327,6 +1369,12 @@
     $("btn-rival-spare").textContent = (copySpare && copySpare.btn) || "Spare";
     $("rival-fate-hint").textContent =
       (copyKill && copyKill.hint) || "Kill marks them fallen. Spare keeps a living edge.";
+    if (who.generation && who.generation!=="original") {
+      $("rival-fate-blurb").textContent="Kill for 28 denarii or spare for 12. The Brotherhood chest receives the money. Either choice passes the Seat to a new challenger.";
+      $("btn-rival-kill").textContent="Kill · 28d";
+      $("btn-rival-spare").textContent="Retire · 12d";
+      $("rival-fate-hint").textContent="This decision survives your death.";
+    }
     mode = "rival-fate";
     showOverlay("rival-fate");
     announce("Crowd demands blood. Spare or kill " + (who.name || rid) + ".");
@@ -1357,7 +1405,7 @@
 
   function judgeBout(won) {
     const card = currentCard();
-    let odds = bloodChance();
+    let odds = bloodChance(won);
     let blood = odds === 100 || Math.random() * 100 < odds;
     /* Rival fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill.
        Act IV rematch: player Spare/Kill choice when the crowd demands blood. */
@@ -1426,7 +1474,7 @@
       if (blood) {
         if (window.GS_BETTING) {
           const back = window.GS_BETTING.settleBackYourself(run, false);
-          if (back && window.GS_STORY) window.GS_STORY.showToast("Felix", back.msg);
+          if (back && window.GS_STORY) window.GS_STORY.showToast(window.GS_STORY.characterWho("bookie").name, back.msg);
           const play = window.GS_BETTING.activePlay(run);
           if (play) window.GS_BETTING.clearPlay(run);
         }
@@ -1440,6 +1488,7 @@
       } else {
         let diveLine = "";
         if (window.GS_BETTING) {
+          window.GS_BETTING.resetPitBets(run);
           const dive = window.GS_BETTING.settleDive(run);
           if (dive) diveLine = dive.msg;
           else {
@@ -1450,8 +1499,7 @@
           }
         }
         window.GS_CAREER.onMercy(run, player.hpMax);
-        if (window.GS_BETTING) window.GS_BETTING.resetPitBets(run);
-        if (diveLine) run.note = diveLine;
+        if (diveLine) {run.note = diveLine;window.GS_CAREER.saveRun(run);}
         if (window.GS_STORY && window.GS_STORY.armStreetCheck) window.GS_STORY.armStreetCheck();
         const base = (wave ? "You fell in wave " + wave + ". " : "") + run.note;
         $("mercy-blurb").textContent = lossLine ? (lossLine + " " + base) : base;
@@ -1492,6 +1540,8 @@
     }
     if (!won && !exhibition) {
       mode = blood ? "dead" : "mercy";
+      window.GS_STORY?.dismissToast();
+      window.GS_STORY?.dismissHighBoxFlash(true);
       $(mode + "-odds").textContent = odds;
       showOverlay(mode);
       announce("Crowd verdict. " + (blood ? "Blood. " : "Mercy. ") + $(mode + "-blurb").textContent);
@@ -1523,21 +1573,22 @@
       crowdReact(1);
       sfx("roar");
     } else if (currentCard() && currentCard().act5Bout === "varro") {
-      call = "The First Legend falls!";
+      call = lastCrown() ? "The last Crown falls!" : "The First Legend falls!";
       result = "“I hope you're stronger than I was.”";
-      floater(ARENA.cx, 48, "VARRO FALLS", "#ffe14a");
+      floater(ARENA.cx, 48, (lastCrown()||"Varro").toUpperCase()+" FALLS", "#ffe14a");
       crowdReact(1);
     } else if (storyRival === "drusus" && blood) {
       call = "Blood!";
-      run.gold += 10;
       result = "They begged for their golden boy. You answered with steel. Crowd betrayed. +10 denarii.";
       crowdBoo(0.95);
       floater(ARENA.cx, 48, "COLD STANDS", "#9a9088");
+    } else if (verdict.act4Fate && storyRival && !window.GS_STORY_DATA.RIVALS[storyRival]) {
+      call=blood ? "Blood!" : "Retired";
+      result="A new challenger takes the Seat. Brotherhood chest +"+(blood ? 28 : 12)+"d.";
     } else if (verdict.act4Fate && storyRival && fateCopy) {
       const purse = fateCopy.purse | 0;
       if (blood) {
         call = "Blood!";
-        run.gold += Math.max(10, purse || 36);
         result = (fateCopy.banner || "Rome pays for blood.") + " +" + Math.max(10, purse || 36) + " denarii.";
         floater(ARENA.cx, 48, "FALLEN", "#ff2d4a");
         crowdReact(1);
@@ -1545,25 +1596,21 @@
         call = "Spare!";
         if (storyRival === "titus" || storyRival === "decimus") crowdBoo(0.55);
         else crowdReact(0.7);
-        run.fans += fateCopy.fans != null ? (fateCopy.fans | 0) : 2;
-        if (purse) run.gold += purse;
         result = fateCopy.banner || "They live. A different kind of debt.";
         floater(ARENA.cx, 48, "SPARED", "#3ecfcf");
       }
     } else if (storyRival && !blood) {
       call = "Mercy!";
-      run.fans += 2;
       result = "Thumbs up. The crowd spares them. Clinic next. +2 fans.";
       floater(ARENA.cx, 48, "THUMBS UP", "#3ecfcf");
       crowdReact(1);
     } else if (blood) {
-      run.gold += 10;
       result = "Rome pays for blood. +10 denarii.";
     } else {
-      run.fans += 2;
       result = "Your rival lives. +2 fans.";
     }
-    if (verdict.receipt?.invited) result = "They want a rematch. Visit Rivals. +2 fans.";
+    if (!verdict.act4Fate && verdict.receipt?.invited) result = "They want a rematch. Visit Rivals. +2 fans.";
+    if (verdict.betLine) result+=verdict.betLine;
     if (verdict.receipt?.receipt) result += " " + verdict.receipt.receipt + ".";
     showBanner("Crowd verdict · " + (wave ? "Wave " + wave : won ? "Victory" : "Defeat"), call, result, victoryT);
     $("banner").dataset.verdict = blood ? "blood" : "mercy";
@@ -1703,7 +1750,7 @@
     player.stam = Math.min(player.stamMax, player.stam + 8);
     const mods = run ? window.GS_CAREER.combatMods(run, meta) : null;
     if (mods && mods.perfectStam) player.stam = Math.min(player.stamMax, player.stam + mods.perfectStam);
-    addHype(12, "parry");
+    addHype(player.reputation==="defiant"?17:12, "parry");
     meetDare("parry");
     if (hasPower("counter")) {
       player.hp = Math.min(player.hpMax,player.hp+12);
@@ -1815,7 +1862,8 @@
     const e = (player.swingFoe && player.swingFoe.alive) ? player.swingFoe : enemy;
     if (!e || !e.alive) return;
     const ph = currentPhase(e);
-    if (ph && ph.tag === "guard" && !opts.special) {
+    const readGuard=e.pattern?.id==="luciusGuard";
+    if (ph?.tag==="guard" && (readGuard ? (opts.special ? "special" : "attack")===e.guardTool : !opts.special)) {
       motion?.impact(player,e,"guard",0.85);
       sfx("block");
       burst(e.x, e.y - 12, "#9ad0ff", 8, 40);
@@ -2010,6 +2058,7 @@
     else dir = player.facing;
     player.stam -= cost;
     player.stamDelay = STAM.delay;
+    player.repeatDodge=player.dodgeDir!=null && Math.abs(angDiff(player.dodgeDir,dir))<.55;
     player.dodgeDir = dir;
     player.facing = dir;
     player.action = "dodge";
@@ -2037,6 +2086,8 @@
     if (player.stam < cost) { emptyNotice(); return; }
     player.stam -= cost;
     player.stamDelay = STAM.delay;
+    player.repeatedTool=player.lastTool==="attack";
+    player.lastTool="attack";
     player.action = "attack";
     player.actionT = 0;
     player.attackHit = false;
@@ -2072,6 +2123,8 @@
     player.stamDelay = STAM.delay;
     if (bout) bout.uses++;
     specialCd = (ap.specialCd || 2.4) * (hasPower("fury") ? 0.6 : bout?.title === "king" ? 0.85 : 1);
+    player.repeatedTool=player.lastTool==="special";
+    player.lastTool="special";
     player.action = "special";
     player.actionT = 0;
     player.attackHit = false;
@@ -2305,6 +2358,7 @@
       sfx("feint");
     }
     if (ph && ph.mirrorWindup && e) {
+      if(act5RivalPerks().veteranKeepsake)floater(ARENA.cx,38,"DECIMUS · Q","#ffe14a");
       e.mirrorAnswered = false;
       e.mirrorOpen = true;
       floater(e.x, e.y - 44, "ANSWER WITH Q?", "#ffe14a");
@@ -2313,8 +2367,9 @@
       e.mirrorOpen = false;
       if (e.mirrorAnswered) {
         floater(e.x, e.y - 36, "CONTESTED!", "#3ecfcf");
-        addHype(8, "salute");
-        e.hitstun = Math.max(e.hitstun, 0.35);
+        const buckle=act5RivalPerks().veteranKeepsake;
+        addHype(buckle ? 14 : 8, "salute");
+        e.hitstun = Math.max(e.hitstun, buckle ? .6 : .35);
         e.pattern = null;
         e.thinkT = 0.4;
         sfx("crowd");
@@ -2323,7 +2378,7 @@
         hype = Math.max(0, hype - stolen);
         e.speedBoostT = Math.max(e.speedBoostT || 0, 3.2);
         floater(e.x, e.y - 36, "HYPE STOLEN", "#ff2d4a");
-        floater(ARENA.cx, 48, "VAR-RO", "#ffe14a");
+        floater(ARENA.cx, 48, e.previousCrown?"CROWN":"VAR-RO", "#ffe14a");
         crowdBoo(0.4);
         sfx("crowd");
         if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.55);
@@ -2394,7 +2449,7 @@
       e.parryOpen = false;
       if (e.phase >= pat.phases.length) {
         e.pattern = null;
-        e.thinkT = e.speedBoostT > 0 ? 0.06 : 0.16;
+        e.thinkT = e.speedBoostT > 0 ? 0.06 : e.combatMod==="patient" ? .24:e.combatMod==="aggressive" ? .1:.16;
       }
     }
   }
@@ -2446,6 +2501,7 @@
     if (e.kind === "hound") return "houndLunge";
     if (e.kind === "boss") return pickBoss(e);
     return window.GS_CAREER.pick(e, {
+      hype,repeating:player.repeatDodge,repeatedTool:player.repeatedTool,
       dist: dist(e, player),
       blocking: player.action === "block",
       swings: player.swings.filter((t) => time - t < 1.2).length,
@@ -2757,7 +2813,7 @@
         const capNow = window.GS_BETTING.houseWagerCap
           ? window.GS_BETTING.houseWagerCap()
           : (window.GS_BETTING.HOUSE_WAGER_CAP || 60);
-        window.GS_STORY.showToast("Felix",
+        window.GS_STORY.showToast(deskName(),
           "House limit's " + capNow + "d and two tickets a bout, champ—earn the next card first.");
       }
       return;
@@ -2769,11 +2825,11 @@
       ? (window.GS_BETTING.houseWagerCap ? window.GS_BETTING.houseWagerCap() : window.GS_BETTING.HOUSE_WAGER_CAP)
       : 60;
     if (wager < 10 || wager > cap || (run.gold | 0) < total) {
-      if (window.GS_STORY) window.GS_STORY.showToast("Felix", "Not enough denarii — or over the house max.");
+      if (window.GS_STORY) window.GS_STORY.showToast(deskName(), "Not enough denarii — or over the house max.");
       return;
     }
     if (window.GS_BETTING && !window.GS_BETTING.consumePitBet(run)) {
-      if (window.GS_STORY) window.GS_STORY.showToast("Felix", "No tickets left this bout.");
+      if (window.GS_STORY) window.GS_STORY.showToast(deskName(), "No tickets left this bout.");
       return;
     }
     run.gold -= total;
@@ -2788,7 +2844,7 @@
       aiTick: 0,
       snapshotDays: run.days,
       snapshotWins: run.wins,
-      callText: spec.scoutTip ? ("Scout: " + spec.scoutTip) : "Felix: “Bell’s up. Don’t blink.”",
+      callText: spec.scoutTip ? ("Scout: " + spec.scoutTip) : deskName()+": “Bell’s up. Don’t blink.”",
       callAt: 0,
       sawComeback: false,
       sawUpset: false,
@@ -2845,7 +2901,7 @@
     mode = "intro";
     introT = 1.35;
     const tip = spec.scoutTip ? spec.scoutTip : (spec.matchupLabel || "");
-    showBanner("Felix's Pit", spec.title,
+    showBanner(deskName()+"’s Pit", spec.title,
       "Betting " + wager + "d on " + spec.fighter.name + " @ " +
       (window.GS_BETTING ? window.GS_BETTING.formatOdds(spec.odds) : spec.odds + "x") +
       (tip ? " · " + tip : ""),
@@ -2913,7 +2969,7 @@
         result.won ? ("+" + result.payout + "d") : ("Net " + result.profit + "d"),
         result.line, 2.2);
       if (window.GS_STORY) {
-        window.GS_STORY.showToast("Felix", result.line);
+        window.GS_STORY.showToast(deskName(), result.line);
       }
     }
   }
@@ -3130,6 +3186,7 @@
     e.thinkGap = 0.14;
     e.prefer = 30;
     e.enraged = true;
+    if (e.previousCrown)e.sprite="varro";
     e.pattern = null;
     e.thinkT = 0.55;
     e.weapon = {
@@ -3157,14 +3214,14 @@
     }
     hideBanner();
     showBanner(
-      "VARRO — THE FIRST LEGEND",
-      "Champion of Rome — Twenty Years Undefeated",
-      "VAR-RO. VAR-RO. VAR-RO.",
+      e.previousCrown ? e.previousCrown.toUpperCase()+" — THE LAST CROWN" : "VARRO — THE FIRST LEGEND",
+      e.previousCrown ? "The Brotherhood remembers." : "Champion of Rome — Twenty Years Undefeated",
+      e.previousCrown ? "The whole yard answers." : "VAR-RO. VAR-RO. VAR-RO.",
       2.6
     );
-    floater(ARENA.cx, 44, "VAR-RO", "#ffe14a");
+    floater(ARENA.cx, 44, e.previousCrown?"CROWN":"VAR-RO", "#ffe14a");
     floater(ARENA.cx, 58, "PHASE 2", "#ff2d4a");
-    announce("Varro. The First Legend. Phase two.");
+    announce((e.previousCrown||"Varro. The First Legend")+". Phase two.");
     sfx("roar");
     sfx("crowd");
     if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
@@ -3427,6 +3484,8 @@
     player.perfects = 0;
     player.dodgeAvoids = 0;
     player.swings = [];
+    player.lastTool=player.dodgeDir=null;
+    player.repeatedTool=player.repeatDodge=false;
     player.trail = [];
     player.stamDelay = 0;
     player.attackHit = false;
@@ -3476,7 +3535,8 @@
     venue = "pit";
     hubSheet = null;
     hubNear = null;
-    prisonerName = window.GS_CAREER.randomName();
+    const districtState=window.GS_STORY?.getState();
+    prisonerName = (!districtState?.careerTagged && districtState?.prisoner?.name) || window.GS_CAREER.randomName();
     meta = window.GS_CAREER.load();
     window.GS_CAREER.clearRun();
     player = makePlayer();
@@ -3575,6 +3635,8 @@
   }
 
   function beginCareerFight() {
+    player.lastTool=player.dodgeDir=null;
+    player.repeatedTool=player.repeatDodge=false;
     const f = currentCareerFight();
     if ((!f || !run) && !(run && run.endless)) return;
     if (run.endless) {
@@ -3641,6 +3703,7 @@
       player.stamMax += (choice?.stamina || 0) + (bout.title === "ghost" ? 10 : 0);
       player.stam = player.stamMax;
     }
+    if (!riot && !exhibition) hype=clamp(hype+district.prepare(player,window.GS_STORY.getState()),0,100);
     if (riot || f.kind === "vesper") hazards = [];
     else buildHazards(venue);
     waveQueue = null;
@@ -3668,7 +3731,7 @@
     if (!riot && !exhibition && window.GS_BETTING) {
       const edge = window.GS_BETTING.applyEdgeToFight(run, {
         enemy,
-        addHype: (n, reason) => addHype(n, reason),
+        addHype: n => { hype=clamp(hype+n,0,100); },
       });
       if (edge && edge.msg) {
         /* Applied after spawn; banner sub can mention it below via run.note */
@@ -3713,16 +3776,30 @@
     if (window.GS_STORY && window.GS_STORY.crowdCold && window.GS_STORY.crowdCold()) {
       sub = "Cold Stands. Hype crawls. " + sub;
     }
+    const occupant=f.storyRival && window.GS_STORY?.getState().champions[f.storyRival];
+    if (occupant?.generation==="procedural") sub=occupant.hook+" · "+occupant.tip;
+    if (occupant?.generation==="handcrafted") {
+      const script=window.GS_SEATS.HANDCRAFTED[f.storyRival];
+      const fate=window.GS_STORY.outcomeStatus(script.predecessorId);
+      sub="“"+(script.lines.entrance[fate]||script.lines.entrance.killed)+"”";
+    }
     if (f.storyRival === "drusus") {
       sub = "They will beg for him. You will not spare him. " + sub;
     }
     if (f.act5Bout === "executioner") {
-      sub = "Felix's last proxy. Rigged sand. " + sub;
+      sub = deskName()+"’s last proxy. Rigged sand. " + sub;
       introT = 2.2;
     }
     if (f.act5Bout === "varro") {
       sub = "Gilded glove on. Holding back. " + sub;
       introT = 2.2;
+    }
+    if (f.act5Bout==="varro" && act5RivalPerks().veteranKeepsake) {
+      sub="Scratched into Decimus’ buckle from Varro’s reign · Answer the raised glove with Q.";
+    }
+    if (f.act5Bout==="executioner" && act5RivalPerks().drugWreck) {
+      hazards.filter(h=>h.kind==="trapdoor").forEach(h=>h.leaked=true);
+      sub="Aurelius slipped you the gate schedule. Red marks warn of a trap one second early.";
     }
     showBanner(f.kicker, f.title, sub, introT);
     announce(f.kicker + ". " + f.title + ".");
@@ -3774,6 +3851,7 @@
       }
     }
     if (f.act5Bout === "varro" && enemy) {
+      enemy.previousCrown=lastCrown();
       enemy.legendPhase = 1;
       enemy.bossTitle = "THE LEADER OF ROME";
       enemy.bossSub = "Gilded Glove On";
@@ -3787,15 +3865,7 @@
     if (!f) return;
     const {winner,purse} = verdict;
     run = winner;
-    let betLine = "";
-    if (window.GS_BETTING) {
-      window.GS_BETTING.resetPitBets(run);
-      const back = window.GS_BETTING.settleBackYourself(run, true);
-      if (back) betLine = " " + back.msg;
-      // Winning cancels a dive / unused edge without refund (edge already spent at bell).
-      const play = window.GS_BETTING.activePlay(run);
-      if (play && play.type === "dive") window.GS_BETTING.clearPlay(run);
-    }
+    const betLine=verdict.betLine || "";
     if (window.GS_STORY) {
       const d = verdict.detail || {};
       window.GS_STORY.noteBout({
@@ -3871,7 +3941,7 @@
         }
       }
       showBanner(
-        "VARRO FALLS",
+        (lastCrown()||"Varro").toUpperCase()+" FALLS",
         "“I hope you're stronger than I was.”",
         "The Chair waits. Take it.",
         2.8
@@ -4454,6 +4524,7 @@
     }
 
     if (mode === "hub") {
+      if (window.GS_STORY?.isOpen()) return;
       if (bannerT > 0) {
         bannerT -= step;
         if (bannerT <= 0) hideBanner();
@@ -4680,7 +4751,8 @@
       if (key) {
         const large = !isPlayer && ["boss","aelia","varro","executioner","firstLegend"].includes(ent.kind);
         const flare = ph?.tag==="windup" && ph.flare && ph.t-ent.phaseT<=ph.flare;
-        const rim = flare ? "#fffcdd" : frame.rim ? frame.rim : isPlayer && ent.alive ?
+        const accent = window.GS_SEATS.HANDCRAFTED[ent.kind] && ent.weapon?.color;
+        const rim = flare ? "#fffcdd" : accent && ["windup","strike","gap"].includes(ph?.tag) ? accent : frame.rim ? frame.rim : isPlayer && ent.alive ?
           (frenzyT>0 ? "#ffda5e" : "#84fff5") : ent.echo && ent.alive ? "#ff478b" : null;
         const baseX = frame.prone ? ent.x+frame.dx : ent.x;
         const baseY = frame.prone ? ent.y+frame.dy : ent.y;
@@ -4853,6 +4925,13 @@
     const tel = ph.telegraph;
     const remain = ph.t - e.phaseT;
     const flare = ph.tag === "windup" && ph.flare && remain <= ph.flare;
+    if (ph.knife && remain<.19) {
+      g.save();g.translate(e.x,e.y-10);g.rotate(e.facing);
+      const travel=(1-remain/.19)*Math.min(94,dist(e,player));
+      g.translate(travel,0);g.fillStyle="#ff83be";g.fillRect(-11,-.45,10,.9);
+      g.fillStyle="#fff8d5";g.beginPath();g.moveTo(6,0);g.lineTo(-2,-1.4);g.lineTo(-2,1.4);g.fill();
+      g.restore();
+    }
     const flick = flare && Math.sin(time * 42) > 0;
     const color = flick ? "#ffffff" : tel.color;
     g.save();
@@ -4888,6 +4967,36 @@
       g.beginPath();
       g.arc(e.x, e.y, tel.range, 0, Math.PI * 2);
       g.stroke();
+    }
+    g.restore();
+    const pattern=e.pattern.id;
+    if (!window.GS_SEATS.HANDCRAFTED[e.kind]) return;
+    const t=clamp(e.phaseT/ph.t,0,1);
+    g.save();
+    g.translate(e.x,e.y);
+    g.strokeStyle=flare ? "#fffbea" : tel.color;
+    g.lineWidth=1;
+    if(pattern==="mariusRush"){
+      g.rotate(e.facing);
+      for(let i=0;i<3;i++) {
+        const x=16+i*20+t*13;
+        g.beginPath();g.moveTo(x,-6);g.lineTo(x+5,0);g.lineTo(x,6);g.stroke();
+      }
+    }else if(pattern==="euclidRead"){
+      g.rotate(e.facing);
+      g.setLineDash([2,3]);
+      g.beginPath();g.moveTo(8,0);g.lineTo(tel.range,0);g.stroke();
+      g.setLineDash([]);
+      g.strokeRect(tel.range-2.5,-2.5,5,5);
+    }else if(ph.tag==="guard" && (pattern==="valeriaNeedle" || pattern==="luciusGuard")){
+      // A shrinking arc tracks the live counter window.
+      g.beginPath();g.arc(0,0,tel.range+2,-Math.PI/2,Math.PI*(1.5-2*t));g.stroke();
+    }else if(pattern==="cassianScript" && ph.tag==="pose"){
+      g.fillStyle=hype>=65 ? "#85ffeb" : "#ffba6b";
+      for(let i=0;i<10;i++) {
+        g.rotate(Math.PI/5);
+        g.fillRect(24+t*6,-.5,3,1);
+      }
     }
     g.restore();
   }
@@ -5650,6 +5759,12 @@
         }
       } else if (h.kind === "trapdoor") {
         const on = h.on && !h.jammed;
+        if (h.leaked && !on && !h.jammed && h.phase%3.2>1.15) {
+          g.save();
+          g.lineWidth=1.2; g.strokeStyle="#ff5376";
+          g.beginPath();g.arc(h.x,h.y,h.r,0,Math.PI*2);g.stroke();
+          g.restore();
+        }
         g.fillStyle = h.jammed ? "#1a3a3a" : (on ? "#3a0810" : "#1a1218");
         g.fillRect(Math.round(h.x - 14), Math.round(h.y - 6), 28, 12);
         g.fillStyle = h.jammed ? "#3ecfcf" : (on ? "#ff2d4a" : "#5a4038");
@@ -5938,7 +6053,8 @@
     app.dataset.pattern = enemy && enemy.pattern ? enemy.pattern.id : "";
     app.dataset.lesson = lessonId() || "";
     const level = String(Math.round(hype));
-    const odds = "Blood " + bloodChance() + "%";
+    const protectedFall=run?.felixPlay?.type==="dive" && !spectator;
+    const odds=protectedFall ? "Fall insured" : "Blood " + bloodChance() + "%";
     if (app.dataset.hype !== level || $("blood-odds").textContent !== odds) {
       app.dataset.hype = level;
       $("hype-value").textContent = level;
@@ -5979,7 +6095,7 @@
         else if (enemy.kind === "executioner") label = "HIGH BOX EXECUTIONER · " + label;
         else if (enemy.kind === "firstLegend") {
           if ((enemy.legendPhase | 0) >= 2) {
-            label = "VARRO — THE FIRST LEGEND · " + label;
+            label = (enemy.previousCrown ? enemy.previousCrown.toUpperCase()+" — THE LAST CROWN" : "VARRO — THE FIRST LEGEND")+" · "+label;
             bossEl.dataset.phase = "2";
           } else {
             label = "THE LEADER OF ROME · " + label;
@@ -5993,7 +6109,7 @@
         if (sub) {
           if (enemy.kind === "firstLegend" && (enemy.legendPhase | 0) >= 2) {
             sub.hidden = false;
-            sub.textContent = "Champion of Rome — Twenty Years Undefeated";
+            sub.textContent = enemy.previousCrown ? "Former Brotherhood champion" : "Champion of Rome — Twenty Years Undefeated";
           } else if (enemy.kind === "firstLegend") {
             sub.hidden = false;
             sub.textContent = "Gilded Glove On";
@@ -6072,6 +6188,17 @@
     window.addEventListener("keydown", (e) => {
       if (e.target.tagName === "INPUT") return;
       if (window.GS_STORY && window.GS_STORY.isOpen()) {
+        const surface=$("story-overlay").dataset.open;
+        if (surface==="barracks" || surface==="ledger") {
+          if (e.code==="Tab") {
+            const fields=[...$("story-overlay").querySelectorAll("button:enabled:not([tabindex='-1']),article[tabindex]")];
+            const i=fields.indexOf(document.activeElement);
+            if(fields.length)fields[(i+(e.shiftKey?-1:1)+fields.length)%fields.length].focus();
+            e.preventDefault();return;
+          }
+          if (e.target.closest?.("#story-overlay button") && ["Space","Enter"].includes(e.code)) return;
+          if (["ArrowDown","ArrowUp","PageDown","PageUp"].includes(e.code)) return;
+        }
         e.preventDefault();
         if (!e.repeat) window.GS_STORY.handleKey(e);
         return;
@@ -6079,6 +6206,10 @@
       if (mode === "champion" && (e.code === "Space" || e.code === "Enter") && e.target.tagName !== "BUTTON") {
         e.preventDefault();
         if (!e.repeat) $("btn-defend").click();
+        return;
+      }
+      if (mode==="hub" && e.code==="KeyB" && !e.repeat) {
+        $("hub-dock").querySelector('[data-story=barracks]')?.click();
         return;
       }
       if (mode === "title" && e.code === "KeyR" && !e.repeat) { openRiot(); return; }
@@ -6198,6 +6329,8 @@
     $("btn-dead-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-pause").addEventListener("click", () => { sfx("ui"); pause(); });
     $("hub-dock").addEventListener("click", onHubClick);
+    $("hub-dock").addEventListener("ticket-change", refreshHub);
+    window.addEventListener("new-brotherhood-cycle",startRun);
     const storyRoot = $("story-overlay");
     if (storyRoot) {
       storyRoot.addEventListener("click", (e) => {

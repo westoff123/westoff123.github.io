@@ -79,7 +79,7 @@
       predecessorId: "sabina",
       specialMove: "Delayed Riposte",
       hook: "Former fencing instructor to aristocrats. Cold. Calculating. Punishes Sabina-timing habits.",
-      portrait: "sabina",
+      portrait: "valeria",
       accent: "clinic",
       purse: 48,
       tier: "provincial",
@@ -110,7 +110,7 @@
       predecessorId: "titus",
       specialMove: "Fake Retreat",
       hook: "Street criminal who idolized Titus. Loud. Disrespectful. Fake retreats and throwing knives.",
-      portrait: "titus",
+      portrait: "musca",
       accent: "neon",
       purse: 44,
       tier: "provincial",
@@ -141,7 +141,7 @@
       predecessorId: "decimus",
       specialMove: "Shield Charge",
       hook: "Disgraced Roman officer. Considers the arena an undisciplined circus. Shield charges.",
-      portrait: "decimus",
+      portrait: "marius",
       accent: "torch",
       purse: 58,
       tier: "colosseum",
@@ -172,7 +172,7 @@
       predecessorId: "quintus",
       specialMove: "Predictive Cut",
       hook: "Arrogant mathematician. Believes Quintus misunderstood combat geometry. Punishes repeats.",
-      portrait: "quintus",
+      portrait: "euclid",
       accent: "forge",
       purse: 60,
       tier: "colosseum",
@@ -203,7 +203,7 @@
       predecessorId: "drusus",
       specialMove: "Scripted Flourish",
       hook: "Felix's newest manufactured celebrity. Expensive armor. Rehearsed celebrations. A written script of Drusus's lines.",
-      portrait: "drusus",
+      portrait: "cassian",
       accent: "gilt",
       purse: 66,
       tier: "colosseum",
@@ -235,7 +235,7 @@
       predecessorId: "aurelius",
       specialMove: "Adaptive Guard",
       hook: "Imperial gladiator from outside the district. Earned his reputation. No interest in fame.",
-      portrait: "aurelius",
+      portrait: "lucius",
       accent: "gilded",
       purse: 100,
       tier: "booked",
@@ -727,6 +727,7 @@
       championGeneration: champ.generation || "original",
       predecessorId: champ.predecessorId || null,
       specialMove: champ.specialMove || null,
+      combatMod: champ.combatMod || null,
     };
   }
 
@@ -750,5 +751,6 @@
     originalStatus: originalStatus,
     fightCardForChampion: fightCardForChampion,
     generateProceduralChampion: generateProceduralChampion,
+    combatModifier: id => PROC_MODIFIERS.find(m=>m.id===id),
   };
 })();

@@ -595,6 +595,8 @@
         );
       }
     }
+    base.brotherhood.barracksLevel=Math.min(3,Math.max(0,base.brotherhood.barracksLevel|0));
+    if (!["step","chant","steel"].includes(base.brotherhood.drill)) base.brotherhood.drill="step";
     if (raw.bloodGames && typeof raw.bloodGames === "object") {
       base.bloodGames = {
         announced: !!raw.bloodGames.announced,
@@ -962,7 +964,7 @@
   function syncWorldActFromArena() {
     const a = arenaAct();
     const order = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
-    const cur = order[worldAct()] || 1;
+    const cur = order[state.worldAct] || 1;
     const next = order[a] || 1;
     if (next > cur) {
       state.worldAct = a;
@@ -986,6 +988,7 @@
   function announceBloodGames() {
     ensureCampaignDomains(state);
     if (state.bloodGames.announced) return false;
+    state.flags["games-notice-pending"]=true;
     state.bloodGames.announced = true;
     state.bloodGames.districtAck = true;
     state.flags["blood-games"] = true;
@@ -1000,12 +1003,12 @@
       state.brotherhood = B.addJournalEntry(state.brotherhood, {
         prisoner: state.prisonerNumber | 0,
         name: (state.prisoner && state.prisoner.name) || state.fighterName || "",
-        text: "Varro announces the Blood Games. Protected champions can die. The district will not forget.",
+        text: "The Chair announces the Blood Games. Champion fates become permanent in Act IV.",
       });
     }
     showToast(
       "The Blood Games",
-      "Varro opens the cages. Champions can bleed for real. The Brotherhood is the excuse — control is the point.",
+      "The Chair opens the cages. In Act IV, kill or spare a champion and a successor takes their seat. A fresh prisoner starts on protected cards.",
       { kind: "highbox", duration: 5600, portrait: "leader" }
     );
     save(state);
@@ -1029,7 +1032,10 @@
     return Data().ACT_TITLE;
   }
 
+  const bookieName=()=>characterWho("bookie").name;
   function leaderDisplayName() {
+    const crown = window.GS_DISTRICT?.chair(state);
+    if (crown) return state.flags["act5-varro-phase2"] || state.flags["act5-varro-defeated"] ? crown : leaderNickname();
     if (state.flags["leader-named"] || state.leaderName) {
       return state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
     }
@@ -1070,7 +1076,7 @@
       return {
         id: "leader",
         name: leaderDisplayName(),
-        role: state.flags["leader-named"] ? "First Legend · Former Crown" : (L.role || "Leader of Rome"),
+        role: window.GS_DISTRICT?.chair(state) ? (state.flags["act5-varro-phase2"] ? "Former Brotherhood champion" : "Leader of Rome") : state.flags["leader-named"] ? "First Legend · Former Crown" : (L.role || "Leader of Rome"),
         hook: L.hook || "Atmosphere first. Mirror last.",
         portrait: L.portrait || "leader",
         accent: L.accent || "gilded",
@@ -1346,6 +1352,10 @@
   }
 
   function portraitKey(characterId) {
+    if (characterId==="leader" && state.flags["act5-varro-phase2"] && !window.GS_DISTRICT?.chair(state)) return "varro";
+    const champ=state.champions?.[characterId] || Seats()?.HANDCRAFTED?.[characterId];
+    if (champ?.generation==="procedural") return champ.spriteKind || "leader";
+    if (champ?.generation==="handcrafted") return characterId;
     const who = characterWho(characterId);
     if (who && who.portrait) return who.portrait;
     if (characterId === "leader") return (Data().LEADER && Data().LEADER.portrait) || "leader";
@@ -1387,7 +1397,7 @@
     figure.dataset.char = characterId || "";
     const img = document.createElement("img");
     img.src = portraitSrc(characterId);
-    img.alt = (characterWho(characterId) || {}).name || "Portrait";
+    img.alt = characterWho(characterId)?.name || state.champions?.[characterId]?.name || "Portrait";
     img.width = 512;
     img.height = 512;
     img.decoding = "async";
@@ -1551,7 +1561,7 @@
     showToast(
       title,
       "The crowd screams for blood. In the High Box, a figure rises — gilded left glove lifted in a mercy salute. " +
-        nick + " demands you live. The deal with Felix holds. For now.",
+        nick + " demands you live. The deal with "+bookieName()+" holds. For now.",
       { kind: "highbox mercy", duration: 5200, portrait: "leader" }
     );
     try {
@@ -1609,7 +1619,7 @@
     save(state);
     showToast(
       "Act IV · The Blood Games",
-      "Felix smells a payday. Varro opens the cages. Protected champions can die for real.",
+      bookieName()+" smells a payday. The High Box opens the cages. Protected champions can die for real.",
       { kind: "highbox", duration: 5200, portrait: "leader" }
     );
     return true;
@@ -1636,6 +1646,10 @@
   /** Launch Act V finale combat (Executioner → Varro), or accession if already cleared. */
   function triggerCrownFinale(opts) {
     opts = opts || {};
+    if (!opts.dialogueOnly && activeRun()?.felixPlay) {
+      showToast("Open ticket","Fight your booked opponent or cancel at the Bookie before you face the Crown.");
+      return false;
+    }
     if (!state.flags["act4"]) state.flags["act4"] = true;
     if (!state.flags["act4-fix-done"]) state.flags["act4-fix-done"] = true;
     if (!state.flags["house-cap-lifted"]) state.flags["house-cap-lifted"] = true;
@@ -1660,7 +1674,7 @@
     showToast(
       fightId === "act5-executioner" ? "Rigged Bout" : "The Chair Steps Down",
       fightId === "act5-executioner"
-        ? "Felix and the High Box send a juiced Praetorian Brute. Trapdoors. Weighted gates. Survive the house."
+        ? bookieName()+" and the High Box send a juiced Praetorian Brute. Trapdoors. Weighted gates. Survive the house."
         : "No more proxies. The Leader of Rome walks onto the sand — gilded glove still on.",
       { kind: "highbox crown", duration: 4200, portrait: "leader" }
     );
@@ -1740,6 +1754,11 @@
     if (flash) {
       flash.classList.add("is-scar");
       flash.setAttribute("data-kind", "scar");
+    }
+    const chair=window.GS_DISTRICT?.chair(state);
+    if(chair) {
+      showToast("The last Crown", "The Brotherhood knot. You know who tied it.", {kind:"highbox",portrait:"leader"});
+      return;
     }
     const name = (Data().LEADER && Data().LEADER.realName) || "Varro";
     showToast(
@@ -2722,15 +2741,20 @@
     const purse = info.purse | 0 || (Data().FIX_PURSE | 0) || 520;
     save(state);
     showHighBoxMercy();
-    /* Purse / cap toast follows after the mercy flash holds the screen. */
-    setTimeout(() => {
-      showToast(
-        "The Fix · Paid",
-        "Mercy from the Chair. +" + purse + "d. House cap lifted — high-roller tickets are open. Top-tier steel is finally in reach.",
-        { kind: "", duration: 4200, portrait: "felix" }
-      );
-    }, 2600);
+    /* The mercy receipt stays on the verdict. Do not cover it with another toast. */
     return { ok: true, purse: purse, mercy: true };
+  }
+
+  function refuseFix() {
+    if (!fixReady()) return false;
+    // The betrayal and Act V still have to be reachable on the clean win.
+    Object.assign(state.flags,{"fix-refused":true,"act4-fix-done":true,"house-cap-lifted":true});
+    state.missions.bookie.fixDone=true;
+    state.reputation.defiant=(state.reputation.defiant|0)+1;
+    Brotherhood()?.addJournalEntry(state.brotherhood,{prisoner:state.prisonerNumber,name:state.fighterName,
+      text:"Won against the fix. No hush money. The House bought the bookie's debt."});
+    save(state);
+    return true;
   }
 
   function houseCapLifted() {
@@ -2896,7 +2920,7 @@
       state.flags["mission-bookie-act4"] = true;
       showToast(
         "The Fix · Locked",
-        "Talk to Felix’s desk before the bell — lock the rigged dive. Fall pretty. Collect ugly."
+        "Choose a bout at the Bookie and lock the rigged dive before the bell."
       );
     }
     if (effects.felixBetray) {
@@ -2905,7 +2929,7 @@
       state.flags["act5-trap-set"] = true;
       if (Data().CLUES["felix-fix"]) state.clues["felix-fix"] = true;
       showToast(
-        "Felix · Betrayal",
+        bookieName()+" · Betrayal",
         "He sold you upstairs. The Crown will want a choice — pit or leash."
       );
       unlockActV();
@@ -2936,6 +2960,11 @@
           forceBeat("bookie-act5-judgment");
         }
       }, 900);
+    }
+    if (effects.felixFatePit || effects.felixFateLeash || effects.felixFateZero) {
+      state.flags["cassius-judged"]=state.bookieIdentity==="cassius";
+      for(const fate of ["pit","leash","zero"])delete state.flags["felix-fate-"+fate];
+      delete state.flags["bookie-cassius"];
     }
     if (effects.felixFatePit) {
       state.felixFate = "pit";
@@ -3148,7 +3177,7 @@
     const archive = {
       cycle: cycleCount - 1,
       at: Date.now(),
-      winningPrisoner: crownName,
+      winningPrisoner: crownName, endings,
       fallenPrisoners: preservedWall.slice(),
       rivalOutcomes: Object.assign({}, state.rivalOutcomes || {}),
       seats: JSON.parse(JSON.stringify(state.seats || {})),
@@ -3180,7 +3209,7 @@
     state.felixFate = fate;
     state.leaderName = leaderName;
     state.previousCrownName = crownName;
-    state.endings = endings;
+    state.endings = {};
     state.attitude = attitude;
     state.reputation = reputation;
     state.clues = cluesKeep;
@@ -3246,11 +3275,11 @@
     save(state);
     closeStory();
     showToast(
-      "New Cycle · " + cycleCount,
+      "New Cycle · " + (cycleCount+1),
       "A new generation. The Six return. Campaign history archived. " +
         (state.bookieIdentity === "cassius" ? "Cassius holds the slate. " : "Felix is still in town. ") +
         (state.yardIdentity === "rufus" ? "Rufus has the Yard." : "Bran's post waits."),
-      { kind: "", duration: 5200, portrait: state.yardIdentity === "rufus" ? "bran" : "felix" }
+      { kind: "", duration: 5200, portrait: state.yardIdentity === "rufus" ? "rufus" : "bookie" }
     );
     return state;
   }
@@ -3279,7 +3308,10 @@
     function tick() {
       if (session.revealToken !== token) return;
       i = Math.min(total, i + step);
+      const transcript=lineEl.parentElement;
+      const follow=transcript && transcript.scrollTop+transcript.clientHeight>=transcript.scrollHeight-3;
       renderLineContent(lineEl, fullText, i, i < total);
+      if(follow)transcript.scrollTop=transcript.scrollHeight;
       if (i < total) {
         const ch = fullText.charAt(i - 1);
         if (/[A-Za-z0-9“”']/.test(ch)) playVoicePip(characterId);
@@ -3321,7 +3353,8 @@
     const stage = el("div", "story-stage" + (beat.stageClass ? (" " + beat.stageClass) : "") +
       (beat.character === "leader" ? " crown-stage" : "") +
       (state.flags["crown-scar-revealed"] && beat.character === "leader" ? " is-scar" : ""));
-    const portraitId = beat.character === "leader" ? "leader" : beat.character;
+    const portraitId = beat.id==="leader-act5-reveal" && !window.GS_DISTRICT?.chair(state) && session.lineIndex>=2 ?
+      "varro" : beat.character;
     const bustCls = "dialogue-bust" + (beat.character === "leader" ? " flash-bust" : "") +
       (beat.id && /scar|crown|leader-act5/i.test(beat.id) ? " crown-bust" : "");
     const bust = makePortraitImg(portraitId, bustCls);
@@ -3355,7 +3388,7 @@
     rolePill.appendChild(el("span", "role-pill", who.role));
     if (beat.character === "leader") {
       if (state.flags["crown-scar-revealed"]) {
-        rolePill.appendChild(el("span", "bond-pill", "Torn-shackle scar"));
+        rolePill.appendChild(el("span", "bond-pill", window.GS_DISTRICT?.chair(state) ? "Brotherhood knot" : "Torn-shackle scar"));
       }
     } else if (isRival) {
       const slot = ensureRival(beat.rival || beat.character);
@@ -3428,8 +3461,7 @@
         b.appendChild(el("span", "choice-text", label));
         actions.appendChild(b);
       });
-      const n = beat.choices.length;
-      const keys = n >= 4 ? "1 / 2 / 3 / 4" : (n >= 3 ? "1 / 2 / 3" : "1 / 2");
+      const keys=beat.choices.map((_,i)=>i+1).join(" / ");
       hintText = keys + " · choose · Esc close";
     } else {
       const done = el("button", "story-btn primary", "Back to the street");
@@ -3450,6 +3482,9 @@
     card.appendChild(foot);
     stage.appendChild(card);
     root.appendChild(stage);
+    // The choice list takes height from the transcript. Keep the newest
+    // speaker in view when it appears, including instant/reduced-motion text.
+    lines.scrollTop=lines.scrollHeight;
 
     if (revealing && currentLineEl) {
       startLineReveal(currentLineEl, currentLineText, bust, beat.character);
@@ -3461,11 +3496,23 @@
 
   function materializeBeat(beat) {
     if (!beat) return null;
-    const w = beat.when || {};
     let lines = beat.lines || [];
+    const w = beat.when || {};
     /* Later prisoners who already saw the scar still fight full Phase 1 → reveal → Phase 2.
        Add one chilling echo naming the previous salute — never a skip. */
-    if (beat.id === "leader-act5-reveal" && state.hasSeenVarroReveal) {
+    const chair=window.GS_DISTRICT?.chair(state);
+    const successor = chair && beat.id.startsWith("leader-act5-");
+    const broker = state.bookieIdentity==="cassius" && (beat.character==="bookie" || beat.id.startsWith("leader-act5-"));
+    const rufus = state.yardIdentity==="rufus" && beat.character==="yard";
+    if (successor && beat.id==="leader-act5-reveal") {
+      lines=[
+        "The bar empties. The glove drops into the sand.",
+        "A strip of cloth circles the wrist. You know the stitches. Every prisoner in the Barracks learns that knot.",
+        "Beneath the mask is "+chair+". The name on the last page of the Brotherhood journal.",
+        "“I took this seat from the last champion. I kept it because I knew what the next one would have to do.”",
+        "The old salute. This time the whole yard answers."
+      ];
+    } else if (beat.id === "leader-act5-reveal" && state.hasSeenVarroReveal) {
       const prev = lastFallenPrisoner() || lastFallen();
       const echo = prev && prev.reachedVarroPhase2
         ? "He looks past you for a breath — at a ghost only he can see. “" +
@@ -3473,13 +3520,51 @@
         : "Something in his eyes already knows your chain number. He still makes you empty the bar.";
       lines = lines.slice(0, 3).concat([echo], lines.slice(3));
     }
+    if (successor && beat.id==="leader-act5-accession") {
+      lines=[chair+" kneels. The strip of cloth is in your hand now.",...lines.slice(1)];
+    }
+    if (beat.id==="bookie-act5-judgment" && state.flags["fix-refused"]) {
+      lines=[lines[0],lines[1],"“I paid for your victory. Every coin. Doesn’t that make us partners?”",...lines.slice(3)];
+    }
+    if (rufus && beat.id==="yard-act5-promote") {
+      lines=["Rufus has his father’s old spear across his knees.",
+        "“The last Crown gave my father a post at the door. He could hear everything from there.”",
+        "“If I take the watch, I want the key to the cells as well.”"];
+    }
+    if (beat.id==="smith-act5-heartbreak" && state.rivalPerks?.throneCompanion) {
+      lines=lines.concat(state.romancePartnerId==="sabina"
+        ? ["Sabina takes her hand out of yours. “I loved the one who tore up my debt. Whose names did you just sign in my place?”",
+           "She takes the blank order book. “I’ll be at the gate when the twenty arrive. You can tell each one yourself.”"]
+        : ["Sabina puts her torn deed beside the order. “I was one name on a page like this.”",
+           "“Keep the chair. I’ll take the first watch at the cells.”"]);
+    }
+    if (beat.id==="bookie-act4-betrayal" && state.flags["fix-refused"]) {
+      lines=["The bookie draws a thick line through your name. The chalk snaps.",
+        "“You took the win. I took the loss. Guess who bought my debt.”",
+        "A seal of red wax sits on the counter. The High Box has your next fight."];
+    }
+    // Let the six regulars notice the current seat without displacing quests.
+    if (window.GS_DISTRICT && Brotherhood().TOWN_IDS.includes(beat.character) && !beat.rival && !beat.id.includes("act5")) {
+      const D=window.GS_DISTRICT;
+      const notes=D.occupants(state).map(c=>D.rumor(beat.character,c)).filter(Boolean);
+      const clock=D.localWords(beat.character,worldAct(),arenaAct());
+      if(clock)notes.unshift(clock);
+      if(notes.length)lines=[notes[(state.prisonerWins|0)%notes.length],...lines];
+    }
+    const adapt=line=>{
+      if (successor) line=line.replace(/VARRO — THE FIRST LEGEND/g,()=>chair.toUpperCase()+" — THE LAST CROWN")
+        .replaceAll("VAR-RO",()=>chair.toUpperCase()).replace(/\bVarro\b/g,()=>chair);
+      if (broker) line=line.replace(/\bFelix\b/g,"Cassius");
+      if (rufus) line=line.replace(/\bBran\b/g,"Rufus");
+      return line;
+    };
     return Object.assign({}, beat, {
-      lines: fillLines(lines),
+      lines: fillLines(lines).map(adapt),
       echo: !!w.afterEcho,
       reactive: !!(w.lastBout || w.lastBet || w.gearUpgraded),
       choices: (beat.choices || []).map((c) => Object.assign({}, c, {
-        text: fillRaw(c.text),
-        reply: c.reply ? fillLines(c.reply) : c.reply,
+        text: adapt(fillRaw(c.text)),
+        reply: c.reply ? fillLines(c.reply).map(adapt) : c.reply,
       })),
     });
   }
@@ -4088,6 +4173,11 @@
   function spawnRivalFight(rivalId) {
     if (!rivalId || !(Data().RIVALS || {})[rivalId]) return false;
     const fightId = rivalFightId(rivalId);
+    const ticket=activeRun()?.felixPlay;
+    if(ticket?.fightId && ticket.fightId!==fightId) {
+      showToast("Open ticket","Cancel your ticket at the Bookie before switching bouts.");
+      return false;
+    }
     ensureRival(rivalId);
     state.pendingRivalFight = fightId;
     save(state);
@@ -4393,7 +4483,7 @@
       } else if (state.flags["palace-bait-ready"] || m.palaceReady) {
         line += " · drunk official inbound";
       } else if (act4) {
-        line += " · stitching Felix + glove + Legend";
+        line += " · stitching "+bookieName()+" + glove + Legend";
       } else if (act3) {
         line += " · VIP bait for the palace";
       }
@@ -4469,6 +4559,13 @@
 
     const stage = el("div", "story-stage ledger-stage");
     const card = el("div", "story-card ledger-card");
+    const links=el("nav","ledger-links");
+    for(const [title,op] of [["Barracks","barracks"],["Six Seats","seats"],["Close ×","close"]]){
+      const link=el("button","",title);
+      link.type="button";link.dataset.story=op;links.appendChild(link);
+    }
+    card.appendChild(links);
+    const addLink=btn=>links.insertBefore(btn,links.lastElementChild);
     card.appendChild(el("p", "story-kicker", "District Ledger · Act " + actNumber() + " · " + actTitle()));
     card.appendChild(el("h2", "story-name", "The street remembers"));
     card.appendChild(el("p", "story-role",
@@ -4517,16 +4614,16 @@
           " — " + (state.crownComplete
             ? "Cycle complete. The Chair has a new face — yours."
             : state.flags["act5-crowned"]
-              ? "You sit the Chair. Judge Felix. Face the endings."
+              ? "You sit the Chair. Judge "+bookieName()+". Face the endings."
               : "Face-to-face with the High Box. The glove comes off.") +
-          (state.cycleCount ? (" · Cycle " + state.cycleCount) : "")));
+          (state.cycleCount ? (" · Cycle " + (state.cycleCount+1)) : "")));
       } else if (state.flags["act4"]) {
         const cap = (Data().HOUSE_CAP_ACT4 | 0) || 250;
         missions.appendChild(el("p", "ledger-chapter",
           "Chapter · Act IV · " + (Data().ACT4_TITLE || "The Fix") +
           " — " + (houseCapLifted()
             ? ("High-roller limits open (house max " + cap + "d).")
-            : "Felix’s rigged dive can break the 60d house cap.") +
+            : bookieName()+"’s rigged dive can break the 60d house cap.") +
           " " + leaderNickname() + " is about to speak with a hand."));
       } else if (state.flags["act3"]) {
         missions.appendChild(el("p", "ledger-chapter",
@@ -4575,6 +4672,8 @@
     const attitude = el("div", "ledger-block");
     attitude.appendChild(el("h3", null, "Your edge"));
     attitude.appendChild(el("p", null, ATTITUDE.map((k) => k + " " + (state.attitude[k] | 0)).join(" · ")));
+    const standing=window.GS_DISTRICT?.personality(state);
+    if(standing)attitude.appendChild(el("p","ledger-chapter",standing.label+" · "+standing.bonus));
     attitude.appendChild(el("p", "dim", "Voice · " + REPUTATION.map((k) => k + " " + ((state.reputation && state.reputation[k]) | 0)).join(" · ")));
     card.appendChild(attitude);
 
@@ -4648,6 +4747,7 @@
         const occ = seatState && seatState.occupantId;
         const champ = S.championMeta(occ, state.champions);
         const li = el("li", "seat-row");
+        if (champ) li.appendChild(makePortraitImg(occ,"bh-face"));
         li.appendChild(el("b", null, seatMeta.title));
         const rec = (champ && champ.record) || { wins: 0, losses: 0 };
         const hist = (seatState && seatState.history) || [];
@@ -4779,17 +4879,17 @@
       const crownBtn = el("button", "story-btn primary crown-cta", "Face the Crown");
       crownBtn.type = "button";
       crownBtn.dataset.story = "crown-finale";
-      card.appendChild(crownBtn);
+      addLink(crownBtn);
     }
     if (state.crownComplete || endingsComplete()) {
       const epi = el("button", "story-btn primary crown-cta", "Crown Epilogue");
       epi.type = "button";
       epi.dataset.story = "crown-epilogue";
-      card.appendChild(epi);
+      addLink(epi);
     }
     if ((state.cycleCount | 0) > 0) {
       card.appendChild(el("p", "dim",
-        "New Cycle " + state.cycleCount +
+        "New Cycle " + (state.cycleCount+1) +
         " · Bookie: " + ((characterWho("bookie") || {}).name || "Felix") +
         " · Yard: " + ((characterWho("yard") || {}).name || "Bran")));
     }
@@ -4801,6 +4901,7 @@
     card.appendChild(el("p", "story-hint", "Esc · close"));
     stage.appendChild(card);
     root.appendChild(stage);
+    links.firstChild.focus();
   }
 
   function paintCrownEpilogue() {
@@ -4826,7 +4927,7 @@
     const card = el("div", "story-card ledger-card crown-card accent-gilded");
     card.appendChild(el("p", "story-kicker",
       "Act V · " + (Data().ACT5_TITLE || "The Crown") + " · Cycle Summary" +
-      ((state.cycleCount | 0) ? (" · Cycle " + state.cycleCount) : "")));
+      ((state.cycleCount | 0) ? (" · Cycle " + (state.cycleCount+1)) : "")));
     card.appendChild(el("h2", "story-name", "The weight closes"));
     card.appendChild(el("p", "story-role",
       leaderDisplayName() + " yielded. The sand still wants tickets. The High Box has a new face."));
@@ -4839,22 +4940,26 @@
     const rows = [
       ["Kaeso", state.endings && state.endings.kaeso, "Twenty prisoner blades by morning. The hinge hook is empty."],
       ["Livia", state.endings && state.endings.livia, "Asked you to keep the worst off her patients."],
-      ["Bran", state.endings && state.endings.bran, "Personal guard. Steady pay. Kids eat."],
+      [characterWho("yard").name, state.endings && state.endings.bran,
+        state.yardIdentity==="rufus" ? "He stands his father’s watch, with the keys to the cells." : "Personal guard. Steady pay. Kids eat."],
       ["Nix", state.endings && state.endings.nix, "Stool by the rail. Leading the cheer."],
       ["Mara", state.endings && state.endings.mara, "Poured for the new Crown. Same pour."],
-      ["Felix", state.flags["felix-fate-done"],
+      [state.flags["cassius-judged"] ? "Cassius" : "Felix", state.flags["felix-fate-done"],
         state.felixFate === "pit" ? "Thrown to the pit. Cassius takes the stall."
           : state.felixFate === "leash" ? "Spared on a short leash. Runs your books."
             : state.felixFate === "zero" ? "Zeroed out. Hustling under your shadow."
               : "Judgment pending."],
       ["Sabina", sabinaThrone || !!(state.endings && state.endings.sabina),
-        sabinaThrone ? "Ride-or-die. Debt ledger torn. Beside you at the throne."
+        sabinaThrone ? "She leaves the throne to stand watch at the cells. Twenty blades, twenty names she will make you learn."
           : (state.flags["sabina-fallen"] ? "Fallen in Act IV. Empty cup at Mara’s."
             : "Still writing her own deed — or already gone.")],
       ["Titus", titusCap || !!state.flags["titus-fallen"],
         titusCap ? "Street captain under your Chair. Loyal right-hand on the grates."
           : (state.flags["titus-fallen"] ? "Went out grinning. Empty spot by the grates."
             : "Still hungry on the ladder.")],
+      ["Decimus", !!state.rivalPerks?.veteranKeepsake || !!state.flags["decimus-spared"],
+        state.rivalPerks?.veteranKeepsake ? "His buckle carries a veteran’s answer to Varro’s old salute. The next prisoner will wear it." :
+          state.flags["decimus-spared"] ? "He chose his own corner. No orders from the Box." : "The veteran waits."],
       ["Aurelius", aureliusWreck || !!state.flags["aurelius-fallen"] || !!state.flags["aurelius-gilded-trophy"],
         aureliusWreck ? "Lotus-dust wreck in the back corner — spilling High Box secrets between hits."
           : (state.flags["aurelius-fallen"] || state.flags["aurelius-gilded-trophy"]
@@ -4872,11 +4977,11 @@
     card.appendChild(endings);
 
     card.appendChild(el("p", null,
-      "The Chair changed hands without a duel in the sand. The warrants still arrive by morning."));
+      "The duel is over. The warrants still arrive by morning."));
 
     if (!endingsComplete()) {
       card.appendChild(el("p", "dim",
-        "Talk through remaining endings in town (Forge, Clinic, Yard, Market, Tavern) after judging Felix."));
+        "Visit the Smith, Healer, Yard, Market and Tavern after judging the bookie."));
     }
 
     if (state.crownComplete || endingsComplete()) {
@@ -5326,6 +5431,7 @@
     titles.appendChild(el("p", "hub-portrait-sub", bond ? ("Bond · " + bond) : who.hook));
     head.appendChild(titles);
     h3.replaceWith(head);
+    window.GS_DISTRICT?.notes(head,charId,state);
   }
 
   function decorateHubTabs(row) {
@@ -5371,6 +5477,10 @@
       ledger.dataset.story = "ledger";
       row.appendChild(ledger);
     }
+    if (!row.querySelector("[data-story=barracks]")) {
+      const barracks=el("button","hub-btn story-tab","Barracks");
+      barracks.dataset.story="barracks";barracks.type="button";row.appendChild(barracks);
+    }
   }
 
   function decorateHub(dock, run, sheet) {
@@ -5399,6 +5509,15 @@
     const row = dock.querySelector(".hub-row");
     ensureBookieAndLedgerTabs(row);
     decorateHubTabs(row);
+    if (sheet==="gate" && state.flags["games-notice-pending"]) {
+      const notice=el("div","games-notice");
+      notice.appendChild(makePortraitImg("leader","bh-face"));
+      notice.appendChild(el("p",null,"Blood Games · From Act IV, your choice to kill or spare changes a Seat for good. A new prisoner still starts on protected cards."));
+      const done=el("button","hub-btn","Understood");
+      done.type="button";
+      done.addEventListener("click",()=>{delete state.flags["games-notice-pending"];save(state);notice.remove()});
+      notice.appendChild(done);dock.querySelector(".hub-sheet")?.prepend(notice);
+    }
 
     row && row.querySelectorAll("button[data-act='open']").forEach((btn) => {
       const hubId = btn.dataset.arg;
@@ -5514,6 +5633,18 @@
       openTalk(t.dataset.char, window.__GS_STORY_RUN || null);
       return true;
     }
+    if (op==="barracks") {
+      dismissToast();dismissHighBoxFlash(true);
+      const root=overlay();
+      clearScene(root);root.hidden=false;root.dataset.open="barracks";
+      session.beat={id:"__barracks__",lines:[]};
+      window.GS_DISTRICT.barracks(root,state,window.__GS_STORY_RUN);
+      return true;
+    }
+    if (op==="seats") {
+      overlay().querySelector(".ledger-seats")?.scrollIntoView({block:"start"});
+      return true;
+    }
     if (op === "ledger") {
       paintLedger();
       return true;
@@ -5527,7 +5658,8 @@
       return true;
     }
     if (op === "new-cycle") {
-      startNewCycle({ force: !!state.crownComplete || endingsComplete() });
+      if (startNewCycle({ force: !!state.crownComplete || endingsComplete() }))
+        window.dispatchEvent(new CustomEvent("new-brotherhood-cycle"));
       return true;
     }
     if (op === "skip-reveal") {
@@ -5566,6 +5698,12 @@
 
   function handleKey(e) {
     if (!isOpen()) return false;
+    if (session.beat.id==="__barracks__") {
+      if(e.code==="Escape")overlay().querySelector(".bh-back").click();
+      const pin=overlay().querySelectorAll(".bh-pin")[Number(e.key)-1];
+      if(pin && !overlay().querySelector(".bh-detail"))pin.click();
+      return true;
+    }
     if (e.code === "Escape") {
       closeStory();
       return true;
@@ -5637,6 +5775,7 @@
       oddsHacker: !!(perks.oddsHacker || state.flags["quintus-odds-hacker"]),
       arenaSaboteur: !!(perks.arenaSaboteur || state.flags["quintus-arena-sabotage"]),
       streetCaptain: !!(perks.streetCaptain || state.flags["titus-street-captain"]),
+      veteranKeepsake: keep,
       throneCompanion: !!(perks.throneCompanion || state.flags["sabina-throne"]),
       drugWreck: !!(perks.drugWreck || state.flags["aurelius-drug-wreck"]),
     };
@@ -5728,6 +5867,7 @@
     beginAct5Accession: beginAct5Accession,
     startNewCycle: startNewCycle,
     completeFixDive: completeFixDive,
+    refuseFix,
     houseCapLifted: houseCapLifted,
     fixReady: fixReady,
     actNumber: actNumber,

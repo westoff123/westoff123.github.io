@@ -323,7 +323,7 @@ Rome maintains **six champion positions** (seats). Titles belong to the seats, n
 - After handcrafted successors are resolved → procedural champions (stable across reload).
 - Dead originals never return as active opponents this campaign. Spared originals remain in the district as allies/civilians.
 - **Rival-beats-you lines** for all six originals (+ successor lines).
-- Dialogue traits stay out of combat stats (deferred). Sprite/frame work stays Easton’s lane.
+- A clear reputation changes how the district treats the prisoner. Training Yard and Ledger show the active perk.
 
 | ID | Name | Hook | Exclusive signature |
 | --- | --- | --- | --- |
@@ -457,9 +457,7 @@ See **Rival signature moves** above for Measured Feint and the other five exclus
 
 ---
 
-## 6. Future Gameplay & Feature Notes (Not Built Yet)
-
-These are **design locks / backlog**, not current scope.
+## 6. Career and continuity
 
 ### Rival permadeath / Six Seats / Blood Games
 
@@ -473,15 +471,15 @@ These are **design locks / backlog**, not current scope.
 - Glove / torn-shackle scar / name reveal at the 0% fakeout beat.
 - Defeat → “I hope you're stronger than I was.” → Chair / Felix / endings / New Cycle.
 
-### Post-freedom betting system (via Felix)
+In Cycle 2 and beyond the previous champion wears the glove. The stitch in the Brotherhood wrist wrap reveals who took the Chair. The two phases and the last line stay intact.
 
-Once free (or as King / High Box continuity):
+A spared Aurelius leaks the Executioner’s trap schedule. The buckle taken from Decimus carries the answer to Varro’s old salute. A spared Sabina sees the order for twenty blades and takes first watch at the cells. If this prisoner is her lover, she asks whose names they signed in her place.
 
-- Bet gold on bouts
-- Spend gold to buy **pre-fight advantages**
-- Intentionally **throw fights** for big payouts
+### Post-freedom betting
 
-Tie this to Felix’s Act V choice (leash vs replacement bookie).
+The Bookie takes one ticket on a named career bout alongside the spectator board. Back yourself, buy an edge, or take a dive. Felix on a leash offers better win odds and cheaper edges. Cassius pays extra for a fall and takes a larger cut elsewhere.
+
+The Chair signed a reprieve before the Rigged Dive. Losing takes the fighter to Livia with 25 HP and the promised purse. Winning earns the regular fight money and a point of Defiance. The bookie owes the House, which buys the debt. Both outcomes lead to betrayal.
 
 ### Act I minor cleanup notes
 
@@ -514,21 +512,21 @@ Landed in code (Act I alignment + Act II missions pass):
 - Kaeso’s son (not brother) is locked.
 - Bran’s vacation / son-as-guard is the intentional “small happy” counterweight.
 - Felix never gets a tragic backstory that excuses the hustle.
-- Act V **Rigged Executioner + two-phase Varro finale** are **in code**; do not re-defer them. Post-freedom betting remains deferred.
+- Act V **Rigged Executioner + two-phase Varro finale** are **in code**; do not re-defer them. The Bookie takes post-freedom wagers.
 - Act V accession / Felix fate / New Cycle continuity are **in code**; do not re-defer those beats.
-- Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. Leader’s revealed name: **Varro** (not Lucius Varro the marble rival).
+- Replacement bookie name after Felix’s pit death: **Cassius**. Bran’s son on NG+ Yard: **Rufus**. The first masked Leader is **Varro**. Lucius Varro is a separate marble rival.
 - Six named rivals are **canon**. **Fights 1–4 mercy streak** + **Drusus fight-5 mandatory kill / crowd betrayal** + **Act IV Spare/Kill** (both rewarded; Kill = fallen) are locked.
 - Aurelius Act IV is a **Spare/Kill centerpiece** (spare → drug-wreck comedy; kill → gilded trophy) — not clinic-only anti-mercy.
-- All six rival **signature moves** are exclusive; no sprite/frame animation changes for them.
+- Keep the signature moves readable. Each of the six successors has a distinct tell and a recovery window.
 - Rival-beats-you taunts for all six are locked in `RIVAL_VICTORY_LINES`.
 - **Brotherhood / Six Seats / Blood Games** locked (VERSION **13**): permanent campaign outcomes, arena re-climb every prisoner, dual relationships, seat successors, no Executioner / Varro Phase 1 skips. See `ARCHITECTURE.md`.
-- Dialogue traits stay out of combat stats until a later pass.
-- Ending redesign deferred — preserve Varro’s final line: “I hope you're stronger than I was.”
+- Two points and a unique lead activate a dialogue trait. See `ARCHITECTURE.md` for effects.
+- Each outgoing champion says “I hope you're stronger than I was.”
 
 ---
 
 ### District street events (Acts I–V)
 
-Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. Dialogue personality traits are **not** wired into combat yet.
+Nine grounded Roman street / district moments fire **between bouts** when the player returns to the hub (at most one per return, act-gated, `once` per cycle). Data: `STREET_EVENTS` in `story-data.js`. Engine: `tryStreetEvent` / `triggerStreetEvent` / `listStreetEvents` in `story.js`. Ledger lists lived-through street moments; overheard lines react after key callbacks. The six town regulars react to each named successor and remember when the district is ahead of the current climb.
 
 *Last updated: Brotherhood / Six Seats / Blood Games; VERSION 13. Prior: New Prisoner season (V12); Act V Varro; Act IV Spare/Kill.*

@@ -81,24 +81,24 @@
     realName: "Varro",
   };
 
-  /** NG+ bookie swap after Felix is thrown into the pit. Reuses felix portrait. */
+  /** NG+ bookie swap after Felix is thrown into the pit. */
   const CASSIUS = {
     id: "cassius",
     name: "Cassius",
     role: "Town Bookie",
     hook: "New chalk. Same hunger. Heard the previous guy made a bad bet.",
-    portrait: "felix",
+    portrait: "cassius",
     accent: "gilt",
     scene: "district",
   };
 
-  /** NG+ Yard swap after Bran is promoted to personal guard. Reuses bran portrait. */
+  /** NG+ Yard swap after Bran is promoted to personal guard. */
   const RUFUS = {
     id: "rufus",
     name: "Rufus",
     role: "Yard Guard",
     hook: "Bran’s son. Fresh shift. Same sundial. Steady pay talk at home.",
-    portrait: "bran",
+    portrait: "rufus",
     accent: "torch",
     scene: "district",
   };
@@ -4067,7 +4067,7 @@
       lines: [
         "Felix looks illegally rich. Silk that knows senators.",
         "“Big job. You lose pretty. Crowd screams blood. My friend upstairs — {leaderNick} — demands mercy. Per our deal.”",
-        "“You walk fat. House cap dies. I walk richer. Everybody eats.”",
+        "“The Chair sealed your reprieve before the bell. Lose and the guards carry you to Livia, even if every thumb points down. Win and you tear up my payout.”",
       ],
       choices: [
         {

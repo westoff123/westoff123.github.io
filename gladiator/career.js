@@ -449,7 +449,7 @@
       kicker: "Act V · Bout 1",
       title: "High Box Executioner",
       risk: "Rigged sand",
-      tagline: "Felix and the High Box juice a Praetorian Brute. Trapdoors. Weighted gates. Dirty house.",
+      tagline: "The bookie and the High Box juice a Praetorian Brute. Trapdoors. Weighted gates. Dirty house.",
       sub: "Rome's last proxy before the Chair.",
       tip: "Watch the sand — trapdoors open under lazy feet. Punish the slam recovery.",
       purse: 0,
@@ -710,7 +710,7 @@
     valeriaNeedleLunge: {
       superArmor: true,
       phases: [
-        { t: 0.14, tag: "windup", flare: 0.1, cock: 1.05, armor: 0.75, telegraph: cone(30, 1.05, "#e23b32") },
+        { t: 0.24, tag: "windup", flare: 0.14, cock: 1.05, armor: 0.75, telegraph: cone(30, 1.05, "#e23b32") },
         { t: 0.08, tag: "strike", move: 200, armor: 0.75, hit: hitCone(32, 1.15, { dmg: 14, kb: 140, hitstun: 0.22, stagger: 0.34, blockStam: 8 }) },
         { t: 0.46, tag: "recover" },
       ],
@@ -1018,6 +1018,30 @@
     },
   };
 
+  // Only the successors use these patterns. A retreat and its throw share
+  // one pattern so a second random roll cannot silently cancel the throw.
+  PATTERNS.muscaBait={phases:[
+    {t:.34,tag:"gap",retreat:86,sigCall:"FAKE RETREAT!",sigColor:"#ff84cc"},
+    {t:.44,tag:"windup",track:.16,flare:.15,cock:.7,knife:true,telegraph:{shape:"lane",length:94,width:13,color:"#ff84cc"}},
+    {t:.09,tag:"strike",hit:{shape:"lane",length:94,width:13,dmg:9,chip:2,kb:62,hitstun:.15,stagger:.5,blockStam:6}},
+    {t:.56,tag:"recover"}]};
+  PATTERNS.mariusRush={superArmor:true,phases:[
+    {t:.66,tag:"windup",track:.24,flare:.20,armor:.4,cock:.8,sigCall:"SHIELD CHARGE!",sigColor:"#ffb377",telegraph:{shape:"lane",length:84,width:24,color:"#ff9e51"}},
+    {t:.30,tag:"strike",move:222,armor:.4,hit:{shape:"circle",range:12,persist:true,dmg:16,kb:145,hitstun:.21,guardbreak:true,blockDmg:8,stagger:.55}},
+    {t:.84,tag:"recover"}]};
+  PATTERNS.euclidRead={phases:[
+    {t:.49,tag:"windup",track:0,flare:.16,cock:1.1,sigCall:"PREDICTIVE CUT!",sigColor:"#ffde75",telegraph:cone(46,1.08,"#ffde75")},
+    {t:.13,tag:"strike",hit:hitCone(46,1.08,{dmg:14,kb:95,hitstun:.19,chip:4,stagger:.5,blockStam:9})},
+    {t:.57,tag:"recover"}]};
+  PATTERNS.cassianScript={showboat:true,phases:[
+    {t:.28,tag:"windup",track:.15,flare:.12,cock:1.2,sigCall:"SCRIPTED FLOURISH!",sigColor:"#ff83be",telegraph:{shape:"ring",range:21,color:"#ff83be"}},
+    {t:.51,tag:"pose",telegraph:{shape:"ring",range:23,color:"#ffbd53"}},
+    {t:.09,tag:"gap",showboatFinish:true},{t:.47,tag:"recover"}]};
+  PATTERNS.luciusGuard={superArmor:true,phases:[
+    {t:.37,tag:"windup",guardRaise:true,armor:.55,sigCall:"ADAPTIVE GUARD!",sigColor:"#ffd36d",telegraph:{shape:"ring",range:16,color:"#ffd36d"}},
+    {t:.71,tag:"guard",counter:"aureliusJudgment",telegraph:{shape:"ring",range:21,color:"#ffd36d"}},
+    {t:.6,tag:"recover"}]};
+
   const KINDS = {
     retiarius: { sprite: "retiarius", hp: 84, speed: 42, r: 8, prefer: 50, think: 0.3, weapon: { len: 20, thick: 1, color: "#9aa3b2", edge: "#ff3db8", barbed: true } },
     murmillo: { sprite: "murmillo", hp: 116, speed: 30, r: 10, prefer: 26, think: 0.34, weapon: { len: 16, thick: 2, color: "#d5dbe6", edge: "#050308", jagged: true } },
@@ -1081,6 +1105,8 @@
   }
 
   function pick(e, ctx) {
+    if (e.kind==="euclid" && ctx.repeating && e.lastPat!=="euclidRead")return "euclidRead";
+    if (e.kind==="lucius" && ctx.repeatedTool && e.lastPat!=="luciusGuard")return "luciusGuard";
     const d = ctx.dist;
     const mash = ctx.swings >= 3 && d < 46;
     const blocking = ctx.blocking;
@@ -1204,7 +1230,7 @@
     if (e.kind === "musca") {
       /* Fake retreat bias — sand kick backs off, then a throw if you chase. */
       return weighted(e, [
-        ["titusSand", mash || d < 34 ? 9 : 4],
+        ["muscaBait", d < 52 ? 9 : 2],
         ["titusDirty", blocking ? 6 : 4],
         ["javelinThrow", d > 36 ? 7 : 2],
         ["rushDash", d > 40 ? 3 : 2],
@@ -1214,7 +1240,7 @@
     if (e.kind === "marius") {
       /* Shield charge + disciplined sequences. */
       return weighted(e, [
-        ["vetLunge", d > 36 || blocking ? 8 : 3],
+        ["mariusRush", d > 36 || blocking ? 8 : 4],
         ["decimusBrace", mash || blocking ? 7 : 3],
         ["vetCombo", 6],
         ["vetGuard", mash && !blocking ? 3 : 1.2],
@@ -1223,7 +1249,7 @@
     if (e.kind === "euclid") {
       /* Predictive feints — higher Measured Feint weight than Quintus. */
       return weighted(e, [
-        ["quintusFeint", blocking ? 11 : (mash ? 8 : 6.5)],
+        ["euclidRead",ctx.repeating ? 16 : 5], ["quintusFeint",blocking ? 6 : 2],
         ["quintusCut", 4],
         ["vetLunge", d > 46 ? 4 : 2],
         ["vetGuard", mash && !blocking ? 4 : 1.2],
@@ -1232,7 +1258,7 @@
     if (e.kind === "cassian") {
       /* Crowd-dependent showboat — pose when the sand is quiet, panic-wall when mashed. */
       return weighted(e, [
-        ["drususShowboat", d > 34 && !mash ? 7 : 2.2],
+        ["cassianScript",ctx.hype>=65 ? 10 : 5],
         ["drususBow", 5],
         ["shieldBash", blocking ? 5 : 3],
         ["shieldHook", 4],
@@ -1249,7 +1275,7 @@
         ["aureliusFury", low ? 8 : 2],
         ["aureliusJudgment", 5],
         ["aureliusSpear", d > 48 || blocking ? 6 : 2],
-        ["varroAegis", mash ? 8 : 1.6],
+        ["luciusGuard",ctx.repeatedTool || mash ? 14 : 3],
       ]);
     }
     if (e.kind === "executioner") {
@@ -1523,7 +1549,12 @@
     sheet.appendChild(el("p",null,"Purses in denarii. Under Fire adds firebombs for 50% more base pay."));
     offers.forEach(f=>{
       const box = el("div","fight-card" + (f.booked ? " booked" : ""));
-      const portrait = window.GS_ASSETS?.portrait(f.kind);
+      const portrait = f.storyRival && window.GS_STORY ? document.createElement("img") : window.GS_ASSETS?.portrait(f.kind);
+      if (portrait && f.storyRival && window.GS_STORY) {
+        portrait.className="portrait seat-photo";
+        portrait.src=window.GS_STORY.portraitSrc(f.storyRival);
+        portrait.alt="";
+      }
       if (portrait) box.appendChild(portrait);
       const badge = el("small","risk",f.kicker + " / " + f.risk);
       const memory = Glory.scout(run,f);
@@ -1537,14 +1568,16 @@
       }
       if(f.kind==="varro" && run.rivalHeat) box.appendChild(el("span",null,"Your boasts have made him faster."));
       const actions = el("div","offers");
-      actions.appendChild(actButton("Fight · " + purseFor(run,f,false),"fight",f.id,false));
-      if (f.kind !== "vesper") actions.appendChild(actButton("Under fire · " + purseFor(run,f,true),"fire",f.id,false));
+      const locked=!!(run.felixPlay?.fightId && run.felixPlay.fightId!==f.id);
+      if (run.felixPlay) box.appendChild(el("p","ticket-tag",locked ? "Cancel your other ticket at the Bookie first." : "Ticket · "+run.felixPlay.type));
+      actions.appendChild(actButton("Fight · " + purseFor(run,f,false),"fight",f.id,locked));
+      if (f.kind !== "vesper") actions.appendChild(actButton("Under fire · " + purseFor(run,f,true),"fire",f.id,locked));
       box.appendChild(actions);
       sheet.appendChild(box);
     });
     const endless = el("div","fight-card endless-card");
     endless.append(el("b",null,"Endless Arena"),el("span",null,"Best wave " + (meta.endlessBest || 0) + " · Your career is at stake."),
-      actButton("Enter the challenge","endless","",false));
+      actButton("Enter the challenge","endless","",!!run.felixPlay));
     sheet.appendChild(endless);
   }
 
@@ -1599,15 +1632,20 @@
   }
 
   function fightById(id) {
-    return FIGHTS.find((f) => f.id === id) || null;
+    const fixed=FIGHTS.find(f=>f.id===id);
+    if (fixed) return fixed;
+    // The occupant may already have been replaced when the verdict settles.
+    // Resolve the booked identity from its own registry entry, never its heir.
+    const guest=window.GS_STORY?.getState?.().champions?.[id];
+    return guest?.generation==="procedural" ? window.GS_SEATS.fightCardForChampion(guest,guest.seatId) : null;
   }
 
   function winsOf(run, tier) {
-    return FIGHTS.filter((f) => f.tier === tier && run.beaten && run.beaten[f.id]).length;
+    return Object.keys(run.beaten||{}).filter(id=>run.beaten[id] && fightById(id)?.tier===tier).length;
   }
 
   function unbeaten(run, tier) {
-    const available = FIGHTS.filter(f => f.tier === tier && !run.beaten[f.id] && (!f.season || f.season <= run.season));
+    const available = FIGHTS.filter(f => !f.storyRival && f.tier === tier && !run.beaten[f.id] && (!f.season || f.season <= run.season));
     return available.sort((a,b)=>(b.season || 1) - (a.season || 1));
   }
 
@@ -1763,7 +1801,13 @@
     };
     if (!run || run.crowned || run.beaten[rival(run)]) return out;
     /* Named story rivals weave into the card by Act (clinic recovery — rematches stay possible). */
-    storyRivalOffers(run).slice(0, 2).forEach((f) => push(f));
+    const stories=storyRivalOffers(run);
+    // A newly vacated Seat should not crowd out the other four fates.
+    if (storyAct()==="IV" || storyAct()==="V") {
+      const age=f=>window.GS_STORY?.getState?.().seats?.[f.seatId]?.history?.length || 1;
+      stories.sort((a,b)=>age(a)-age(b));
+    }
+    stories.slice(0,2).forEach(f=>push(f));
     if (run.beaten && run.beaten.varro) {
       push(fightById(rival(run)));
       unbeaten(run, "colosseum").slice(0, 1).forEach((f) => push(f, { risk: "One more purse before her" }));
@@ -1773,7 +1817,7 @@
     const coloWins = winsOf(run, "colosseum");
     if (provWins < 2) {
       unbeaten(run, "provincial").forEach((f) => push(f));
-      if (provWins >= 1 && !(run.beaten && run.beaten.decimus)) push(fightById("decimus"), { risk: "Early marble" });
+      if (provWins >= 1 && !run.beaten[seatOccupantFor("decimus")]) push(resolveSeatFight("decimus"), { risk: "Early marble" });
       if (out.length < 2) unbeaten(run, "colosseum").forEach((f) => push(f));
       return out.slice(0, 3);
     }
@@ -1881,6 +1925,11 @@
   }
 
   function perform(run, action, arg) {
+    const ticket=run.felixPlay;
+    if (ticket && (action==="endless" || action==="return" ||
+        (["fight","fire"].includes(action) && ticket.fightId && ticket.fightId!==arg))) {
+      return {ok:false,msg:"Your ticket names a different bout. Cancel it at the Bookie for a refund."};
+    }
     if (action === "wear") return Glory.wear(run,arg);
     if (action === "sign") return Glory.sign(run,arg);
     if (action === "return") {

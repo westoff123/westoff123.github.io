@@ -98,6 +98,27 @@ CTA: **Take Up the Legend**.
 
 ---
 
+## Barracks
+
+Press **B** in town or use the Barracks tab. The numbered stations show the Fallen Wall, Armory, Training Yard, Conspiracy Board, Chest and Journal. Escape returns to the hall or the street.
+
+District milestones raise the minimum hall level. The chest can buy the next upgrade early for 20, 40 or 60 denarii. A contribution transfers 10 denarii from the current prisoner to the campaign. The active drill lives in `brotherhood.drill`. Footwork adds 4 stamina per hall level. Call and response adds 5 opening Hype per level. Heavy bag adds 1 damage and needs level II. Choose one in the Yard.
+
+`district.js` supplies town reactions, the Barracks UI and career bonuses. It reads the current occupants from the Seats registry. The Conspiracy Board and Ledger retain the lineage after succession. The arena resolves a booked fighter by ID, even during the verdict that replaces them.
+
+## Wagers and reputation
+
+`betting.js` quotes an opponent selected from the current card. A career ticket stores its terms in `run.felixPlay`. Cancellation refunds the price that was paid. An edge is consumed at the bell. A winning wager pays into the saved winner at knockout. Diving protects only the player. A standard dive has a three-bout cooldown. A Rigged Dive records either a signed reprieve or a refusal, both of which lead to the bookie’s betrayal.
+
+| Leading reputation | Effect |
+| --- | --- |
+| Defiant | Perfect blocks add 5 extra base Hype |
+| Pragmatic | Gain 6 stamina and pay 3d less per edge |
+| Kind | Restore up to 6 HP and start with 6 extra Hype |
+| Greedy | Add 0.15× to a win ticket and 8d to a dive |
+
+Two points and a unique lead activate a trait. A tie suspends the bonus. The Ledger and Training Yard show which trait is active.
+
 ## Relationships
 
 | Layer | Field | Resets on death? |
@@ -113,7 +134,8 @@ CTA: **Take Up the Legend**.
 1. Archive campaign (outcomes, seats, Fallen Wall, winner) into `campaignArchive`.
 2. Reset Six to originals; clear Blood Games / world act / rival outcomes.
 3. Keep Legend Hall, Varro lore clues, Felix/Bran NG+ identities, partial armory/techniques.
-4. New prisoner; `cycleCount++`.
+4. Start with a new prisoner. The displayed cycle is `cycleCount + 1`.
+5. The masked fighter is the latest archived champion. Varro appears in the first cycle and in saves without a recorded winner. Both versions fight through the same two phases.
 
 ---
 
@@ -131,13 +153,14 @@ CTA: **Take Up the Legend**.
 | --- | --- |
 | New seat successor | `seats.js` HANDCRAFTED + `career.js` KINDS/FIGHTS/pick |
 | Prisoner identity pool | `brotherhood.js` |
-| Town continuity lines | `story-data.js` BEATS with world/outcome flags |
+| Town continuity lines | `story-data.js` BEATS and `district.js` town reactions |
 | Fight booking | `career.js` `storyRivalOffers` |
 | Fate rewards | `story.js` `grantPermanentRewards` / `applyAct4Fate` |
 
 ---
 
-## Tests
+## Verification
 
-`node --test tests/brotherhood.test.cjs` — scenarios 1–13 + stress + migration.  
-`node --test tests/career.test.cjs` — existing career regression.
+Run `node --test tests/*.cjs` from the repository root. The district suite covers upgrades, save continuity, the six generated opponents, combat patterns, town responses, tickets, the Fix and the next cycle.
+
+For a browser pass use a disposable profile. Open all six stations with the keyboard and mouse. Check **Ledger → Six Seats** and the Blood Games notice. Follow a successor fight through **Take Up the Legend**, reload, and check the Fallen Wall. Test both outcomes of the Rigged Dive. Check **Ledger → Face the Crown**, the glove reveal, accession and the epilogue. On a touch-only device the desktop notice must fit in both orientations.

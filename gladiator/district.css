@@ -1,0 +1,104 @@
+/* Brotherhood rooms and resident portraits */
+#hub-dock .hub-row [data-story=barracks] {
+  grid-column:span 3; color:#f9d499; border-color:#945329;
+  background:linear-gradient(95deg,#220f0aee,#220f0ab3),url(assets/barracks.webp) 50% 35%/cover;
+  font:normal 16px/1 var(--display);letter-spacing:.07em
+}
+#hub-dock .hub-row [data-story=barracks]:hover {color:#fff;border-color:#ffd193}
+#hub-dock .hub-row .has-talk {position:relative;overflow:visible}
+#hub-dock .hub-row .has-talk .talk-badge {position:absolute;top:-4px;right:1px;min-width:0;font-size:0;padding:0;width:6px;height:6px;border-radius:50%;box-shadow:0 0 5px #eaff23}
+#hub-dock .street-news {border-left:2px solid #78e0ca;background:#101c1b;padding:9px 12px;margin-bottom:10px}
+.street-news summary {font:bold 12px/1.3 monospace;color:#b6f5e7;cursor:pointer}
+#hub-dock .street-news p {margin:.55rem 0 0}
+#hub-dock .fight-card .seat-photo {position:absolute;left:0;bottom:0;width:var(--face,110px);height:100%;object-fit:cover;object-position:55% 30%;mask-image:linear-gradient(90deg,#000 65%,transparent);pointer-events:none}
+#story-overlay:is([data-open=barracks],[data-open=ledger]) {place-items:center;padding:2vh 2vw;background:#060306ec}
+#story-overlay[data-open=ledger] .ledger-stage {width:min(900px,96vw);max-width:none;max-height:95dvh;display:block;pointer-events:auto}
+#story-overlay[data-open=ledger] .ledger-card {width:100%;max-width:none;max-height:92dvh;overflow:auto;padding-top:0}
+.ledger-links {position:sticky;top:0;z-index:6;background:#170b13;display:flex;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid #543043;margin-bottom:14px}
+.ledger-links button:last-child {margin-left:auto}
+.ledger-seats {scroll-margin-top:64px}
+#story-overlay .seat-list {display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0}
+#story-overlay .seat-row {display:block;padding:10px;list-style:none;min-width:0;background:#23121c;border:1px solid #613147;overflow-wrap:anywhere}
+#story-overlay .seat-row .bh-face {width:72px;float:left;margin:0 12px 6px 0}
+#story-overlay .bh-face {margin:0;transform:none;animation:none;box-shadow:none;border:0;width:100%}
+#story-overlay .bh-face img {width:100%;height:100%;object-fit:cover}
+.barracks {position:relative;width:min(96vw,146vh,1510px);overflow:hidden;border:1px solid #945235;background:#10090c;
+ box-shadow:0 14px 80px #000;isolation:isolate;color:#fbefd3}
+.barracks header,.barracks footer {display:flex;align-items:center;justify-content:space-between;padding:10px 2%;gap:8px;background:linear-gradient(110deg,#28121a,#13090e);border-bottom:1px solid #804324}
+.barracks footer {padding-block:6px;border:0;border-top:1px solid #804324}
+.barracks h2,.barracks h3 {font:normal clamp(23px,4.3vh,48px)/1.2 var(--display);text-transform:uppercase;transform:skew(-4deg);margin:0}
+.barracks small,.barracks footer,.bh-history {font:700 clamp(10px,1.6vh,14px)/1.25 monospace;color:#ffc27d;letter-spacing:.08em;text-transform:uppercase}
+.barracks button,.ledger-links button {font:bold 13px/1.2 monospace;letter-spacing:.03em;text-transform:uppercase;color:#ffefdc;background:#190d10ee;border:1px solid #986136;padding:9px 13px;cursor:pointer;transition:background .15s}
+.barracks button:disabled {opacity:.6;cursor:default}
+.barracks button:is(:hover,:focus-visible,[aria-pressed=true]):enabled,.ledger-links button:hover {background:#ffce86;color:#180c0c;border-color:#fff5b2}
+.bh-map {height:min(54vw,calc(94dvh - 139px),850px);position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:51% 39%;place-items:end center}
+.bh-map:before,.bh-map:after {content:"";position:absolute;inset:0;z-index:-1;background:center/100% 100% no-repeat url(assets/barracks.webp)}
+.bh-map:after {background:radial-gradient(ellipse at center,transparent 45%,#0e07105e);pointer-events:none}
+[data-level="0"] .bh-map:before {filter:saturate(.45) brightness(.72)}
+[data-level="1"] .bh-map:before {filter:saturate(.72) brightness(.87)}
+[data-level="2"] .bh-map:before {filter:saturate(.95)}
+[data-level="3"] .bh-map:after {background:radial-gradient(ellipse at 50% 16%,#ff8e2247,transparent 34%),radial-gradient(ellipse at 50% 78%,#ff992132,transparent 30%);mix-blend-mode:screen}
+.barracks .bh-pin {font:normal clamp(15px,2.45vh,26px)/1.15 var(--display);padding:.37em .85em;box-shadow:0 4px #100307;color:#fff1d3;transform:skew(-4deg);border-bottom:2px solid #ffae46}
+.bh-pin i {color:#fa5889;margin-right:.6em;font:700 .73em monospace}
+.bh-pin:hover i {color:#7f0934}
+.bh-detail {position:absolute;inset:clamp(72px,10vh,100px) 0 50px;background:linear-gradient(90deg,#0f070cf7 0%,#160910f5 63%,#13071170);padding:2% 26% 3% 5%;overflow:auto;scrollbar-color:#ec346f #2d1622;outline-offset:-3px}
+.bh-detail h3 {color:#ffa74f;margin-bottom:12px}
+.bh-detail p {font:clamp(14px,2.05vh,20px)/1.5 system-ui,sans-serif;margin:.45em 0}
+.bh-entry {padding:12px 0;border-top:1px solid #5c3442}
+.bh-entry b {font:normal clamp(18px,2.8vh,26px)/1.25 var(--display);text-transform:uppercase;letter-spacing:.025em}
+.bh-seats {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}
+.barracks .bh-seat {padding:3px 3px 6px;overflow-wrap:anywhere;font-size:clamp(10px,1vw,14px)}
+.bh-seat figure {margin-bottom:7px!important}
+.barracks .bh-drill {display:block;width:100%;padding:15px;text-align:left;margin:10px 0}
+.bh-drill[aria-pressed=true]:before {content:"✓  "}
+.barracks .bh-history {color:#ffe190}
+#desktop-gate {overflow:auto;min-height:0}
+#desktop-gate .gate-card {margin:auto}
+#panel-dead:not([hidden]) {max-height:94dvh;overflow:auto}
+#panel-dead #btn-again {display:block;margin:12px auto 5px}
+@media(max-height:680px),(max-width:950px) {
+ .bh-detail {padding:14px 5%}
+ .barracks .bh-pin {font-size:14px;padding:6px 10px}
+ #panel-dead:not([hidden]) {padding:12px 20px}
+ #panel-dead h2 {font-size:36px}
+ #panel-dead p,#panel-dead .stats {margin:5px 0;font-size:13px}
+ #panel-dead #btn-again {position:sticky;bottom:0;z-index:2}
+}
+@media(max-width:700px) {
+ #story-overlay .seat-list {grid-template-columns:1fr}
+ .bh-seats {grid-template-columns:repeat(3,1fr)}
+ .barracks .bh-pin {font-size:12px}
+ .bh-map {height:60vh}
+ .bh-pin i {display:none}
+ .barracks footer {letter-spacing:0}
+ .barracks footer span:nth-child(2){display:none}
+}
+@media(max-height:440px) {
+ #desktop-gate {padding:10px}
+ #desktop-gate .gate-card {padding:10px 18px}
+ #desktop-gate p {margin:7px 0}
+}
+.bh-map[inert] button {visibility:hidden}
+#hub-dock .games-notice {display:flex;align-items:center;gap:10px;padding:10px;background:#3b1016;border:1px solid #fe6f57;margin-bottom:12px}
+#hub-dock .games-notice .bh-face {margin:0;width:62px;flex-shrink:0;transform:none}
+#hub-dock .games-notice img {width:100%}
+#hub-dock .games-notice p {margin:0;color:#ffe5b5}
+#hub-dock .personal-book {padding:12px;margin:14px 0 22px;border:1px solid #835135;background:#1f1112}
+#hub-dock .personal-book .bet-section {margin-top:0}
+#hub-dock .personal-book [aria-pressed=true] {background:#ffcc6c;color:#231007}
+#hub-dock .personal-book summary {cursor:pointer;color:#ffd27d;line-height:1.4;font-weight:700}
+#hub-dock .personal-book .hub-line {flex-wrap:wrap}
+#hub-dock .personal-book button {margin-right:4px}
+#hub-dock .ticket-tag {color:#ffd27d}
+#hub-dock .hub-row [data-story=barracks]::after {
+ content:"B";display:inline-block;font:bold 11px/1.25 monospace;letter-spacing:0;margin-left:8px;border:1px solid currentColor;border-radius:3px;width:16px
+}
+#story-overlay .ledger-links [data-story^=crown] {color:#1f0f0f;background:#ffca72;padding:9px 12px;width:auto;margin:0}
+#story-overlay .ledger-links {flex-wrap:wrap}
+.bh-standard {position:absolute;width:6%;top:6%;aspect-ratio:48/128;background:center/contain no-repeat url(assets/standard.svg);filter:drop-shadow(2px 5px 3px #090306de);pointer-events:none}
+.bh-standard.left {left:30%}
+.bh-standard.right {right:30%}
+[data-level="2"] .bh-standard {clip-path:polygon(0 0,100% 0,100% 23%,50% 35%,0 23%);filter:saturate(.56)}
+[data-level="1"] .bh-map:after,[data-level="2"] .bh-map:after {
+ background:radial-gradient(ellipse 12% 19% at 39% 18%,#ff971834,transparent),radial-gradient(ellipse 12% 19% at 61% 18%,#ff971834,transparent)
+}
