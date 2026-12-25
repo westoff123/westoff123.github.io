@@ -280,6 +280,23 @@ canvas {
   text-shadow: 2px 2px 0 #000, -1px 0 0 var(--magenta);
   margin-bottom: 2px;
 }
+#boss-sub {
+  display: block;
+  font-family: "Share Tech Mono", "Courier New", monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: #c4b39a;
+  text-shadow: 1px 1px 0 #000;
+  margin-bottom: 3px;
+}
+#boss-sub[hidden] { display: none !important; }
+#boss-bar[data-phase="2"] #boss-name {
+  color: #ffe14a;
+  text-shadow: 2px 2px 0 #000, -1px 0 0 #ff2d4a;
+}
+#boss-bar[data-phase="2"] .boss-track .fill {
+  background: linear-gradient(90deg, #5a0818, #ff2d4a 45%, #ffe14a);
+}
 .boss-track {
   height: 8px;
   background: var(--soot);

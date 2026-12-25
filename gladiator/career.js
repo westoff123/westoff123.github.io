@@ -344,6 +344,41 @@
       tagline:"The gates break. Rome sends its executioner to take your crown.",
       sub:"Outlast the firebombs and shockwaves.",tip:"Dodge the rush. Punish the recovery. Watch for double cuts.",purse:165,
     },
+    /* Act V finale — story-only cards (not on the Gate card). */
+    {
+      id: "act5-executioner",
+      kind: "executioner",
+      tier: "booked",
+      booked: true,
+      venue: "rigged",
+      match: "duel",
+      act5: true,
+      act5Bout: "executioner",
+      kicker: "Act V · Bout 1",
+      title: "High Box Executioner",
+      risk: "Rigged sand",
+      tagline: "Felix and the High Box juice a Praetorian Brute. Trapdoors. Weighted gates. Dirty house.",
+      sub: "Rome's last proxy before the Chair.",
+      tip: "Watch the sand — trapdoors open under lazy feet. Punish the slam recovery.",
+      purse: 0,
+    },
+    {
+      id: "act5-varro",
+      kind: "firstLegend",
+      tier: "booked",
+      booked: true,
+      venue: "finals",
+      match: "duel",
+      act5: true,
+      act5Bout: "varro",
+      kicker: "Act V · Bout 2",
+      title: "The Leader of Rome",
+      risk: "Two phases",
+      tagline: "Gilded glove on. Ceremonial. Holding back — until he isn't.",
+      sub: "The Chair steps onto the sand.",
+      tip: "Phase one feels easy. Do not trust an empty bar.",
+      purse: 0,
+    },
   ];
 
   function cone(range, arc, color) {
@@ -745,6 +780,132 @@
         { t: 0.45, tag: "recover" },
       ],
     },
+    /* Act V · Rigged Executioner */
+    execSlam: {
+      superArmor: true,
+      phases: [
+        { t: 1.05, tag: "windup", track: 0.7, flare: 0.2, cock: 1.35, armor: 0.35, telegraph: { shape: "cone", range: 40, arc: 1.8, color: "#e23b32" } },
+        { t: 0.14, tag: "strike", armor: 0.35, hit: { shape: "cone", range: 44, arc: 2.0, dmg: 36, chip: 10, blockStam: 16, kb: 170, hitstun: 0.36, stagger: 1.1 } },
+        { t: 1.05, tag: "recover" },
+      ],
+    },
+    execCharge: {
+      superArmor: true,
+      phases: [
+        { t: 0.72, tag: "windup", track: 0.4, flare: 0.18, cock: 0.5, armor: 0.35, telegraph: { shape: "lane", length: 118, width: 26, color: "#f08a3a" } },
+        { t: 0.32, tag: "strike", move: 240, armor: 0.35, hit: { shape: "circle", range: 15, persist: true, dmg: 24, kb: 180, hitstun: 0.3, guardbreak: true, blockDmg: 14, stagger: 0.55 } },
+        { t: 0.85, tag: "recover" },
+      ],
+    },
+    execCleave: {
+      superArmor: true,
+      phases: [
+        { t: 0.58, tag: "windup", track: 0.32, flare: 0.16, cock: 1, armor: 0.35, telegraph: cone(36, 1.2, "#f0c84a") },
+        { t: 0.12, tag: "strike", armor: 0.35, hit: hitCone(38, 1.35, { dmg: 18, stagger: 0.55, blockStam: 10, kb: 100, hitstun: 0.2 }) },
+        { t: 0.22, tag: "gap", armor: 0.4 },
+        { t: 0.48, tag: "windup", track: 0.22, flare: 0.16, cock: 1.2, armor: 0.35, telegraph: cone(40, 1.6, "#e23b32") },
+        { t: 0.12, tag: "strike", armor: 0.35, hit: hitCone(42, 1.75, { dmg: 22, stagger: 0.7, blockStam: 12, kb: 130, hitstun: 0.26 }) },
+        { t: 0.9, tag: "recover" },
+      ],
+    },
+    execGuard: {
+      superArmor: true,
+      phases: [
+        { t: 0.28, tag: "windup", track: 0.28, guardRaise: true, armor: 0.5, telegraph: { shape: "ring", range: 18, color: "#8ec2ff" } },
+        { t: 1.1, tag: "guard", telegraph: { shape: "ring", range: 22, color: "#e7f3ff" } },
+        { t: 0.55, tag: "recover" },
+      ],
+    },
+    /* Act V · Varro Phase 1 — almost trivial, ceremonial */
+    legendCeremonial: {
+      superArmor: false,
+      phases: [
+        { t: 0.95, tag: "windup", track: 0.55, flare: 0.28, cock: 0.9, telegraph: cone(32, 1.1, "#ffe14a") },
+        { t: 0.14, tag: "strike", hit: hitCone(34, 1.2, { dmg: 8, stagger: 0.4, blockStam: 6, kb: 70, hitstun: 0.16 }) },
+        { t: 1.15, tag: "recover" },
+      ],
+    },
+    legendGloveTap: {
+      superArmor: false,
+      phases: [
+        { t: 0.85, tag: "windup", track: 0.4, flare: 0.24, cock: 0.55, telegraph: { shape: "lane", length: 70, width: 18, color: "#f0c84a" } },
+        { t: 0.18, tag: "strike", move: 140, hit: { shape: "circle", range: 12, persist: true, dmg: 7, kb: 80, hitstun: 0.14, stagger: 0.3 } },
+        { t: 1.0, tag: "recover" },
+      ],
+    },
+    legendGuard: {
+      superArmor: true,
+      phases: [
+        { t: 0.4, tag: "windup", track: 0.35, guardRaise: true, armor: 0.45, telegraph: { shape: "ring", range: 18, color: "#ffe14a" } },
+        { t: 1.25, tag: "guard", telegraph: { shape: "ring", range: 20, color: "#fff1c4" } },
+        { t: 0.7, tag: "recover" },
+      ],
+    },
+    /* Act V · Varro Phase 2 — First Legend unleashed */
+    legendCombo: {
+      superArmor: true,
+      scales: true,
+      phases: [
+        { t: 0.38, tag: "windup", track: 0.22, flare: 0.14, cock: 0.9, armor: 0.35, telegraph: cone(34, 1.15, "#f0c84a") },
+        { t: 0.09, tag: "strike", armor: 0.35, hit: hitCone(36, 1.25, { dmg: 12, stagger: 0.4, blockStam: 8, kb: 85, hitstun: 0.14 }) },
+        { t: 0.14, tag: "gap", armor: 0.4 },
+        { t: 0.28, tag: "windup", track: 0.14, flare: 0.12, cock: 1, armor: 0.35, telegraph: cone(36, 1.35, "#f0c84a") },
+        { t: 0.09, tag: "strike", armor: 0.35, hit: hitCone(38, 1.4, { dmg: 13, stagger: 0.45, blockStam: 8, kb: 95, hitstun: 0.16 }) },
+        { t: 0.16, tag: "gap", armor: 0.4 },
+        { t: 0.42, tag: "windup", track: 0.2, flare: 0.16, cock: 1.35, armor: 0.35, telegraph: cone(42, 1.9, "#e23b32") },
+        { t: 0.11, tag: "strike", armor: 0.35, hit: hitCone(44, 2.05, { dmg: 22, stagger: 0.95, blockStam: 14, kb: 155, hitstun: 0.3 }) },
+        { t: 0.72, tag: "recover" },
+      ],
+    },
+    legendRush: {
+      superArmor: true,
+      scales: true,
+      phases: [
+        { t: 0.48, tag: "windup", track: 0.28, flare: 0.16, cock: 0.45, armor: 0.35, telegraph: { shape: "lane", length: 124, width: 22, color: "#f08a3a" } },
+        { t: 0.26, tag: "strike", move: 270, armor: 0.35, hit: { shape: "circle", range: 14, persist: true, dmg: 18, kb: 175, hitstun: 0.28, guardbreak: true, blockDmg: 12, stagger: 0.5 } },
+        { t: 0.62, tag: "recover" },
+      ],
+    },
+    legendFeint: {
+      superArmor: false,
+      measuredFeint: true,
+      phases: [
+        { t: 0.32, tag: "windup", track: 0.2, flare: 0.18, cock: 1, feintCall: true, telegraph: cone(34, 1.2, "#ffe14a") },
+        { t: 0.28, tag: "gap", bait: true },
+        { t: 0.18, tag: "windup", track: 0.08, flare: 0.12, cock: 1.1, armor: 0.5, telegraph: cone(36, 1.35, "#e23b32") },
+        { t: 0.1, tag: "strike", armor: 0.5, hit: hitCone(38, 1.45, { dmg: 16, dirty: true, chip: 8, perfectChip: 4, stagger: 0.55, blockStam: 12, kb: 120, hitstun: 0.22 }) },
+        { t: 0.55, tag: "recover" },
+      ],
+    },
+    /* Mirror Salute — exclusive Phase 2 signature: steals hype unless punished / answered with Q. */
+    legendMirror: {
+      superArmor: false,
+      mirrorSalute: true,
+      phases: [
+        {
+          t: 0.85, tag: "windup", track: 0.5, flare: 0.35, cock: 0.3, armor: 0.2,
+          sigCall: "MIRROR SALUTE!", sigColor: "#ffe14a", sigSfx: "crowd",
+          mirrorWindup: true,
+          telegraph: { shape: "ring", range: 26, color: "#ffe14a" },
+        },
+        { t: 0.35, tag: "roar", mirrorSteal: true },
+        {
+          t: 0.22, tag: "windup", track: 0.1, flare: 0.14, cock: 1.2, armor: 0.4,
+          telegraph: cone(40, 1.6, "#e23b32"),
+        },
+        { t: 0.12, tag: "strike", armor: 0.4, hit: hitCone(42, 1.75, { dmg: 20, stagger: 0.7, blockStam: 14, kb: 140, hitstun: 0.26 }) },
+        { t: 0.7, tag: "recover" },
+      ],
+    },
+    legendExecute: {
+      superArmor: true,
+      scales: true,
+      phases: [
+        { t: 0.55, tag: "windup", track: 0.3, flare: 0.18, cock: 1.4, armor: 0.4, telegraph: cone(40, 1.7, "#e23b32") },
+        { t: 0.12, tag: "strike", armor: 0.4, hit: hitCone(42, 1.85, { dmg: 28, stagger: 1.1, blockStam: 18, kb: 190, hitstun: 0.36 }) },
+        { t: 0.85, tag: "recover" },
+      ],
+    },
   };
 
   const KINDS = {
@@ -764,6 +925,15 @@
     decimus: { sprite: "veteran", hp: 150, speed: 36, r: 9, prefer: 30, think: 0.24, weapon: { len: 20, thick: 1, color: "#c4a078", edge: "#3a2010", jagged: true } },
     aurelius: { sprite: "varro", hp: 198, speed: 38, r: 9, prefer: 34, think: 0.19, weapon: { len: 24, thick: 1, color: "#f0d78a", edge: "#050308", jagged: true } },
     quintus: { sprite: "veteran", hp: 132, speed: 40, r: 9, prefer: 30, think: 0.22, weapon: { len: 18, thick: 1, color: "#e8c070", edge: "#3a2010", jagged: true } },
+    /* Act V finale foes */
+    executioner: {
+      sprite: "brute", hp: 280, speed: 28, r: 12, prefer: 30, think: 0.32,
+      weapon: { len: 26, thick: 3, color: "#8a7060", edge: "#050308", brutal: true },
+    },
+    firstLegend: {
+      sprite: "boss", hp: 160, speed: 26, r: 11, prefer: 34, think: 0.42,
+      weapon: { len: 24, thick: 1, color: "#ffe14a", edge: "#050308", jagged: true },
+    },
   };
 
   const ARENAS = {
@@ -772,6 +942,8 @@
     colosseum: { hazards: ["pillar", "brazier", "spikes"], theme: "marble" },
     finals: { hazards: ["pillar", "brazier", "brazier", "spikes"], theme: "imperial" },
     endless: { hazards: ["pillar", "brazier", "spikes"], theme: "challenge" },
+    /* Act V Rigged Executioner — trapdoor / weighted gate sand. */
+    rigged: { hazards: ["pillar", "trapdoor", "trapdoor", "spikes"], theme: "imperial" },
   };
 
   function weighted(e, pairs) {
@@ -901,6 +1073,32 @@
         ["quintusCut", 5],
         ["vetLunge", d > 46 ? 4 : 2],
         ["vetGuard", mash && !blocking ? 5 : 1.2],
+      ]);
+    }
+    if (e.kind === "executioner") {
+      return weighted(e, [
+        ["execSlam", 5],
+        ["execCharge", d > 48 || blocking ? 6 : 2],
+        ["execCleave", 4],
+        ["execGuard", mash ? 7 : 1.2],
+      ]);
+    }
+    if (e.kind === "firstLegend") {
+      /* Phase 1: ceremonial / trivial. Phase 2: First Legend unleashed. */
+      if ((e.legendPhase | 0) < 2) {
+        return weighted(e, [
+          ["legendCeremonial", 6],
+          ["legendGloveTap", d > 40 ? 4 : 2],
+          ["legendGuard", mash ? 5 : 1.5],
+        ]);
+      }
+      return weighted(e, [
+        ["legendCombo", 5],
+        ["legendRush", d > 50 || blocking ? 6 : 2],
+        ["legendFeint", mash || blocking ? 7 : 3],
+        ["legendMirror", d > 28 && !mash ? 5 : 1.5],
+        ["legendGuard", mash ? 4 : 1],
+        ["legendExecute", ctx.hp <= 0.35 ? 4 : 0],
       ]);
     }
     return "trident";

@@ -100,6 +100,7 @@
   /* Map gameplay kinds → art asset. Heavy plate / bosses vs agile rushers. */
   const HEAVY = {
     brute: 1, boss: 1, murmillo: 1, veteran: 1, varro: 1, aelia: 1, twin: 1,
+    executioner: 1, firstLegend: 1,
   };
   const FAST = {
     prisoner: 1, hound: 1, retiarius: 1, lion: 1, archer: 1, rusher: 1,

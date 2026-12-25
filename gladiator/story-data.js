@@ -1,6 +1,6 @@
 /* Rome Wants Blood — Act I–V narrative beats.
    Pure data. Engine lives in story.js. Scale by appending beats.
-   Act V = Crown narrative climax + NG+ continuity; Leader boss fight deferred. */
+   Act V = Rigged Executioner + two-phase Varro finale + accession / NG+. */
 (function () {
   "use strict";
 
@@ -78,7 +78,7 @@
     accent: "gilded",
     scene: "grandstand",
     /** Revealed only in Act V. Nicknames only until then. */
-    realName: "Severus",
+    realName: "Varro",
   };
 
   /** NG+ bookie swap after Felix is thrown into the pit. Reuses felix portrait. */
@@ -172,7 +172,7 @@
     "torn-shackle": {
       id: "torn-shackle",
       title: "Torn-shackle scar",
-      text: "Severus pulled off the gilded left glove. Underneath: the jagged scar through a prisoner brand — the First Legend’s cuff, torn twenty years ago. Same salute. Same Chair.",
+      text: "Varro pulled off the gilded left glove. Underneath: the jagged scar through a prisoner brand — the First Legend’s cuff, torn twenty years ago. Same salute. Same Chair.",
     },
     "the-crown": {
       id: "the-crown",
@@ -4317,7 +4317,108 @@
       ],
     },
 
-    /* ========== ACT V · THE CROWN — narrative climax (boss fight deferred) ========== */
+    /* ========== ACT V · THE CROWN — Rigged Executioner + two-phase Varro + accession ========== */
+    {
+      id: "leader-act5-reveal",
+      character: "leader",
+      priority: 210,
+      once: true,
+      scene: "colosseum",
+      stageClass: "crown-stage",
+      when: { requireFlags: ["act5", "act5-varro-revealing"], forbidFlag: "act5-varro-phase2" },
+      lines: [
+        "He does not fall. The empty bar hangs. The arena goes dead silent.",
+        "Slowly — ceremony, not theater — he peels the gilded left glove from his hand.",
+        "Underneath: a jagged torn-shackle scar carved through the prisoner brand. He raises that left hand toward the stands — your Q salute.",
+        "“Twenty years. Twenty years since anyone in this city has spoken my name. They called me a prisoner. Then a gladiator. Then a legend. And when I finally won my freedom… they gave me a crown.”",
+        "“My name is Varro. And once, I was you.”",
+      ],
+      choices: [
+        {
+          text: "…",
+          tone: "grit",
+          reply: [
+            "The health bar refills. The name on the High Box board burns new letters.",
+            "VARRO — THE FIRST LEGEND. The stands find their throat: VAR-RO. VAR-RO. VAR-RO.",
+          ],
+          effects: {
+            reputation: { defiant: 1 }, attitude: { spite: 1 },
+            flag: "crown-scar-revealed", flag2: "leader-named", flag3: "act5-varro-phase2",
+            clue: "torn-shackle", crownScar: true,
+          },
+        },
+      ],
+    },
+    {
+      id: "leader-act5-accession",
+      character: "leader",
+      priority: 205,
+      once: true,
+      scene: "grandstand",
+      stageClass: "crown-stage",
+      when: { requireFlags: ["act5", "act5-varro-defeated"], forbidFlag: "crown-taken" },
+      lines: [
+        "He stays on one knee in the sand. Gilded glove already off. Torn-shackle scar bare.",
+        "“I hope you're stronger than I was.”",
+        "He glances toward the cheap seats. “There’s a dealer down there who never misses a bout. He’s not wrong about what they want.”",
+        "“Every fighter who sits here says the same thing. End the pit. Spare the district. Feed the clinic.”",
+        "“Then the stands go quiet. Then the Empire asks where its sand-tax went. Then someone burns a street to make the point.”",
+        "He steps aside from the Chair. “Take it. Mean well. See what morning brings.”",
+      ],
+      choices: [
+        {
+          text: "I’ll end it. Watch me.",
+          tone: "defiant",
+          reply: [
+            "You sit. The marble is cold under your palms.",
+            "For one breath the district feels solvable.",
+            "Then the roar from below arrives — hungry, unpaid, on time.",
+            "Varro almost smiles. “There. You heard it. Keep the sand wet, or watch Rome burn the street that raised you.”",
+          ],
+          effects: {
+            reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+            crownAscend: true, clue: "the-crown", attitude: { spite: 1 },
+          },
+        },
+        {
+          text: "Tell me the numbers. Not the poetry.",
+          tone: "pragmatic",
+          reply: [
+            "You sit. He lists quotas like a clerk: senators, riots if the sand goes quiet, blades by morning.",
+            "The Chair fits.",
+            "“Enforce it,” Varro says. “Or someone crueler will.”",
+          ],
+          effects: {
+            reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+            crownAscend: true, clue: "the-crown",
+          },
+        },
+        {
+          text: "I’ll keep the worst off the people I love.",
+          tone: "kind",
+          reply: [
+            "You sit. You already know which doors you’ll protect first — and which you’ll feed.",
+            "Varro nods once. “That’s how I started. See how long it lasts.”",
+          ],
+          effects: {
+            reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+            crownAscend: true, clue: "the-crown", attitude: { mercy: 1 },
+          },
+        },
+        {
+          text: "I’ll collect. Someone has to.",
+          tone: "greedy",
+          reply: [
+            "You sit. The purse math is already writing itself.",
+            "Varro steps back into shadow. “Then you already understand. Collect.”",
+          ],
+          effects: {
+            reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
+            crownAscend: true, clue: "the-crown", attitude: { humor: 1 },
+          },
+        },
+      ],
+    },
     {
       id: "leader-act5-crown",
       character: "leader",
@@ -4325,7 +4426,8 @@
       once: true,
       scene: "grandstand",
       stageClass: "crown-stage",
-      when: { requireFlags: ["act5"], forbidFlag: "crown-scar-revealed" },
+      /* Legacy / dialogue-only path — combat finale sets act5-varro-defeated instead. */
+      when: { requireFlags: ["act5"], forbidFlags: ["crown-scar-revealed", "act5-varro-defeated"] },
       lines: [
         "Empty High Box. Then he’s simply there — closer than rumor allowed.",
         "“You’ve worn every nickname they gave me,” he says. “High Box. Crown. Chair. Pale Man. None of them were mine.”",
@@ -4345,7 +4447,7 @@
             lines: [
               "The glove hits the marble. Underneath: an iron chain brand, split by a jagged tear — the cuff ripped free before a Crown fight twenty years ago.",
               "“I was that prisoner,” he says. No theater. “I tore the cuff. The stands copied the salute. Then I took the Chair.”",
-              "“My name is Severus. Rome scrubbed the rest.”",
+              "“My name is Varro. And once, I was you.”",
             ],
             choices: [
               {
@@ -4359,7 +4461,7 @@
                 followUp: {
                   id: "leader-act5-truth",
                   lines: [
-                    "Severus doesn’t flinch. “Every fighter who sits here says the same thing. End the pit. Spare the district. Feed the clinic.”",
+                    "Varro doesn’t flinch. “Every fighter who sits here says the same thing. End the pit. Spare the district. Feed the clinic.”",
                     "“Then the stands go quiet. Then the Empire asks where its sand-tax went. Then someone burns a street to make the point.”",
                     "He glances toward the cheap seats. “There’s a dealer down there who never misses a bout. He’s not wrong about what they want.”",
                     "He steps aside from the Chair. “Take it. Mean well. See what morning brings.”",
@@ -4372,7 +4474,7 @@
                         "You sit. The marble is cold under your palms.",
                         "For one breath the district feels solvable.",
                         "Then the roar from below arrives — hungry, unpaid, on time.",
-                        "Severus almost smiles. “There. You heard it. Keep the sand wet, or watch Rome burn the street that raised you.”",
+                        "Varro almost smiles. “There. You heard it. Keep the sand wet, or watch Rome burn the street that raised you.”",
                       ],
                       effects: {
                         reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4385,7 +4487,7 @@
                       reply: [
                         "You sit. He lists quotas like a clerk: senators, riots if the sand goes quiet, blades by morning.",
                         "The Chair fits.",
-                        "“Enforce it,” Severus says. “Or someone crueler will.”",
+                        "“Enforce it,” Varro says. “Or someone crueler will.”",
                       ],
                       effects: {
                         reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4397,7 +4499,7 @@
                       tone: "kind",
                       reply: [
                         "You sit. You already know which doors you’ll protect first — and which you’ll feed.",
-                        "Severus nods once. “That’s how I started. See how long it lasts.”",
+                        "Varro nods once. “That’s how I started. See how long it lasts.”",
                       ],
                       effects: {
                         reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4410,7 +4512,7 @@
                       reply: [
                         "You sit. Gold looks different from up here — heavier, quieter, already spent.",
                         "The stands cheer the shape of a King.",
-                        "Severus steps back into shadow. “Then you already understand. Collect.”",
+                        "Varro steps back into shadow. “Then you already understand. Collect.”",
                       ],
                       effects: {
                         reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4431,7 +4533,7 @@
                 followUp: {
                   id: "leader-act5-truth-b",
                   lines: [
-                    "“Correct,” Severus says. “The stands starve without blood. The Empire taxes sand. Fighters who take the Chair learn the same lesson.”",
+                    "“Correct,” Varro says. “The stands starve without blood. The Empire taxes sand. Fighters who take the Chair learn the same lesson.”",
                     "“The pit doesn’t end. It changes the face in the High Box.”",
                     "He yields the rail. “Sit. Mean it. Then keep the sand wet.”",
                   ],
@@ -4441,7 +4543,7 @@
                       tone: "defiant",
                       reply: [
                         "You take the Chair.",
-                        "Severus: “They all say that. Then morning’s prisoner blades come due.”",
+                        "Varro: “They all say that. Then morning’s prisoner blades come due.”",
                       ],
                       effects: {
                         reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4465,7 +4567,7 @@
                       tone: "kind",
                       reply: [
                         "You sit.",
-                        "Severus leaves you with the roar and a stack of warrants.",
+                        "Varro leaves you with the roar and a stack of warrants.",
                       ],
                       effects: {
                         reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4488,7 +4590,7 @@
                 },
               },
               {
-                text: "Severus. I’ll remember the name.",
+                text: "Varro. I’ll remember the name.",
                 tone: "kind",
                 reply: [],
                 effects: {
@@ -4507,7 +4609,7 @@
                       tone: "defiant",
                       reply: [
                         "You sit. The promise sounds loud in an empty box.",
-                        "Severus: “Neither did I.”",
+                        "Varro: “Neither did I.”",
                       ],
                       effects: {
                         reputation: { defiant: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4531,7 +4633,7 @@
                       tone: "kind",
                       reply: [
                         "You sit. Protection becomes a short list.",
-                        "Severus leaves without a blessing. The stands do not notice.",
+                        "Varro leaves without a blessing. The stands do not notice.",
                       ],
                       effects: {
                         reputation: { kind: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4543,7 +4645,7 @@
                       tone: "greedy",
                       reply: [
                         "You sit. Collection starts with the roar.",
-                        "Severus: “Then you’re already useful.”",
+                        "Varro: “Then you’re already useful.”",
                       ],
                       effects: {
                         reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4564,7 +4666,7 @@
                 followUp: {
                   id: "leader-act5-truth-d",
                   lines: [
-                    "“Sold in,” Severus corrects. “Rome pays in blood. Sit down.”",
+                    "“Sold in,” Varro corrects. “Rome pays in blood. Sit down.”",
                     "“Every soft King learns the hard price. Faster if they’re clever.”",
                   ],
                   choices: [
@@ -4585,7 +4687,7 @@
                       tone: "pragmatic",
                       reply: [
                         "You sit.",
-                        "Severus steps away. Your problem now.",
+                        "Varro steps away. Your problem now.",
                       ],
                       effects: {
                         reputation: { pragmatic: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4609,7 +4711,7 @@
                       tone: "greedy",
                       reply: [
                         "You sit. The purse is the district’s pulse.",
-                        "Severus: “Don’t spend it all on hinges.”",
+                        "Varro: “Don’t spend it all on hinges.”",
                       ],
                       effects: {
                         reputation: { greedy: 1 }, flag: "crown-taken", flag2: "act5-crowned",
@@ -4634,7 +4736,7 @@
           followUp: {
             lines: [
               "The glove drops. Torn-shackle scar through an iron chain brand. Prisoner cuff, ripped free.",
-              "“Severus,” he says. “That was my name when I still thought winning meant leaving.”",
+              "“Varro,” he says. “That was my name when I still thought winning meant leaving.”",
               "“It doesn’t. Sit.”",
             ],
             choices: [
@@ -4656,7 +4758,7 @@
                 tone: "pragmatic",
                 reply: [
                   "You sit. The roar does not care about your eyes.",
-                  "Severus: “Good. Blind Kings break faster.”",
+                  "Varro: “Good. Blind Kings break faster.”",
                 ],
                 effects: {
                   reputation: { pragmatic: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
@@ -4682,7 +4784,7 @@
                 tone: "greedy",
                 reply: [
                   "You sit. Power arrives as paperwork and screaming.",
-                  "Severus fades. The High Box has a new silhouette.",
+                  "Varro fades. The High Box has a new silhouette.",
                 ],
                 effects: {
                   reputation: { greedy: 1 }, flag: "crown-scar-revealed", flag2: "leader-named",
@@ -4705,7 +4807,7 @@
           followUp: {
             lines: [
               "He pulls the glove. The scar. The brand. He sets the gold aside.",
-              "“Severus,” he says. “I’m not lecturing. I’m handing you the bill.”",
+              "“Varro,” he says. “I’m not lecturing. I’m handing you the bill.”",
               "“Take the Chair. Love them. Feed the sand anyway.”",
             ],
             choices: [
@@ -4763,7 +4865,7 @@
           },
           followUp: {
             lines: [
-              "Glove off. Scar through the brand. He names himself Severus and sets the gold aside.",
+              "Glove off. Scar through the brand. He names himself Varro and sets the gold aside.",
               "“Crowd. Empire. Sand-tax. Same numbers I inherited.”",
               "“Your move.”",
             ],
@@ -6188,7 +6290,7 @@
     ],
     "act5-crown": [
       "The alley calls you King like a dare. The sundial doesn’t care.",
-      "“Severus yielded,” someone swears. “Or fell upstairs. Same vacancy.”",
+      "“Varro yielded,” someone swears. “Or fell upstairs. Same vacancy.”",
     ],
     "act5-felix": [
       "Bookie gossip splits: pit death or leash. Either way the slate stays hungry.",
@@ -7129,7 +7231,7 @@
       when: { requireFlags: ["act5", "rival-decimus-met"] },
       lines: [
         "Decimus hangs a practice blade on a peg that used to mean tomorrow.",
-        "Or he doesn't — he watches you take Severus's seat with tired pity either way.",
+        "Or he doesn't — he watches you take Varro's seat with tired pity either way.",
         "“Farm or pity. Both quieter than this.” He nods once. Coworker farewell.",
       ],
       choices: [
@@ -7606,7 +7708,7 @@
       scene: "grandstand",
       when: { requireFlags: ["act5", "rival-aurelius-met", "aurelius-gilded-trophy"], forbidFlag: "aurelius-drug-wreck", allowFallen: true },
       lines: [
-        "Severus’s truth is out. Pedigree was never the point.",
+        "Varro’s truth is out. Pedigree was never the point.",
         "Aurelius’s gilt is a trophy on your wall — or dust on the step where you left his helmet.",
         "The Chair he believed was inheritance has your shadow in it. Favorite erased.",
       ],
@@ -8520,7 +8622,7 @@
   ];
 
   window.GS_STORY_DATA = {
-    VERSION: 10,
+    VERSION: 11,
     ACT: "I",
     ACT_TITLE: "Disposable",
     ACT2_TITLE: "Echoes",

@@ -7,6 +7,9 @@
     provincial: {name:"Dock Rats", goal:"Chain 3 hits", prize:"Rose · 18 HP", gift:"rose", color:"#ff649a"},
     colosseum: {name:"Marble Gallery", goal:"Parry once or dodge twice", prize:"Laurel · Full stamina", gift:"laurel", color:"#ffdb64"},
     finals: {name:"Eclipse Cult", goal:"Land a special", prize:"Blade · 3s Frenzy", gift:"steel", color:"#65ffef"},
+    /* Act V Rigged Executioner reuses finals crowd goals under dirty sand. */
+    rigged: {name:"High Box Gallery", goal:"Land a special", prize:"Blade · 3s Frenzy", gift:"steel", color:"#ff2d4a"},
+    street: {name:"Street Whispers", goal:"Chain 3 hits", prize:"Rose · 18 HP", gift:"rose", color:"#ff649a"},
   };
 
   const names = {

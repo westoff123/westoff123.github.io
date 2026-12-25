@@ -1,6 +1,6 @@
 /* Rome Wants Blood — narrative engine + dialogue / ledger / missions UI.
    Persists across careers in localStorage. Combat stays untouched.
-   Act V · The Crown = narrative climax + NG+ continuity (Leader boss fight deferred). */
+   Act V · The Crown = Rigged Executioner + two-phase Varro finale + accession / NG+. */
 (function () {
   "use strict";
 
@@ -290,7 +290,8 @@
        VERSION 6 → 7: street events (seen/log) default empty; never wipe Act I–V / NG+ progress.
        VERSION 7 → 8: rivals roster defaults empty; preserve street / Act I–V / NG+.
        VERSION 8 → 9: rival.fallen + crowdColdBouts (Drusus fight-5 kill); clinic rivals unchanged.
-       VERSION 9 → 10: Act IV Spare/Kill fate + rivalPerks for five surviving rivals. */
+       VERSION 9 → 10: Act IV Spare/Kill fate + rivalPerks for five surviving rivals.
+       VERSION 10 → 11: Act V Rigged Executioner + two-phase Varro finale; Severus→Varro rename. */
     base.cycleCount = Math.max(0, raw.cycleCount | 0);
     base.bookieIdentity = ["felix", "cassius", "felix-leashed", "felix-zeroed"].indexOf(raw.bookieIdentity) >= 0
       ? raw.bookieIdentity
@@ -298,6 +299,7 @@
     base.yardIdentity = raw.yardIdentity === "rufus" ? "rufus" : "bran";
     base.felixFate = ["pit", "leash", "zero"].indexOf(raw.felixFate) >= 0 ? raw.felixFate : "";
     base.leaderName = String(raw.leaderName || "").slice(0, 40);
+    if (base.leaderName === "Severus") base.leaderName = "Varro";
     base.previousCrownName = String(raw.previousCrownName || "").slice(0, 40);
     base.endings = raw.endings && typeof raw.endings === "object" ? Object.assign({}, raw.endings) : {};
     base.crownComplete = !!raw.crownComplete;
@@ -642,7 +644,7 @@
 
   function leaderDisplayName() {
     if (state.flags["leader-named"] || state.leaderName) {
-      return state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Severus";
+      return state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
     }
     return leaderNickname();
   }
@@ -1227,7 +1229,7 @@
     return true;
   }
 
-  /** Testing / progression: jump straight into the Crown confrontation. */
+  /** Launch Act V finale combat (Executioner → Varro), or accession if already cleared. */
   function triggerCrownFinale(opts) {
     opts = opts || {};
     if (!state.flags["act4"]) state.flags["act4"] = true;
@@ -1238,10 +1240,59 @@
     unlockActV({ force: true });
     state.flags["act5"] = true;
     save(state);
+    closeStory();
+    /* Already beat Varro this cycle — go straight to accession. */
+    if (state.flags["act5-varro-defeated"] && !state.flags["crown-taken"]) {
+      return beginAct5Accession(opts);
+    }
     showHighBoxCrown();
-    const opened = forceBeat("leader-act5-crown");
-    if (!opened && opts.silent) return false;
-    return !!opened;
+    /* Skip combat if caller asks for dialogue-only (legacy / debug). */
+    if (opts.dialogueOnly) {
+      const opened = forceBeat("leader-act5-accession");
+      if (!opened && opts.silent) return false;
+      return !!opened;
+    }
+    const fightId = state.flags["act5-executioner-done"] ? "act5-varro" : "act5-executioner";
+    showToast(
+      fightId === "act5-executioner" ? "Rigged Bout" : "The Chair Steps Down",
+      fightId === "act5-executioner"
+        ? "Felix and the High Box send a juiced Praetorian Brute. Trapdoors. Weighted gates. Survive the house."
+        : "No more proxies. The Leader of Rome walks onto the sand — gilded glove still on.",
+      { kind: "highbox crown", duration: 4200, portrait: "leader" }
+    );
+    const run = activeRun();
+    if (run && window.GS_CAREER) {
+      run.currentId = fightId;
+      if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+    }
+    if (typeof window.__GS_SPAWN_RIVAL_FIGHT === "function") {
+      try {
+        window.__GS_SPAWN_RIVAL_FIGHT(fightId);
+        return fightId;
+      } catch (err) { /* fall through */ }
+    }
+    if (opts.silent) return false;
+    showToast("Act V", "Open the Gate card or call the finale fight from debug.");
+    return false;
+  }
+
+  /** Post-Varro accession dialogue (scar already revealed mid-fight). */
+  function beginAct5Accession(opts) {
+    opts = opts || {};
+    state.flags["act5"] = true;
+    state.flags["act5-varro-defeated"] = true;
+    state.flags["crown-scar-revealed"] = true;
+    state.flags["leader-named"] = true;
+    state.leaderName = (Data().LEADER && Data().LEADER.realName) || "Varro";
+    if (Data().CLUES["torn-shackle"]) state.clues["torn-shackle"] = true;
+    save(state);
+    showHighBoxScar();
+    const opened = forceBeat("leader-act5-accession");
+    if (!opened) {
+      /* Fallback to legacy crown tree if accession beat missing. */
+      return !!forceBeat("leader-act5-crown");
+    }
+    return true;
   }
 
   function showHighBoxCrown() {
@@ -1286,7 +1337,7 @@
       flash.classList.add("is-scar");
       flash.setAttribute("data-kind", "scar");
     }
-    const name = (Data().LEADER && Data().LEADER.realName) || "Severus";
+    const name = (Data().LEADER && Data().LEADER.realName) || "Varro";
     showToast(
       "Torn Shackle · " + name,
       "The gilded left glove hits marble. Underneath: the First Legend’s cuff scar — jagged through the prisoner brand.",
@@ -1944,7 +1995,7 @@
       state.missions.leader.named = true;
       state.flags["crown-scar-revealed"] = true;
       state.flags["leader-named"] = true;
-      state.leaderName = (Data().LEADER && Data().LEADER.realName) || "Severus";
+      state.leaderName = (Data().LEADER && Data().LEADER.realName) || "Varro";
       if (Data().CLUES["torn-shackle"]) state.clues["torn-shackle"] = true;
       showHighBoxScar();
     }
@@ -2157,7 +2208,7 @@
     const branPromoted = !!(state.endings && state.endings.bran) || !!state.flags["bran-promoted"];
     const crownName = state.fighterName || state.previousCrownName || "the last Crown";
     const endings = Object.assign({}, state.endings || {});
-    const leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Severus";
+    const leaderName = state.leaderName || (Data().LEADER && Data().LEADER.realName) || "Varro";
     const attitude = Object.assign({}, state.attitude || {});
     const reputation = Object.assign({}, state.reputation || {});
     const cluesKeep = {};
@@ -4302,6 +4353,7 @@
     unlockActIV: unlockActIV,
     unlockActV: unlockActV,
     triggerCrownFinale: triggerCrownFinale,
+    beginAct5Accession: beginAct5Accession,
     startNewCycle: startNewCycle,
     completeFixDive: completeFixDive,
     houseCapLifted: houseCapLifted,
