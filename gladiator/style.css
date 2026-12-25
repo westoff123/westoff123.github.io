@@ -750,7 +750,7 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   font-size: 14px;
 }
 
-.hub-note, .hub-stats, .hub-sheet p {
+.hub-note, .hub-sheet p {
   margin: 6px 0;
   color: var(--dim);
   font-size: 12px;
@@ -798,14 +798,6 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   color: var(--gold);
   text-shadow: 2px 2px 0 #000;
   transform: rotate(-0.5deg);
-}
-
-.hub-preview {
-  margin: 0 0 8px;
-  color: var(--gold);
-  font-size: 12px;
-  letter-spacing: 0.03em;
-  text-align: left;
 }
 
 .fight-card {
@@ -1337,6 +1329,7 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 .story-portrait.ledger-avatar,
 .story-portrait.mission-avatar,
 .story-portrait.bond-avatar,
+.story-portrait.rival-avatar,
 .story-portrait.hub-bust,
 .story-portrait.hub-tab-face,
 .story-portrait.toast-thumb {
@@ -1425,16 +1418,33 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   padding-bottom: 8px;
   border-bottom: 1px dashed #2a1820;
 }
+.ledger-rivals h3 {
+  margin: 0 0 16px;
+  padding: 2px 0 8px;
+  line-height: 1.15;
+  overflow: visible;
+}
+.ledger-rivals .rival-list {
+  margin: 12px 0 0;
+  padding-top: 4px;
+  clear: both;
+}
 .ledger-rivals .rival-row {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+}
+.ledger-rivals .rival-row:first-child {
+  margin-top: 0;
 }
 .ledger-rivals .rival-avatar {
   width: 42px;
   height: 42px;
   flex: 0 0 auto;
+  transform: none;
+  animation: none;
+  margin: 0;
 }
 .ledger-rivals .rival-body {
   flex: 1 1 auto;
@@ -1443,10 +1453,6 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
 .ledger-rivals .rival-body b {
   display: block;
   margin: 0 0 2px;
-}
-.story-card.accent-gilded {
-  border-color: #f0d78a;
-  box-shadow: 8px 8px 0 #000, -3px -3px 0 #f0d78a;
 }
 .story-stage.rival-centerpiece .story-card {
   border-color: #f0d78a;
@@ -1818,11 +1824,6 @@ button.primary:active, button.secondary:active { transform: translate(2px, 2px);
   background: var(--blood);
   color: #050308;
   border-color: #050308;
-}
-.pit-meta {
-  margin: 6px 0 0 !important;
-  font-size: 11px !important;
-  color: var(--dim) !important;
 }
 .bet-controls {
   margin: 8px 0 12px;

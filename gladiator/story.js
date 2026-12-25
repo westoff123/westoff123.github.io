@@ -978,7 +978,6 @@
     ["smith", "healer", "yard", "market", "tavern", "bookie"].forEach((id) => {
       if (m[id]) m[id].act3 = true;
     });
-    if (Data().CLUES["gilded-salute"]) { /* chapter clue reserved for mirror beat */ }
     save(state);
     const nick = leaderNickname();
     showToast(
@@ -1501,17 +1500,6 @@
     return true;
   }
 
-  function noteWin(run, hype) {
-    /* Legacy path — prefer noteBout from game.js. Keep fan/hype peak. */
-    state.hypePeak = Math.max(state.hypePeak, hype | 0);
-    if (!state.pendingWinTalk) {
-      state.lifetimeWins += 1;
-      state.pendingWinTalk = true;
-      state.winTalkChars = {};
-    }
-    save(state);
-  }
-
   function pushRunTag(tag) {
     if (!tag) return;
     state.runTags = state.runTags || [];
@@ -1595,10 +1583,6 @@
       state.hypePeak = v;
       save(state);
     }
-  }
-
-  function clearVisitFlags() {
-    /* Death/win talk linger until a matching beat is consumed or career ends. */
   }
 
   function returnMissionItem(id) {
@@ -3663,42 +3647,26 @@
     return state;
   }
 
-  function reload() {
-    state = load();
-    return state;
-  }
-
   function missionBonus() {
     return {
       dmg: Math.min(4, state.missions.smith.edge | 0),
-      healBoost: state.flags["clinic-boost"] ? (state.missions.healer.healBoost | 0) : (state.missions.healer.healBoost | 0),
-      smithDiscount: Math.min(0.28, (state.missions.smith.returned.length | 0) * 0.08),
+      healBoost: state.missions.healer.healBoost | 0,
     };
-  }
-
-  function applyHealBoost(run, baseHeal) {
-    if (!run) return baseHeal;
-    const bonus = missionBonus().healBoost | 0;
-    if (!bonus) return baseHeal;
-    return baseHeal + bonus;
   }
 
   window.GS_STORY = {
     KEY: KEY,
     load: load,
     save: save,
-    reload: reload,
     getState: getState,
     beginCareer: beginCareer,
     noteDeath: noteDeath,
-    noteWin: noteWin,
     noteBout: noteBout,
     noteSalute: noteSalute,
     noteBet: noteBet,
     noteGearUpgrade: noteGearUpgrade,
     noteHype: noteHype,
     clearTownHooks: clearTownHooks,
-    clearVisitFlags: clearVisitFlags,
     hasFresh: hasFresh,
     pickBeat: pickBeat,
     hubToChar: hubToChar,
@@ -3725,7 +3693,6 @@
     onClose: onClose,
     debugSet: debugSet,
     missionBonus: missionBonus,
-    applyHealBoost: applyHealBoost,
     showToast: showToast,
     dismissToast: dismissToast,
     showHighBoxFlash: showHighBoxFlash,
@@ -3752,7 +3719,5 @@
     overheardLine: overheardLine,
     lastFallen: lastFallen,
     dominantTone: dominantTone,
-    bondLabel: (n) => Data().BOND[Math.max(0, Math.min(Data().BOND.length - 1, n | 0))],
-    fanLabel: (n) => Data().FAN[Math.max(0, Math.min(Data().FAN.length - 1, n | 0))],
   };
 })();

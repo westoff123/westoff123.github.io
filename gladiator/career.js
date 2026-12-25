@@ -1537,11 +1537,6 @@
     return !!(run && Array.isArray(run.relics) && run.relics.indexOf(id) >= 0);
   }
 
-  function styleFor(run) {
-    const w = WEAPONS[(run && run.weapon) || "gladius"] || WEAPONS.gladius;
-    return STYLES[w.style] || STYLES.gladius;
-  }
-
   function combatMods(run, meta) {
     const owned = (meta && meta.owned) || {};
     const w = WEAPONS[run.weapon] || WEAPONS.gladius;
@@ -1599,17 +1594,6 @@
       if (x >= s.x - p && x <= s.x + s.w + p && y >= s.y - p && y <= s.y + s.h + p) return s;
     }
     return null;
-  }
-
-  function richness(run) {
-    return {
-      villa: run.villa,
-      fame: run.fame,
-      banners: run.fame >= 1,
-      marble: run.fame >= 2,
-      crowd: run.fame >= 3 || run.villa >= 2,
-      gold: run.villa >= 3 || run.fame >= 5,
-    };
   }
 
   function el(tag, cls, text) {
@@ -1886,14 +1870,12 @@
     combatMods: combatMods,
     legendBody: legendBody,
     stationAt: stationAt,
-    richness: richness,
     pick: pick,
     paint: paint,
     paintLegend: paintLegend,
     paintHall: paintHall,
     taunt: taunt,
     hasRelic: hasRelic,
-    styleFor: styleFor,
     endlessCard: endlessCard,
     arenaFor: arenaFor,
   };
