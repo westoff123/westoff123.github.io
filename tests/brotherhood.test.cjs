@@ -80,6 +80,27 @@ test("VERSION is 13", () => {
   assert.equal(data.VERSION, 13);
 });
 
+test("Story scenes have unique IDs, valid prerequisites, characters and clues", () => {
+  const { data } = loadStory();
+  const scenes = [...data.BEATS,...data.RIVAL_BEATS,...data.STREET_EVENTS];
+  const ids = new Set(scenes.map(scene => scene.id));
+  assert.equal(ids.size,scenes.length);
+  function checkClues(node,id) {
+    if (!node || typeof node !== "object") return;
+    for (const key of ["clue","clue2","requireClue"]) {
+      if (node[key]) assert.ok(data.CLUES[node[key]],id+" references "+node[key]);
+    }
+    for (const child of Object.values(node)) checkClues(child,id);
+  }
+  for (const scene of scenes) {
+    assert.ok(scene.id && scene.lines?.length,scene.id);
+    const who=scene.character;
+    if (who && who!=="leader") assert.ok(data.CHARACTERS[who] || data.RIVALS[who],scene.id);
+    for (const id of scene.when?.requireSeen || []) assert.ok(ids.has(id),scene.id+" needs "+id);
+    checkClues(scene,scene.id);
+  }
+});
+
 test("SCENARIO 1 — early death yields new prisoner at Act I with originals active", () => {
   const { story, seats } = loadStory();
   const st = story.getState();
@@ -463,4 +484,72 @@ test("prisoner identities are distinct from the cast and have modest traits", ()
     if (p.trait.heavyBonus) assert.ok(p.trait.heavyBonus <= 0.1);
     if (p.trait.hpBonus) assert.ok(p.trait.hpBonus <= 12);
   }
+});
+
+test("District flags, personal bonds and the Fallen summary agree across reloads",()=>{
+  const {story:S}=loadStory();
+  const s=S.getState();
+  s.worldAct="IV";
+  s.worldFlags={act3:true,act4:true};
+  s.brotherhoodTrust.smith=3;
+  s.characters.smith.bond=4;
+  s.characters.healer.bond=3;
+  S.save(s);
+  const loaded=S.load();
+  assert.ok(loaded.worldFlags.act3 && loaded.worldFlags.act4);
+  const death=S.noteDeath({name:"Tullus",killedBy:"Varro",reachedVarroPhase2:true,rivalsKilled:2,rivalsSpared:1});
+  const next=S.load();
+  assert.equal(next.characters.smith.bond,1);
+  assert.equal(next.characters.healer.bond,0);
+  assert.equal(next.brotherhoodTrust.smith,3);
+  assert.equal(next.lastDeathSummary.succession,death.succession);
+  assert.equal(next.lastDeathSummary.reachedVarroPhase2,true);
+  assert.equal(next.lastDeathSummary.rivalsSpared,1);
+  assert.equal(next.lastDeathSummary.rivalsKilled,2);
+});
+
+test("A missing seat cannot bring a resolved rival back, even with incomplete champion history",()=>{
+  const {story:S}=loadStory();
+  S.announceBloodGames();
+  S.applyAct4Fate("sabina",true);
+  const s=S.getState();
+  delete s.seats.needle;
+  delete s.champions.sabina;
+  delete s.champions.valeria;
+  S.save(s);
+  const restored=S.load();
+  assert.equal(restored.seats.needle.occupantId,"valeria");
+  assert.equal(restored.seats.needle.history.at(-1).championId,"valeria");
+  assert.equal(restored.champions.sabina.alive,false);
+  assert.ok(restored.champions.valeria.alive);
+  assert.equal(S.load().seats.needle.history.length,restored.seats.needle.history.length);
+});
+
+test("A retired successor can neither change seats twice nor lose the final result in the Ledger",()=>{
+  const {seats:T}=loadStory();
+  const bag={champions:T.emptyChampionsRegistry(),seats:T.emptySeatsState(),outcomes:T.emptyOutcomes()};
+  const losses=bag.champions.sabina.record.losses;
+  T.resolveOriginalOutcome(bag,"sabina",false,1);
+  assert.equal(bag.seats.needle.history[0].record.losses,losses+1);
+  const first=T.replaceChampion(bag,"valeria",false,1);
+  assert.equal(first.ok,true);
+  assert.equal(bag.seats.needle.history[1].record.losses,bag.champions.valeria.record.losses);
+  assert.equal(T.replaceChampion(bag,"valeria",true,2).ok,false);
+  assert.equal(bag.seats.needle.occupantId,first.successorId);
+});
+
+test("Sub-second wins count for Fast Steel and the Yard, while the contract deadline is exclusive",()=>{
+  const {story:S}=loadStory();
+  const s=S.getState();
+  s.runNumber=3;
+  s.flags["mission-yard"]=s.flags["mission-tavern"]=true;
+  s.missions.tavern.contractIdx=1;
+  const win=seconds=>S.noteBout({won:true,seconds,hp:80,max:100,blood:true,tier:"provincial"});
+  win(.75);
+  assert.ok(s.missions.tavern.contractsDone.includes("fast-steel"));
+  assert.equal(s.missions.yard.leaveSigned,true);
+  s.missions.tavern.contractsDone=[];
+  s.missions.tavern.contractIdx=1;
+  win(45);
+  assert.equal(s.missions.tavern.contractsDone.includes("fast-steel"),false);
 });

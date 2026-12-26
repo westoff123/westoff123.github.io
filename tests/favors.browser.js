@@ -31,6 +31,11 @@ test("Favors of Rome in the main career",async t=>{
     const h = __RWB_DEV_HOOKS__;
     const canvas = document.querySelector("#game");
     window.snap = ()=>h.captureFight();
+    window.startWager=()=>__GS_START_SPECTATOR({
+      fighter:{name:"Red",style:"dual",kind:"murmillo"},
+      opponent:{name:"Blue",style:"gladius",kind:"brute"},
+      wager:20,odds:2,potential:40,title:"Pit",venue:"pit",trickCost:0,trueP:.65
+    });
     window.prepare = (favors,settings={},id="decimus")=>{
       RWBDev.loadPreset(id==="act5-varro" ? "varro_phase1" : "act4_blood_games");
       h.patchRun({favors,hp:60,weapon:"gladius"});
@@ -328,6 +333,143 @@ test("Favors of Rome in the main career",async t=>{
       return failed;
     });
     assert.deepEqual(failures,[]);
+  });
+
+  await t.test("The story, seat and purse settle at the same knockout before Continue",async()=>{
+    const result=await page.evaluate(()=>{
+      RWBDev.loadPreset("act3_foreshadow");
+      const hooks=__RWB_DEV_HOOKS__;
+      hooks.startFight("drusus");
+      const before=GS_STORY.getState().prisonerWins;
+      RWBDev.instantWin();
+      const run=GS_CAREER.loadRun();
+      GS_STORY.load();
+      hooks.reloadFromStorage();
+      const s=GS_STORY.getState();
+      return [run.beaten.drusus,s.prisonerWins-before,GS_STORY.seatOccupantId("drusus"),
+        s.crowdColdBouts,GS_CAREER.loadRun().gold===run.gold,GS_FAVORS_UI.isOpen()];
+    });
+    assert.deepEqual(result,[true,1,"cassian",2,true,true]);
+  });
+
+  await t.test("An unresolved Blood Games rivalry cannot intercept an Exhibition",async()=>{
+    const result=await page.evaluate(()=>{
+      RWBDev.loadPreset("act4_blood_games");
+      const before=localStorage.getItem("gs-story-v1");
+      __RWB_DEV_HOOKS__.title();
+      document.querySelector("#btn-exhibition").click();
+      document.querySelector('#ring-card [data-pick="1"]').click();
+      document.querySelector("#ring-card [data-play]").click();
+      const kind=snap().enemy.kind;
+      RWBDev.instantWin();
+      const rival=__GS_DEBUG.verdict().storyRival;
+      __GS_DEBUG.revealNow();
+      document.querySelector("#btn-continue").click();
+      return [kind,rival,__GS_DEBUG.mode(),before===localStorage.getItem("gs-story-v1")];
+    });
+    assert.deepEqual(result,["decimus",null,"codex",true]);
+  });
+
+  await t.test("A spared Decimus leaves his Seat without offering an impossible Vendetta",async()=>{
+    const result=await page.evaluate(()=>{
+      prepare([]);
+      RWBDev.instantWin();
+      __GS_DEBUG.revealNow();
+      document.getElementById("btn-rival-spare").click();
+      const run=GS_CAREER.loadRun();
+      const record=run.glory.records.decimus;
+      const open=record.open;
+      record.open=true; // Older builds could save an already retired rival as available.
+      return [GS_STORY.outcomeStatus("decimus"),record.wins,open,run.glory.last.invited,
+        GS_GLORY.returnBout(run,"decimus")];
+    });
+    assert.deepEqual(result,["spared",1,false,false,null]);
+  });
+
+  await t.test("A death on the first Endless wave ends the climb and shows the correct result",async()=>{
+    const result=await page.evaluate(()=>{
+      RWBDev.loadPreset("act4_blood_games");
+      const before=GS_STORY.getState().prisonerNumber;
+      document.querySelector('[data-act="endless"]').click();
+      const random=Math.random;
+      try {
+        Math.random=()=>.01;
+        RWBDev.instantDefeat();
+      } finally { Math.random=random; }
+      __GS_DEBUG.revealNow();
+      return [__GS_DEBUG.mode(),document.querySelector("#dead-blurb").textContent,
+        GS_STORY.arenaAct(),GS_STORY.getState().prisonerNumber-before,GS_CAREER.loadRun()];
+    });
+    assert.match(result[1],/Wave 1 claimed/);
+    assert.deepEqual([result[0],...result.slice(2)],["dead","I",1,null]);
+  });
+
+  await t.test("Retiring starts a fresh prisoner without a death or inherited story progress",async()=>{
+    assert.deepEqual(await page.evaluate(()=>{
+      RWBDev.loadPreset("act4_blood_games");
+      const s=GS_STORY.getState();
+      const prior=[s.deaths,s.prisonerNumber,s.prisoner.id,s.fallenPrisoners.length];
+      __RWB_DEV_HOOKS__.title();
+      document.querySelector("#btn-start").click();
+      document.querySelector("#btn-replace").click();
+      const next=GS_STORY.load();
+      return [__GS_DEBUG.enemy()?.kind,GS_STORY.arenaAct(),GS_STORY.worldAct(),
+        next.deaths-prior[0],next.prisonerNumber-prior[1],next.prisoner.id!==prior[2],
+        next.fallenPrisoners.length-prior[3],GS_CAREER.loadRun()];
+    }),["prisoner","I","IV",0,1,true,0,null]);
+  });
+
+  await t.test("Crowd tips appear once in the total and Continue cannot pay twice",async()=>{
+    const result=await page.evaluate(()=>{
+      prepare([],{hype:94},"cassia");
+      const before=snap().run.gold;
+      RWBDev.instantWin();
+      const paid=GS_CAREER.loadRun();
+      __GS_DEBUG.revealNow();
+      document.getElementById("btn-continue").click();
+      steps(1);
+      return [paid.note,paid.gold-before,GS_CAREER.loadRun().gold-paid.gold,GS_STORY.getState().prisonerWins];
+    });
+    assert.match(result[0],/Crowd tips \+13/);
+    assert.ok(result[0].includes("Total +"+result[1]+" denarii"));
+    assert.deepEqual(result.slice(2),[0,1]);
+  });
+
+  await t.test("Watching a pit fight pays only the wager, even after a checkpoint and a Frenzy",async()=>{
+    const result=await page.evaluate(()=>{
+      RWBDev.loadPreset("act4_blood_games");
+      RWBDev.setStats({hp:47});
+      const before=GS_CAREER.loadRun();
+      startWager();
+      const saved=RWBDev.saveCheckpoint("wager");
+      const loaded=RWBDev.loadCheckpoint("wager");
+      RWBDev.setStats({hype:95,gold:2000});
+      RWBDev.instantWin();
+      steps(190);
+      const after=GS_CAREER.loadRun();
+      const ledger=GS_BETTING.readLedger();
+      return [before.hp,saved.ok,loaded.ok,after.gold-before.gold,ledger.netProfit,ledger.betsWon,
+        (after.frenzyStacks|0)-(before.frenzyStacks|0),after.hp-before.hp,after.wins-before.wins,
+        after.days-before.days,__RWB_DEV_HOOKS__.snapshot().mode];
+    });
+    assert.deepEqual(result,[47,true,true,20,20,1,0,0,0,0,"hub"]);
+  });
+
+  await t.test("Finishing a wager from pause records the result exactly once",async()=>{
+    const result=await page.evaluate(()=>{
+      RWBDev.loadPreset("act4_blood_games");
+      const before=GS_CAREER.loadRun().gold;
+      startWager();
+      press("Escape");
+      const button=document.getElementById("btn-restart");
+      const label=button.textContent;
+      button.click();
+      steps(190);
+      const ledger=GS_BETTING.readLedger();
+      return [label,ledger.betsWon+ledger.betsLost,GS_CAREER.loadRun().gold-before-ledger.netProfit,
+        __RWB_DEV_HOOKS__.snapshot().mode];
+    });
+    assert.deepEqual(result,["Resolve wager",1,0,"hub"]);
   });
 
   await t.test("A normal career keeps a pending reward across a page reload and uses the chosen power",async()=>{

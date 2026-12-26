@@ -194,35 +194,6 @@
     src.start();
   }
 
-  function noiseBurstFree(dur, vol, type, freq, q, dest, force) {
-    if (musicMuted && !force) return;
-    const a = ctx();
-    if (!a) return;
-    const n = Math.max(1, Math.floor(a.sampleRate * dur));
-    const buffer = a.createBuffer(1, n, a.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const src = a.createBufferSource();
-    src.buffer = buffer;
-    const filter = a.createBiquadFilter();
-    filter.type = type || "bandpass";
-    filter.frequency.value = freq || 1200;
-    filter.Q.value = q || 0.8;
-    const g = a.createGain();
-    try {
-      env(g, a, 0.004, vol, dur, 0.0001);
-    } catch (err) {
-      g.gain.value = vol;
-    }
-    src.connect(filter);
-    filter.connect(g);
-    g.connect(dest || musicBus);
-    try {
-      src.start();
-      src.stop(now(a) + dur + 0.04);
-    } catch (err) { /* ignore */ }
-  }
-
   function metal(freq, dur, vol) {
     osc("square", freq, dur * 0.55, vol * 0.55, freq * 0.45);
     osc("triangle", freq * 1.5, dur, vol * 0.28, freq * 0.7);
@@ -959,8 +930,7 @@
 
   function musicLevels() {
     if (musicMuted || !musicBus) return;
-    let musicVol = 0;
-    let ambiVol = 0;
+    let musicVol, ambiVol;
     if (scene === "title") {
       musicVol = 0.55;
       ambiVol = 0.7;

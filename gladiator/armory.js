@@ -137,13 +137,16 @@
   // earned before this update. Neither looking at a shop nor swapping gear writes them.
   function sync(state,B,run) {
     const bh = state.brotherhood;
-    if (!bh || !B) return;
+    if (!bh || !B) return false;
+    let changed = false;
     for (const w of plans) {
       if (knows(bh,w) || !earned(w,state,run)) continue;
       const id = "weapon-" + w.id;
-      if (w.fate === "spared") B.grantTechnique(bh,id,w.name,w.effect);
-      else B.grantBlueprint(bh,id,w.name);
+      const grant = w.fate === "spared" ? B.grantTechnique(bh,id,w.name,w.effect)
+        : B.grantBlueprint(bh,id,w.name);
+      if (grant.ok) changed = true;
     }
+    return changed;
   }
 
   function available(w,run,state) {

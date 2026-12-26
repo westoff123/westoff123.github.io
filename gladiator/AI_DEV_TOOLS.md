@@ -41,11 +41,12 @@ const check = await page.evaluate(() => {
 - **Clone Real Save → Sandbox**: `RWBDev.cloneRealSaveToSandbox()` (read-only copy of real keys into sandbox)
 - **Reset Sandbox** clears sandbox keys and checkpoints and switches off God Mode, Unlimited Stamina and Auto Win. Normal saves stay intact.
 - **Quick Save / Quick Load** use the named checkpoint `quick`. Version 2 checkpoints made during an entrance, a fight or a combat pause include both fighters, their resources, the boss phase, the arena and the fight clock. They work after a page reload and through export/import. A save during the Varro reveal restarts that dialogue.
+- Quick Load and Import validate the saved entries and encounter before applying them. Combat uses its own copy. If restoration fails, the previous sandbox entries are restored and the destination slot is left alone.
 - Checkpoints outside combat and older version 1 files restore persistent progress in town, or the title if no career exists. Ordinary game saves keep their usual behavior. Combat overrides belong to the current sandbox session and are independent of the checkpoint.
 
 ## Weapon testing
 
-Open **Combat**, select a weapon and a refit, then press **Equip**. All 17 entries are available, including rival rewards. In town this grants the item in the sandbox locker without advancing the day. In a prisoner bout it changes the current fighter only. A live swap cancels an active swing while keeping HP, stamina and the special cooldown. Riot Run, Exhibition and spectator wagers retain their own loadouts.
+Open **Combat**, select a weapon and a refit, then press **Equip**. All 21 entries are available, including rival rewards. In town this grants the item in the sandbox locker without advancing the day. In a prisoner bout it changes the current fighter only. A live swap cancels an active swing while keeping HP, stamina and the special cooldown. Riot Run, Exhibition and spectator wagers retain their own loadouts.
 
 From the repository root with Playwright and Chromium available, run the following checks. Set `CHROMIUM_PATH` if you use a system browser.
 

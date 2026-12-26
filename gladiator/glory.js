@@ -98,9 +98,15 @@
     return {record,read,voice};
   }
 
+  function leftSeat(f) {
+    return f.storyRival && window.GS_STORY?.rivalFallen?.(f.storyRival);
+  }
+
   function returnBout(run,id) {
     const f = window.GS_CAREER.fightById(id);
     if (!duel(f) || run.crowned || !run.glory.records[id]?.open) return null;
+    // A verdict still needs the booked fighter even if their seat just changed.
+    if (!run.returning && leftSeat(f)) return null;
     return {...f,final:false,booked:false,side:true,kicker:"Vendetta",purse:f.purse+30,
       risk:"Return bout",tagline:"The crowd let this fighter live. Win to settle the score."};
   }
@@ -207,7 +213,7 @@
   function remember(g,run,f,s) {
     if (!duel(f)) return false;
     const prev = g.records[f.id];
-    const invited = s.won && !s.blood && !s.side && !f.booked;
+    const invited = s.won && !s.blood && !s.side && !f.booked && !leftSeat(f);
     if (s.side && s.won) g.settled++;
     g.records[f.id] = {wins:(prev?.wins||0)+Number(s.won), losses:(prev?.losses||0)+Number(!s.won),
       open:invited || !!(s.side && !s.won), order:g.bouts, season:run.season,

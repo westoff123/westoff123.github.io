@@ -11,8 +11,8 @@
 <body>
 <nav aria-label="Site">
   <a href="../">Home</a>
-  <a href="../">Games</a>
-  <a href="../#stories">Stories</a>
+  <a href="../#lineup">Games</a>
+  <a href="../comic.html">Comic</a>
   <a href="./feedback.html" aria-current="page">Feedback</a>
   <a href="./">Play</a>
 </nav>
@@ -402,23 +402,17 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
     return first;
   }
 
-  form.addEventListener("input", function (event) {
+  function updateAnswer(event) {
     var box = event.target.closest(".check");
     if (!box) return;
     var name = box.getAttribute("data-name");
-    var question = QUESTIONS.filter(function (item) { return item.name === name; })[0];
+    var question = QUESTIONS.find(function (item) { return item.name === name; });
     if (question && answerFor(question)) mark(question, true);
     clearError();
-  });
+  }
 
-  form.addEventListener("change", function (event) {
-    var box = event.target.closest(".check");
-    if (!box) return;
-    var name = box.getAttribute("data-name");
-    var question = QUESTIONS.filter(function (item) { return item.name === name; })[0];
-    if (question && answerFor(question)) mark(question, true);
-    clearError();
-  });
+  form.addEventListener("input", updateAnswer);
+  form.addEventListener("change", updateAnswer);
 
   function showSuccess(handle) {
     form.hidden = true;

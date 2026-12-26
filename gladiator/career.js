@@ -1301,7 +1301,7 @@
       base.owned.scar = !!data.owned.scar;
     }
     if (Array.isArray(data.hall)) {
-      base.hall = data.hall.slice(0, 12).map((h) => ({
+      base.hall = data.hall.filter(h => h && typeof h === "object").slice(0, 12).map((h) => ({
         name: String(h.name || "Unknown"),
         fate: String(h.fate || ""),
         points: h.points | 0,
@@ -1314,24 +1314,26 @@
   }
 
   function load() {
-    let raw = null;
-    try { raw = localStorage.getItem(KEY); } catch (err) { raw = null; }
-    if (!raw) {
-      try { raw = localStorage.getItem(KEY_LEGACY); } catch (err) { raw = null; }
+    for (const key of [KEY,KEY_LEGACY]) {
+      try {
+        const data = JSON.parse(localStorage.getItem(key));
+        if (!data || typeof data !== "object" || Array.isArray(data)) continue;
+        const meta = migrateLegend(data);
+        // A failed migration must leave the only good copy in place.
+        if (key === KEY_LEGACY && save(meta)) {
+          try { localStorage.removeItem(KEY_LEGACY); } catch (err) { /* keep the backup */ }
+        }
+        return meta;
+      } catch (err) { /* inaccessible or malformed, try the older key */ }
     }
-    if (!raw) return emptyLegend();
-    try {
-      const base = migrateLegend(JSON.parse(raw));
-      save(base);
-      try { localStorage.removeItem(KEY_LEGACY); } catch (err) { /* ignore */ }
-      return base;
-    } catch (err) {
-      return emptyLegend();
-    }
+    return emptyLegend();
   }
 
   function save(meta) {
-    try { localStorage.setItem(KEY, JSON.stringify(meta)); } catch (err) { /* private mode */ }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(meta));
+      return true;
+    } catch (err) { return false; }
   }
 
   function score(info) {
@@ -1839,11 +1841,11 @@
     run.fire = false;
     run.journal = Array.isArray(run.journal) ? run.journal.slice(0,12) : [];
     run.ranks = Object.fromEntries(Object.keys(PATHS).map(k=>[k,Math.min(3,Math.max(0,run.ranks?.[k]|0))]));
-    run.beaten = run.beaten && typeof run.beaten === "object" ? run.beaten : {};
-    run.court = run.court || { gallus: false, marcia: false, rufus: false };
+    if (!run.beaten || typeof run.beaten !== "object" || Array.isArray(run.beaten)) run.beaten = {};
+    run.court = Object.fromEntries(["gallus","marcia","rufus"].map(id => [id,!!run.court?.[id]]));
     run.days = run.days | 0;
     run.gold = run.gold | 0;
-    run.hp = Math.max(1, run.hp | 0);
+    run.hp = Math.max(1, Math.min(hpMax(run),run.hp | 0));
     run.str = run.str | 0;
     run.spd = run.spd | 0;
     run.sta = run.sta | 0;
@@ -1853,24 +1855,28 @@
     run.oil = run.oil | 0;
     run.rivalHeat = run.rivalHeat | 0;
     run.partyTip = run.partyTip | 0;
-    run.villa = run.villa | 0;
+    run.villa = Math.max(0, Math.min(VILLA.length - 1,run.villa | 0));
     run.day = run.day || 1;
     run.heatPending = !!run.heatPending;
     run.deepCut = !!run.deepCut;
     run.patron = run.patron || null;
-    run.weapon = Object.hasOwn(WEAPONS,run.weapon) ? run.weapon : "gladius";
-    run.armor = ARMORS[run.armor] ? run.armor : "rags";
-    run.cosmetic = LOOKS[run.cosmetic] ? run.cosmetic : "none";
-    // Older saves only tracked the equipped items. Never charge for them again.
+    // Older saves only tracked the equipped items. Keep all valid purchases
+    // and always include the starter gear and the current equipment.
     const inventory = {};
-    for (const [type,id] of Object.entries({weapon:"gladius",armor:"rags",cosmetic:"none"})) {
+    for (const [type,catalog,starter] of [
+      ["weapon",WEAPONS,"gladius"], ["armor",ARMORS,"rags"], ["cosmetic",LOOKS,"none"],
+    ]) {
+      const valid = id => typeof id === "string" && Object.hasOwn(catalog,id);
+      if (!valid(run[type])) run[type] = starter;
       const previous = run.locker?.[type];
-      inventory[type] = [...new Set([id,run[type],...(Array.isArray(previous)?previous:[])])];
+      const owned = Array.isArray(previous) ? previous.filter(valid) : [];
+      inventory[type] = [...new Set([starter,run[type],...owned])];
     }
     run.locker = inventory;
     normalizeArms(run);
     window.GS_FAVORS?.normalize(run);
-    run.relics = Array.isArray(run.relics) ? run.relics.filter((id) => !!RELICS[id]) : [];
+    run.relics = Array.isArray(run.relics)
+      ? [...new Set(run.relics.filter(id => typeof id === "string" && Object.hasOwn(RELICS,id)))] : [];
     run.frenzyStacks = Math.max(0, Math.min(4, run.frenzyStacks | 0));
     // Saves resume in town. A previous challenge must not override the next card.
     run.endless = false;
@@ -1909,16 +1915,14 @@
   }
 
   function loadRun() {
-    try {
-      let raw = localStorage.getItem(RUN_KEY);
-      if (!raw) raw = localStorage.getItem(RUN_KEY_LEGACY);
-      if (!raw) return null;
-      // Reading the title or starting a challenge must never write a career.
-      // Migrate in memory until the next deliberate career save.
-      return normalizeRun(JSON.parse(raw));
-    } catch (err) {
-      return null;
+    // Visiting the title or starting a challenge never rewrites a career.
+    for (const key of [RUN_KEY,RUN_KEY_LEGACY]) {
+      try {
+        const restored = normalizeRun(JSON.parse(localStorage.getItem(key)));
+        if (restored) return restored;
+      } catch (err) { /* inaccessible or malformed, try the older key */ }
     }
+    return null;
   }
 
   function clearRun() {

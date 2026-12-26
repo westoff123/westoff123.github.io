@@ -393,3 +393,32 @@ test("Counters, spacing, traps, combination hits and well-timed dodges reward th
   assert.equal(F.profile(F.weapons.rig).specialCd,3);
   assert.equal(F.profile(F.weapons.trident).specialCd,4);
 });
+
+test("A failed Legend migration leaves the original record available for the next launch",()=>{
+  const {storage,career}=arena();
+  const old=JSON.stringify({points:27,hall:[{name:"Helia"}]});
+  storage.set("gs-legend-v1",old);
+  const write=storage.set;
+  storage.set=()=>{throw Error("Quota exceeded")};
+  assert.equal(career.load().points,27);
+  assert.equal(storage.get("gs-legend-v1"),old);
+  storage.set=write;
+  assert.equal(career.load().points,27);
+  assert.equal(JSON.parse(storage.get("gs-legend-v2")).hall[0].name,"Helia");
+  assert.equal(storage.has("gs-legend-v1"),false);
+});
+
+test("Partial Hall, locker and character data keep the remaining valid progress",()=>{
+  const {storage,career}=arena();
+  storage.set("gs-legend-v2",JSON.stringify({points:33,hall:[null,{name:"Marcus"}]}));
+  const meta=career.load();
+  assert.equal(meta.points,33);
+  assert.equal(meta.hall[0].name,"Marcus");
+  storage.set("gs-run-v2",JSON.stringify({name:"Marcus",gold:125,weapon:"needle",armor:"constructor",
+    cosmetic:"bad",locker:{weapon:["bad","fists","needle"]},hp:999,villa:-1,relics:["bad","echo","echo"]}));
+  const run=career.loadRun();
+  assert.deepEqual([run.gold,run.weapon,run.armor,run.cosmetic,run.villa],[125,"needle","rags","none",0]);
+  assert.equal(run.hp,career.hpMax(run));
+  assert.deepEqual([...run.locker.weapon],["gladius","needle","fists"]);
+  assert.deepEqual([...run.relics],["echo"]);
+});

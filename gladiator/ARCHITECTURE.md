@@ -44,6 +44,12 @@ Resets on death via `beginNewPrisonerSeason`.
 - Favors of Rome (`gs-run-v2`) stay with the gladiator through Mercy and title defenses. A new prisoner or NG+ starts empty.
 - `rivals[id].beaten/spared/romance` for the current climb (outcomes still drive permanence)
 
+### Career transitions
+
+On a win, `recordBout` saves the payout, the story result and the next Favor draw at knockout, or after the player decides a rival’s fate. Continue advances the scene. Reloading during the reveal must preserve the same result and pay only once. Tips and coin pickups go into the purse immediately and appear in the final breakdown.
+
+Death in the Endless Arena ends the current career, including on wave one. Choosing to retire a prisoner resets their climb and personal relationships without recording a death or awarding Legend. Both paths preserve the district and its current Seat holders.
+
 ### Favors of Rome
 
 `favors.js` defines six patrons, 36 powers and six automatic pairs. `run.favors` holds chosen IDs. `run.favorOffer` holds up to three unclaimed IDs. Both default to empty arrays for older careers. The first draw comes with freedom, then each career victory up to and including the Executioner. The last duel goes directly to the crown decisions. `pendingVarro` keeps the handoff intact if the player reloads during the Executioner reward.
@@ -123,6 +129,8 @@ District milestones raise the minimum hall level. The chest can buy the next upg
 
 ## Wagers and reputation
 
+In a spectator fight, the Bookie deducts the wager and any trick cost before the bell. Only the ticket can pay the spectator. Crowd gifts, Frenzy and combat statistics belong to the fighters. Resolve wager from Pause uses the same settlement as Skip.
+
 `betting.js` quotes an opponent selected from the current card. A career ticket stores its terms in `run.felixPlay`. Cancellation refunds the price that was paid. An edge is consumed at the bell. A winning wager pays into the saved winner at knockout. Diving protects only the player. A standard dive has a three-bout cooldown. A Rigged Dive records either a signed reprieve or a refusal, both of which lead to the bookie’s betrayal.
 
 | Leading reputation | Effect |
@@ -156,6 +164,7 @@ Two points and a unique lead activate a trait. A tie suspends the bonus. The Led
 
 ## Save migration
 
+- Loading a career from the title leaves the saved run untouched. If a newer entry is unreadable, the game checks the older key. Legend migration removes the old entry only after a successful write.
 - VERSION **13**.
 - V12 → V13: `legacyBackup` stored once; active-climb fate migrates into `rivalOutcomes`; Yard Wall history does **not** invent permanent deaths.
 - Migrations are repeat-safe; seats validated on every load.
@@ -176,10 +185,12 @@ Two points and a unique lead activate a trait. A tie suspends the bonus. The Led
 
 ## Developer Tools Sandbox
 
-For agent- and human-friendly QA, open `gladiator/index.html?dev=1` (or `?devtools=1`). Saves route to an isolated `rwb_dev_sandbox_*` localStorage namespace; real player keys stay untouched. See **[`AI_DEV_TOOLS.md`](./AI_DEV_TOOLS.md)** for the full `window.RWBDev` API, preset IDs, Playwright one-liners, and how to add new presets.
+Open `gladiator/index.html?dev=1` (or `?devtools=1`) to use the isolated `rwb_dev_sandbox_*` storage namespace. See [the sandbox guide](./AI_DEV_TOOLS.md) for the `window.RWBDev` API, presets and checkpoint behavior.
 
 ## Verification
 
 Run `node --test tests/*.cjs` from the repository root. The district suite covers upgrades, save continuity, the six generated opponents, combat patterns, town responses, tickets, the Fix and the next cycle. Dev Tools coverage lives in `tests/dev-tools.test.cjs`.
 
-For a browser pass use a disposable profile. Open all six stations with the keyboard and mouse. Check **Ledger → Six Seats** and the Blood Games notice. Follow a successor fight through **Take Up the Legend**, reload, and check the Fallen Wall. Test both outcomes of the Rigged Dive. Check **Ledger → Face the Crown**, the glove reveal, accession and the epilogue. On a touch-only device the desktop notice must fit in both orientations.
+With Playwright and Chromium installed, run `node --test --test-concurrency=1 tests/*.browser.js` from the repository root. Set `CHROMIUM_PATH` when using a system browser. The tests use disposable profiles, serve game files locally and intercept the feedback submission.
+
+For manual verification, open all six stations with the keyboard and mouse. Check **Ledger → Six Seats** and the Blood Games notice. Follow a successor fight through **Take Up the Legend**, reload, and check the Fallen Wall. Test both outcomes of the Rigged Dive. Check **Ledger → Face the Crown**, the glove reveal, accession and the epilogue. On a touch-only device the desktop notice must fit in both orientations.

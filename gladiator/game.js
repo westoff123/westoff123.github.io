@@ -155,41 +155,6 @@
   Object.assign(PATTERNS, Riot.patterns);
   KINDS.vesper = Riot.champion;
 
-  const GLYPH = {
-    "0": ["111", "101", "101", "101", "111"],
-    "1": ["010", "110", "010", "010", "111"],
-    "2": ["111", "001", "111", "100", "111"],
-    "3": ["111", "001", "111", "001", "111"],
-    "4": ["101", "101", "111", "001", "001"],
-    "5": ["111", "100", "111", "001", "111"],
-    "6": ["111", "100", "111", "101", "111"],
-    "7": ["111", "001", "010", "010", "010"],
-    "8": ["111", "101", "111", "101", "111"],
-    "9": ["111", "101", "111", "001", "111"],
-    A: ["010", "101", "111", "101", "101"],
-    B: ["110", "101", "110", "101", "110"],
-    C: ["111", "100", "100", "100", "111"],
-    D: ["110", "101", "101", "101", "110"],
-    E: ["111", "100", "110", "100", "111"],
-    G: ["111", "100", "101", "101", "111"],
-    K: ["101", "110", "100", "110", "101"],
-    L: ["100", "100", "100", "100", "111"],
-    N: ["101", "111", "111", "101", "101"],
-    O: ["111", "101", "101", "101", "111"],
-    P: ["110", "101", "110", "100", "100"],
-    R: ["110", "101", "110", "101", "101"],
-    S: ["111", "100", "111", "001", "111"],
-    T: ["111", "010", "010", "010", "010"],
-    U: ["101", "101", "101", "101", "111"],
-    Y: ["101", "101", "010", "010", "010"],
-    H: ["101", "111", "101", "101", "101"],
-    I: ["111", "010", "010", "010", "111"],
-    M: ["101", "111", "101", "101", "101"],
-    F: ["111", "100", "110", "100", "100"],
-    "!": ["010", "010", "010", "000", "010"],
-    "?": ["111", "001", "011", "000", "010"],
-  };
-
   const $ = (id) => document.getElementById(id);
   const app = $("app");
   const screen = $("game");
@@ -199,7 +164,6 @@
   buf.height = RH;
   const ctx = buf.getContext("2d", { alpha: false });
   const screenCtx = fx ? null : screen.getContext("2d");
-  let assetsReady = !(window.GS_ASSETS);
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -721,12 +685,17 @@
     if (swingArcs.length > 8) swingArcs.shift();
   }
 
+  // A spectator owns the ticket, not either fighter.
+  function fighterMods() {
+    return run && !spectator ? window.GS_CAREER.combatMods(run, riot ? null : meta) : null;
+  }
+
   function addHype(amount, reason) {
     if (mode !== "fight" && mode !== "intro") return;
-    let mul = (run && window.GS_CAREER.combatMods(run, meta).hypeMul) || 1;
+    let mul = fighterMods()?.hypeMul || 1;
     if (reason === "hit" || reason === "crit") mul *= player?.weaponProfile?.hype || 1;
     /* Cold Stands after Drusus kill — crowd trust broken for a couple bouts. */
-    if (!riot && !exhibition && window.GS_STORY?.crowdBetrayalMul) {
+    if (!spectator && !riot && !exhibition && window.GS_STORY?.crowdBetrayalMul) {
       mul *= window.GS_STORY.crowdBetrayalMul() || 1;
     }
     const before = hype;
@@ -807,6 +776,18 @@
     floater(ARENA.cx, 42, "BOOS", "#9a9088");
   }
 
+  function hasCareerPurse() {
+    return !!run && !riot && !exhibition && !spectator;
+  }
+
+  function awardCrowdGold(amount) {
+    if (!hasCareerPurse()) return;
+    run.gold += amount;
+    if (bout) bout.crowdGold = (bout.crowdGold || 0) + amount;
+    floater(player.x, player.y - 28, "+" + amount, "#ffe14a");
+    sfx("coin");
+  }
+
   function crowdReward(fallen, bossy) {
     if (hype < 55 && !bossy) return;
     slowMoT = Math.max(slowMoT, bossy ? 0.9 : 0.45);
@@ -816,12 +797,7 @@
       floater(fallen.x, fallen.y - 40, "THE PIT ROARS", "#ffe14a");
       sfx("crowd", 1);
       if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
-      if (run && !riot) {
-        const tip = bossy ? 18 + Math.floor(hype / 10) : 8 + Math.floor(hype / 20);
-        run.gold += tip;
-        floater(player.x, player.y - 28, "+" + tip, "#ffe14a");
-        sfx("coin");
-      }
+      awardCrowdGold(bossy ? 18 + Math.floor(hype / 10) : 8 + Math.floor(hype / 20));
       maybeDropGift();
       if (hype >= 80) maybeDropGift();
     } else {
@@ -842,20 +818,20 @@
     syncMusicFightState();
     bump(0.1, 0.7);
     if (hasPower("rush")) player.hp = Math.min(player.hpMax,player.hp + 24);
-    if (run) run.frenzyStacks = Math.min(4, (run.frenzyStacks | 0) + 1);
+    if (run && !spectator) run.frenzyStacks = Math.min(4, (run.frenzyStacks | 0) + 1);
     worldFlash = 1;
     maybeDropGift();
   }
 
   function maybeDropGift(requested) {
     giftT = time;
-    const mods = run ? window.GS_CAREER.combatMods(run, meta) : { giftHealBias: 1 };
+    const mods = fighterMods();
     const roll = Math.random();
-    let kind = riot ? "stam" : "gold";
-    if (roll < 0.42 * (mods.giftHealBias || 1)) kind = "heal";
+    let kind = hasCareerPurse() ? "gold" : "stam";
+    if (roll < 0.42 * (mods?.giftHealBias || 1)) kind = "heal";
     else if (roll < 0.7) kind = "stam";
     else if (roll < 0.85) kind = "buff";
-    if (requested) kind = requested;
+    if (requested && (requested !== "gold" || hasCareerPurse())) kind = requested;
     const ang = Math.random() * Math.PI * 2;
     const land = pitPoint(ang, 0.25 + Math.random() * 0.55);
     const tx = land.x;
@@ -926,9 +902,7 @@
         frenzyT = Math.max(frenzyT, 3.2);
         floater(player.x, player.y - 22, "SURGE", "#ff3db8");
       } else {
-        if (run) run.gold += 8;
-        floater(player.x, player.y - 22, "+8", "#ffe14a");
-        sfx("coin");
+        awardCrowdGold(8);
       }
       burst(g.x, g.y, "#ffe14a", 8, 40);
       gifts.splice(i, 1);
@@ -940,10 +914,8 @@
   function attackProfile() {
     if (spectator && player && player.attackProf) return player.attackProf;
     if (player?.weaponProfile) return player.weaponProfile;
-    if (run && window.GS_CAREER) {
-      const mods = window.GS_CAREER.combatMods(run, meta);
-      if (mods.style) return mods.style;
-    }
+    const style = fighterMods()?.style;
+    if (style) return style;
     return window.GS_CAREER && window.GS_CAREER.STYLES
       ? { ...window.GS_CAREER.STYLES.gladius, stam:ATTACK.stam }
       : { stam: ATTACK.stam, range: ATTACK.range, arc: ATTACK.arc, lock: ATTACK.lock, hitStart: ATTACK.hitStart, hitEnd: ATTACK.hitEnd, total: ATTACK.total, step: 36, special: "bash", specialName: "Shield Bash", specialStam: 28, specialCd: 2.4 };
@@ -1267,7 +1239,11 @@
   }
 
   function openExhibition() {
-    exhibition = {cards:["cassia","decimus","varro"].map(id=>window.GS_CAREER.fightById(id)),
+    // Sparring uses the normal opponent moves without any campaign decisions.
+    const cards = ["cassia","decimus","varro"].map(id => ({
+      ...window.GS_CAREER.fightById(id), storyRival: null,
+    }));
+    exhibition = {cards,
       weapon:"arena",selected:0,results:[],wins:0,losses:0,glory:Glory.fresh()};
     const echo = Glory.champion(meta);
     if (echo) exhibition.cards.unshift(echo);
@@ -1335,6 +1311,8 @@
     if (!won) return;
     // Apply fate rewards to the durable winner, not the outgoing arena view.
     const credits = [];
+    // Tips and coin pickups were already collected during combat.
+    if (bout.crowdGold) credits.push(["Crowd tips",bout.crowdGold]);
     for (const item of Favors.rewards(next,detail.dare)) {
       next.gold += item[1];
       credits.push(item);
@@ -1374,22 +1352,17 @@
     verdict.purse = result.total;
     verdict.payout = result.payout;
     window.GS_CAREER.saveRun(next);
+    // Continue only advances the presentation. Reloading during the vote
+    // must keep the same Seat, story win, mission drops, purse and draw.
+    window.GS_STORY.noteBout({
+      ...f, ...detail, opponent:f.title, fightId:f.id, weapon:next.weapon,
+      act4Fate:!!verdict.act4Fate, _fateResolved:!!verdict.act4Fate,
+    });
   }
 
   function rivalFatePending(card) {
-    if (!wonCardStory(card)) return false;
-    if (!window.GS_STORY) return false;
-    try {
-      if (typeof window.GS_STORY.needsAct4FateChoice === "function" &&
-          window.GS_STORY.needsAct4FateChoice(card.storyRival)) return true;
-      if (typeof window.GS_STORY.needsSuccessorFateChoice === "function" &&
-          window.GS_STORY.needsSuccessorFateChoice(card.storyRival)) return true;
-    } catch (err) { return false; }
-    return false;
-  }
-
-  function wonCardStory(card) {
-    return !!(card && card.storyRival);
+    const story = window.GS_STORY;
+    return story?.needsAct4FateChoice(card.storyRival) || story?.needsSuccessorFateChoice(card.storyRival);
   }
 
   function openRivalFateChoice(card) {
@@ -1453,10 +1426,8 @@
     /* Rival fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill.
        Act IV rematch: player Spare/Kill choice when the crowd demands blood. */
     let fateChoice = false;
-    if (won && !riot && card && card.storyRival) {
-      const drususAlive = !(window.GS_STORY && window.GS_STORY.outcomeStatus &&
-        (function () { try { return window.GS_STORY.outcomeStatus("drusus") !== "unresolved"; } catch (e) { return false; } })());
-      if (card.storyRival === "drusus" && drususAlive) {
+    if (won && mainCareer() && card?.storyRival) {
+      if (card.storyRival === "drusus" && window.GS_STORY.outcomeStatus("drusus") === "unresolved") {
         blood = true;
         odds = 100;
       } else if (rivalFatePending(card)) {
@@ -1820,7 +1791,7 @@
     sparkBurst((player.x + e.x) / 2, (player.y + e.y) / 2 - 6, Math.atan2(e.y - player.y, e.x - player.x), 10);
     burst((player.x + e.x) / 2, (player.y + e.y) / 2 - 6, "#ffe29a", 12, 55);
     player.stam = Math.min(player.stamMax, player.stam + 8);
-    const mods = run ? window.GS_CAREER.combatMods(run, meta) : null;
+    const mods = fighterMods();
     if (mods && mods.perfectStam) player.stam = Math.min(player.stamMax, player.stam + mods.perfectStam);
     addHype(player.reputation==="defiant"?17:12, "parry");
     meetDare("parry");
@@ -2032,8 +2003,8 @@
     sfx(skid ? "skid" : crit ? "crit" : opts.heavy ? "heavy" : "hit");
     bump(skid ? 0.02 : crit ? 0.08 : 0.05, skid ? 0.08 : crit ? 0.45 : 0.3, e.x - player.x, e.y - player.y);
     addHype((skid ? 2 : crit ? 10 : 5) + (f?.chorus ? 2 : 0), crit ? "crit" : "hit");
-    if (crit && run) {
-      const mods = window.GS_CAREER.combatMods(run, meta);
+    if (crit && run && !spectator) {
+      const mods = fighterMods();
       const heal = (mods.critHeal || 0) + (f?.pulse ? 4 : 0) + (f?.cautery && e.burnHits ? 3 : 0);
       if (heal) {
         player.hp = Math.min(player.hpMax, player.hp + heal);
@@ -2275,7 +2246,7 @@
     player.action = "special";
     player.actionT = 0;
     updateFacing(inp);
-    const mods = run ? window.GS_CAREER.combatMods(run, meta) : { specialMul: 1 };
+    const mods = fighterMods();
     player.stam -= specialCost(ap);
     player.stamDelay = STAM.delay;
     if (bout) bout.uses++;
@@ -2284,7 +2255,7 @@
     player.lastTool="special";
     player.attackHit = false;
     player.specialKind = ap.special || "bash";
-    player.specialMul = (mods.specialMul || 1) * (hasPower("fury") ? 1.25 : 1);
+    player.specialMul = (mods?.specialMul || 1) * (hasPower("fury") ? 1.25 : 1);
     const sound = { uppercut:"bash", pass:"lunge", net:"swing", circle:"cleave", break:"cleave" };
     sfx(sound[player.specialKind] || player.specialKind);
     addHype(6, "special");
@@ -2925,8 +2896,7 @@
     const dy = enemy.y - player.y;
     const d = Math.hypot(dx, dy) || 1;
     const prefer = 28;
-    let mx = 0;
-    let my = 0;
+    let mx, my;
     if (d > prefer + 6) {
       mx = dx / d;
       my = dy / d;
@@ -3128,7 +3098,7 @@
       speed: 1,
       settling: false,
       savedHp: run.hp,
-      savedGold: run.gold + total,
+      savedStats: stats,
       aiTick: 0,
       snapshotDays: run.days,
       snapshotWins: run.wins,
@@ -3146,9 +3116,6 @@
     dare = null;
     act = 2;
     stats = { dealt: 0, taken: 0, perfects: 0, cleared: 0 };
-    hype = 40;
-    frenzyT = 0;
-    specialCd = 0;
     venue = spec.venue || "pit";
     partner = null;
     corpses = [];
@@ -3180,6 +3147,7 @@
     }
 
     resetArenaFx();
+    hype = 40;
     buildHazards(venue);
     fightTime = 0;
     leaveHubChrome();
@@ -3236,6 +3204,7 @@
   function finishSpectator() {
     if (!spectator) return;
     // Restore career body — spectator never mutates streak/days/HP.
+    if (spectator.savedStats) stats = spectator.savedStats;
     run.hp = spectator.savedHp;
     run.days = spectator.snapshotDays;
     run.wins = spectator.snapshotWins;
@@ -3987,7 +3956,7 @@
   }
 
   function mainCareer() {
-    return act === 2 && run && !riot && !exhibition && !spectator && !run.endless;
+    return act === 2 && hasCareerPurse() && !run.endless;
   }
 
   function beginCareerFight() {
@@ -4161,7 +4130,7 @@
       sub="Scratched into Decimus’ buckle from Varro’s reign · Answer the raised glove with Q.";
     }
     if (f.act5Bout==="executioner" && act5RivalPerks().drugWreck) {
-      hazards.filter(h=>h.kind==="trapdoor").forEach(h=>h.leaked=true);
+      for (const h of hazards) if (h.kind === "trapdoor") h.leaked = true;
       sub="Aurelius slipped you the gate schedule. Red marks warn of a trap one second early.";
     }
     showBanner(f.kicker, f.title, sub, introT);
@@ -4204,53 +4173,17 @@
     if (!f) return;
     const {winner,purse,payout} = verdict;
     run = winner;
-    if (window.GS_STORY) {
-      const d = verdict.detail || {};
-      window.GS_STORY.noteBout({
-        won: true,
-        blood: !!verdict.blood,
-        hype: hype,
-        salutes: d.salutes | 0,
-        seconds: d.seconds != null ? d.seconds : fightTime,
-        hp: d.hp != null ? d.hp : Math.ceil(player.hp),
-        max: d.max || player.hpMax,
-        weapon: run.weapon,
-        tier: f.tier,
-        venue: f.venue,
-        match: f.match,
-        final: !!f.final,
-        side: !!f.side,
-        kicker: f.kicker,
-        title: f.title,
-        opponent: f.title,
-        fightId: f.id,
-        id: f.id,
-        storyRival: f.storyRival || null,
-        act4Fate: !!verdict.act4Fate,
-        _fateResolved: !!verdict.act4Fate,
-        act5Bout: f.act5Bout || null,
-      });
-    }
     claimFavor(() => afterCareerWin(f,winner,purse,payout));
   }
 
   function afterCareerWin(f,winner,purse,payout) {
     /* Act V Bout 1 → nuclear crowd → Bout 2 Varro. */
     if (f.act5Bout === "executioner") {
-      if (window.GS_STORY) {
-        const st = window.GS_STORY.getState && window.GS_STORY.getState();
-        if (st) {
-          st.flags["act5-executioner-done"] = true;
-          if (window.GS_STORY.save) window.GS_STORY.save(st);
-        }
-        if (window.GS_STORY.showToast) {
-          window.GS_STORY.showToast(
-            "Nix · The stands",
-            "You beat Rome's rigged house. Nix leads the roar. The High Box has no proxies left.",
-            { kind: "highbox", duration: 4800, portrait: "nix" }
-          );
-        }
-      }
+      window.GS_STORY.showToast(
+        "Nix · The stands",
+        "You beat Rome's rigged house. Nix leads the roar. The High Box has no proxies left.",
+        { kind: "highbox", duration: 4800, portrait: "nix" }
+      );
       showBanner(
         "House beaten",
         "The stands go nuclear",
@@ -4274,15 +4207,6 @@
     }
     /* Act V Bout 2 → accession / Felix judgment. */
     if (f.act5Bout === "varro") {
-      if (window.GS_STORY) {
-        const st = window.GS_STORY.getState && window.GS_STORY.getState();
-        if (st) {
-          st.flags["act5-varro-defeated"] = true;
-          st.flags["crown-scar-revealed"] = true;
-          st.flags["leader-named"] = true;
-          if (window.GS_STORY.save) window.GS_STORY.save(st);
-        }
-      }
       showBanner(
         (lastCrown()||"Varro").toUpperCase()+" FALLS",
         "“I hope you're stronger than I was.”",
@@ -4406,7 +4330,7 @@
     const btn = $("btn-again");
     const eyebrow = $("dead-eyebrow");
     const title = $("dead-title");
-    if (endlessWave) {
+    if (endlessWave !== null) {
       if (eyebrow) eyebrow.textContent = "Arena Challenge";
       if (title) title.textContent = "Blood";
       if (tag) { tag.hidden = true; tag.textContent = ""; }
@@ -4439,7 +4363,7 @@
 
   function bankDeath() {
     const foe = currentCard();
-    const endlessWave = run && run.endless ? (run.endlessWave | 0) : 0;
+    const endlessWave = run?.endless ? (run.endlessWave | 0) : null;
     const where = run && run.endless
       ? "fell in Arena Challenge at wave " + (endlessWave + 1)
       : run
@@ -4468,20 +4392,11 @@
     let summary = null;
     if (window.GS_STORY) {
       window.GS_STORY.noteHype(hype);
-      if (run && run.endless) {
-        window.GS_STORY.noteDeath({
-          name: prisonerName || run.name || "A prisoner",
-          wins: run.wins | 0,
-          cause: "wave " + (endlessWave + 1),
-          opponent: foe ? foe.title : "",
-          skipSeason: true,
-          tone: window.GS_STORY.dominantTone ? window.GS_STORY.dominantTone() : null,
-        });
-      } else if (run || foe) {
+      if (run || foe) {
         summary = window.GS_STORY.noteDeath({
           name: prisonerName || (run && run.name) || "A prisoner",
           wins: run ? (run.wins | 0) : (stats.cleared | 0),
-          cause: foe ? foe.title : "the sand",
+          cause: run?.endless ? "wave " + (endlessWave + 1) : foe?.title || "the sand",
           opponent: foe ? foe.title : "",
           killedBy: foe ? foe.title : "the sand",
           storyRival: foe && foe.storyRival ? foe.storyRival : null,
@@ -4505,12 +4420,13 @@
     mode = "paused";
     $("btn-pause-favors").hidden = !riot && !mainCareer();
     $("btn-pause-favors").textContent = "Favors · " + (run?.favors?.length || 0);
-    $("career-rule").hidden = !!riot || !!exhibition;
-    $("riot-rule").hidden = !riot && !exhibition;
+    $("career-rule").hidden = !!(riot || exhibition || spectator);
+    $("riot-rule").hidden = !riot && !exhibition && !spectator;
+    if (spectator) $("riot-rule").textContent = "Resume to watch the fight or resolve your wager now.";
     if (exhibition) $("riot-rule").textContent = "Exhibition · Your career and Legend are safe.";
     $("btn-exit").hidden = !riot && !exhibition && act === 2 && pausedFrom !== "hub";
     $("btn-exit").textContent = riot ? "End Riot Run" : "Title";
-    $("btn-restart").textContent = exhibition ? "Choose opponent" : riot?.testing ? "Edit & retry" : riot ? "New Riot Run" : "Restart run";
+    $("btn-restart").textContent = spectator ? "Resolve wager" : exhibition ? "Choose opponent" : riot?.testing ? "Edit & retry" : riot ? "New Riot Run" : "Restart run";
     if (riot) $("riot-rule").textContent = RiotUI.pauseText(riot,run,stats,fightTime);
     showOverlay("pause");
     if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(true);
@@ -6834,7 +6750,11 @@
     $("btn-continue").addEventListener("click",continueVerdict);
     $("btn-guide").addEventListener("click", () => openCodex("guide"));
     $("btn-riot").addEventListener("click", () => openRiot());
-    $("btn-replace").addEventListener("click", startRun);
+    $("btn-replace").addEventListener("click", () => {
+      const saved = window.GS_CAREER.loadRun();
+      if (saved) window.GS_STORY.retirePrisoner(saved.name);
+      startRun();
+    });
     ["btn-keep","btn-guide-back","btn-riot-back","btn-exit"].forEach(id => $(id).addEventListener("click",bootTitle));
     $("panel-riot").addEventListener("click", e => {
       const button = e.target.closest("[data-choice]");
@@ -6843,7 +6763,7 @@
     $("btn-resume-career").addEventListener("click", () => { sfx("ui"); resumeCareer(); });
     $("btn-resume").addEventListener("click", () => { sfx("ui"); resume(); });
     $("btn-restart").addEventListener("click", () => {
-      if (spectator) { finishSpectator(); return; }
+      if (spectator) { resume(); skipSpectatorFight(); return; }
       if (exhibition) exhibitionMenu();
       else if (riot) openRiot(riot.testing ? Riot.testBuild(riot,run,false) : null);
       else newPrisoner();
@@ -6962,7 +6882,6 @@
   }
 
   function startGameLoop() {
-    assetsReady = true;
     document.documentElement.classList.remove("gs-booting");
     buildFloor();
     bind();
@@ -6977,7 +6896,7 @@
     // Direct preset links must run after bootTitle, even on a slow asset load.
     if (rwbDev) {
       const tools = document.createElement("script");
-      tools.src = "dev-tools.js?v=arms1";
+      tools.src = "dev-tools.js?v=cleanup1";
       document.body.appendChild(tools);
     }
   }
@@ -7169,13 +7088,25 @@
     }
 
     function validFight(s, champions) {
-      return ["intro", "fight"].includes(s.phase) && s.player?.alive && s.enemy?.alive &&
-        Object.hasOwn(KINDS, s.enemy.kind) && Number.isFinite(s.time) && Number.isFinite(s.fightTime) &&
-        Number.isFinite(s.player.hp) && Number.isFinite(s.player.stam) && Number.isFinite(s.enemy.hp) &&
-        [s.hazards, s.corpses, s.gifts, s.throwArcs, s.player.swings].every(Array.isArray) &&
-        (s.act === 1 ? !s.run && FIGHTS[s.fightIndex]?.kind === s.enemy.kind :
-          s.act === 2 && s.run?.glory && (s.riot || s.exhibition || s.spectator || s.run.endless ||
-            !!window.GS_CAREER.fightById(s.run.currentId, champions)));
+      if (!["intro","fight"].includes(s.phase) || !s.player?.alive || !s.enemy?.alive ||
+          !Object.hasOwn(KINDS,s.enemy.kind) || !s.stats ||
+          ![s.time,s.fightTime,s.player.hp,s.player.stam,s.enemy.hp].every(Number.isFinite) ||
+          ![s.hazards,s.corpses,s.gifts,s.throwArcs,s.player.swings,s.player.trail].every(Array.isArray)) return false;
+      if (s.act === 1) return !s.run && FIGHTS[s.fightIndex]?.kind === s.enemy.kind;
+      if (s.act !== 2 || !s.run?.glory || !s.run.ranks || !s.run.beaten) return false;
+      const practice = s.riot || s.exhibition;
+      if (practice) {
+        const {cards} = practice;
+        const index = s.riot ? practice.round : practice.selected;
+        if (!Array.isArray(cards) || !cards.every(c=>c?.id && c.kind) ||
+            !Number.isInteger(index) || cards[index]?.id !== s.run.currentId) return false;
+        if (s.riot && (cards.length !== 5 || !Array.isArray(s.riot.deck) ||
+            !Array.isArray(s.riot.perks) || !s.dare)) return false;
+      }
+      if (s.spectator) return !!(s.spectator.spec?.fighter && s.spectator.spec.opponent);
+      if (s.run.endless || s.riot) return true;
+      return !!s.bout && !!Glory.crowds[s.venue] &&
+        (!!s.exhibition || !!window.GS_CAREER.fightById(s.run.currentId,champions));
     }
 
     function restoreFight(s) {
@@ -7199,7 +7130,10 @@
         if (!player.weaponProfile) player.weaponProfile = window.GS_CAREER.combatMods(run,meta).style;
       }
       player.swingFoe = s.target === "enemy" ? enemy : s.target === "partner" ? partner : null;
-      if (exhibition) exhibition.glory = run.glory;
+      if (exhibition) {
+        exhibition.glory = run.glory;
+        for (const card of exhibition.cards) card.storyRival = null;
+      }
       if (bout) {
         // Glory checks object identity for wagers and crowd challenges.
         bout.choice = Glory.deals[run.glory.choice];
@@ -7258,10 +7192,11 @@
         return enemy.hp;
       },
       patchRun: (patch) => {
-        if (!run || !patch) return false;
-        Object.assign(run, patch);
-        if (window.GS_CAREER && window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
+        if (!run || !patch || spectator) return false;
+        const target = verdict?.winner || run;
+        Object.assign(target,patch);
         if (mode === "hub") refreshHub();
+        else if (hasCareerPurse() && mode !== "dead") window.GS_CAREER.saveRun(target);
         return true;
       },
       equipWeapon: (id,refit) => {
@@ -7311,6 +7246,7 @@
       },
       startFight: (id) => {
         if (!window.GS_CAREER || !window.GS_CAREER.fightById(id)) return false;
+        if (riot || exhibition || spectator) window.__RWB_DEV_HOOKS__.reloadFromStorage();
         if (!run) window.__RWB_DEV_HOOKS__.ensureCareer();
         if (!run) return false;
         if (window.GS_STORY?.isOpen()) window.GS_STORY.close();
@@ -7396,7 +7332,7 @@
 
   document.documentElement.classList.add("gs-booting");
   if (window.GS_ASSETS && window.GS_ASSETS.loadAll) {
-    window.GS_ASSETS.loadAll().then(startGameLoop).catch(startGameLoop);
+    window.GS_ASSETS.loadAll().then(startGameLoop,startGameLoop);
   } else {
     startGameLoop();
   }

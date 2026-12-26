@@ -301,9 +301,9 @@
   };
 
   const PROC_NAMES = [
-    "Cassius", "Severus", "Flavia", "Nero", "Livia", "Horace", "Prisca", "Cato",
-    "Octavia", "Remus", "Silva", "Bruno", "Helena", "Varro", "Piso", "Claudia",
-    "Rufus", "Antonia", "Maximus", "Diana", "Corvinus", "Lucia", "Petronius", "Aelia",
+    "Balbus", "Laetus", "Flavia", "Nero", "Agrippa", "Horace", "Prisca", "Cato",
+    "Octavia", "Remus", "Silva", "Bruno", "Helena", "Vitellia", "Piso", "Claudia",
+    "Gracchus", "Antonia", "Maximus", "Diana", "Corvinus", "Lucia", "Petronius", "Pollux",
   ];
   const PROC_ORIGINS = [
     "Roma", "Capua", "Hispania", "Gaul", "Thrace", "Syria", "Egypt", "Britannia",
@@ -341,23 +341,21 @@
     return null;
   }
 
+  function newChampion(source) {
+    return { ...source, alive:true, retired:false, prisonersKilled:0,
+      record:{ wins:0, losses:0, ...source.authoredRecord } };
+  }
+
+  function historyEntry(champ, leftHow = "current", byPrisoner = 0) {
+    return { championId:champ.id, name:champ.name, record:{...champ.record},
+      prisonersKilled:champ.prisonersKilled | 0, leftHow, byPrisoner,
+      generation:champ.generation };
+  }
+
   function emptySeatState(seatId) {
     const meta = SEATS[seatId];
-    return {
-      seatId: seatId,
-      title: meta.title,
-      discipline: meta.discipline,
-      occupantId: meta.originalId,
-      history: [{
-        championId: meta.originalId,
-        name: ORIGINALS[meta.originalId].name,
-        record: Object.assign({}, ORIGINALS[meta.originalId].authoredRecord),
-        prisonersKilled: 0,
-        leftHow: "current",
-        byPrisoner: 0,
-        generation: "original",
-      }],
-    };
+    return { seatId, title:meta.title, discipline:meta.discipline, occupantId:meta.originalId,
+      history:[historyEntry(newChampion(ORIGINALS[meta.originalId]))] };
   }
 
   function emptySeatsState() {
@@ -382,16 +380,7 @@
   }
 
   function emptyChampionsRegistry() {
-    const out = {};
-    Object.keys(ORIGINALS).forEach((id) => {
-      out[id] = Object.assign({}, ORIGINALS[id], {
-        alive: true,
-        retired: false,
-        record: Object.assign({}, ORIGINALS[id].authoredRecord),
-        prisonersKilled: 0,
-      });
-    });
-    return out;
+    return Object.fromEntries(Object.entries(ORIGINALS).map(([id,source]) => [id,newChampion(source)]));
   }
 
   function uid(prefix) {
@@ -483,85 +472,61 @@
     const fixed = seats || emptySeatsState();
     const champs = champions || emptyChampionsRegistry();
     const outs = outcomes || emptyOutcomes();
-    const used = {};
-    SEAT_ORDER.forEach((seatId) => {
-      if (!fixed[seatId]) fixed[seatId] = emptySeatState(seatId);
-      let occ = fixed[seatId].occupantId;
-      let meta = championMeta(occ, champs);
-      /* Dead/retired champions must not occupy a seat. */
-      if (meta && (meta.alive === false || meta.retired === true)) {
-        occ = null;
-        meta = null;
+    for (const seatId of SEAT_ORDER) {
+      const {originalId,successorId} = SEATS[seatId];
+      if (!fixed[seatId] || typeof fixed[seatId] !== "object") fixed[seatId] = emptySeatState(seatId);
+      const seat = fixed[seatId];
+      const history = Array.isArray(seat.history) ? seat.history : [];
+      const outcome = outs[originalId];
+      const original = champs[originalId] ||= newChampion(ORIGINALS[originalId]);
+      // A sparse save can contain the original's history and a later fate
+      // without either champion record. The permanent outcome takes priority.
+      if (outcome?.status === "killed" || outcome?.status === "spared") {
+        original.alive = outcome.status === "spared";
+        original.retired = original.alive;
+        outcome.successorId ||= successorId;
       }
-      if (outs[SEATS[seatId].originalId] &&
-          outs[SEATS[seatId].originalId].status !== "unresolved" &&
-          occ === SEATS[seatId].originalId) {
-        occ = null;
-        meta = null;
+      const eligible = id => {
+        const champ = championMeta(id,champs);
+        return champ?.seatId === seatId && champ.alive !== false && !champ.retired;
+      };
+      let id = seat.occupantId;
+      if (!eligible(id)) {
+        id = history.findLast(h => h?.leftHow === "current" && eligible(h.championId))?.championId;
+        if (!id) id = [outcome?.successorId,originalId,successorId].find(eligible);
       }
-      if (!occ || !championMeta(occ, champs)) {
-        /* Prefer latest living history entry (procedural successors) before authored successor. */
-        const hist = Array.isArray(fixed[seatId].history) ? fixed[seatId].history : [];
-        for (let h = hist.length - 1; h >= 0; h--) {
-          const hid = hist[h] && hist[h].championId;
-          const hm = championMeta(hid, champs);
-          if (hid && hm && hm.alive !== false && !hm.retired) {
-            occ = hid;
-            meta = hm;
-            break;
-          }
+      if (!id) {
+        const names = Object.values(champs).map(c => c?.name);
+        const next = generateProceduralChampion(seatId,seat.occupantId,names,"validate");
+        champs[next.id] = next;
+        id = next.id;
+      }
+      const occupant = champs[id] ||= newChampion(HANDCRAFTED[id]);
+      const last = history.at(-1);
+      if (last?.championId !== id || last.leftHow !== "current") {
+        if (last?.leftHow === "current") {
+          const left = last.championId === originalId ? outcome?.status : null;
+          last.leftHow = left && left !== "unresolved" ? left :
+            champs[last.championId]?.alive === false ? "killed" : "retired";
         }
+        history.push(historyEntry(occupant));
+        seat.history = history.slice(-12);
       }
-      if (!occ || !championMeta(occ, champs)) {
-        const prefer = outs[SEATS[seatId].originalId] && outs[SEATS[seatId].originalId].successorId;
-        occ = prefer || SEATS[seatId].successorId || SEATS[seatId].originalId;
-        if (!champs[occ] && HANDCRAFTED[occ]) {
-          champs[occ] = Object.assign({}, HANDCRAFTED[occ], {
-            alive: true, retired: false,
-            record: Object.assign({}, HANDCRAFTED[occ].authoredRecord || { wins: 0, losses: 0 }),
-            prisonersKilled: 0,
-          });
-        }
-        if (!champs[occ] && ORIGINALS[occ]) {
-          champs[occ] = Object.assign({}, ORIGINALS[occ], {
-            alive: true, retired: false,
-            record: Object.assign({}, ORIGINALS[occ].authoredRecord),
-            prisonersKilled: 0,
-          });
-        }
-        /* If authored successor is also dead/retired, mint a procedural champion. */
-        const check = championMeta(occ, champs);
-        if (check && (check.alive === false || check.retired)) {
-          const proc = generateProceduralChampion(seatId, occ, Object.keys(champs), "validate-replace");
-          if (proc) {
-            champs[proc.id] = proc;
-            occ = proc.id;
-          }
-        }
-      }
-      /* Avoid duplicate active occupants across seats. */
-      if (used[occ]) {
-        const proc = generateProceduralChampion(seatId, occ, Object.keys(used), "validate");
-        if (proc) {
-          champs[proc.id] = proc;
-          occ = proc.id;
-        }
-      }
-      used[occ] = seatId;
-      fixed[seatId].occupantId = occ;
-      if (!Array.isArray(fixed[seatId].history) || !fixed[seatId].history.length) {
-        fixed[seatId].history = [{
-          championId: occ,
-          name: (championMeta(occ, champs) || {}).name || occ,
-          record: Object.assign({}, (championMeta(occ, champs) || {}).record || { wins: 0, losses: 0 }),
-          prisonersKilled: 0,
-          leftHow: "current",
-          byPrisoner: 0,
-          generation: (championMeta(occ, champs) || {}).generation || "original",
-        }];
-      }
-    });
+      seat.occupantId = id;
+    }
     return { seats: fixed, champions: champs, outcomes: outs };
+  }
+
+  function succeed(seat, champ, next, result, prisonerNumber) {
+    champ.alive = result !== "killed";
+    champ.retired = champ.alive;
+    champ.record ||= { wins:0, losses:0 };
+    champ.record.losses = (champ.record.losses | 0) + 1;
+    const history = Array.isArray(seat.history) ? seat.history.slice() : [];
+    if (history.at(-1)?.championId === champ.id) history.pop();
+    history.push(historyEntry(champ,result,Math.max(1,prisonerNumber | 0)),historyEntry(next));
+    seat.history = history.slice(-12);
+    seat.occupantId = next.id;
   }
 
   /**
@@ -581,54 +546,17 @@
     if (outcome.status !== "unresolved") {
       return { ok: false, reason: "already-resolved", outcome: outcome };
     }
-    const champ = stateBag.champions[rivalId] || Object.assign({}, ORIGINALS[rivalId], {
-      alive: true, retired: false, record: Object.assign({}, ORIGINALS[rivalId].authoredRecord), prisonersKilled: 0,
-    });
+    const champ = stateBag.champions[rivalId] ||= newChampion(ORIGINALS[rivalId]);
     const successorId = seat.successorId;
-    if (!stateBag.champions[successorId] && HANDCRAFTED[successorId]) {
-      stateBag.champions[successorId] = Object.assign({}, HANDCRAFTED[successorId], {
-        alive: true, retired: false,
-        record: Object.assign({}, HANDCRAFTED[successorId].authoredRecord || { wins: 0, losses: 0 }),
-        prisonersKilled: 0,
-      });
-    }
-    if (blood) {
-      champ.alive = false;
-      champ.retired = false;
-      champ.record = champ.record || { wins: 0, losses: 0 };
-      champ.record.losses = (champ.record.losses | 0) + 1;
-    } else {
-      champ.alive = true;
-      champ.retired = true;
-    }
-    stateBag.champions[rivalId] = champ;
+    const next = stateBag.champions[successorId] ||= newChampion(HANDCRAFTED[successorId]);
     outcome.status = blood ? "killed" : "spared";
     outcome.byPrisoner = Math.max(1, prisonerNumber | 0);
     outcome.successorId = successorId;
     outcome.resolvedAt = Date.now();
     stateBag.outcomes[rivalId] = outcome;
 
-    const seatState = stateBag.seats[seat.id] || emptySeatState(seat.id);
-    const hist = Array.isArray(seatState.history) ? seatState.history.slice() : [];
-    /* Close current entry. */
-    if (hist.length) {
-      const last = Object.assign({}, hist[hist.length - 1]);
-      last.leftHow = blood ? "killed" : "spared";
-      last.byPrisoner = outcome.byPrisoner;
-      hist[hist.length - 1] = last;
-    }
-    hist.push({
-      championId: successorId,
-      name: (HANDCRAFTED[successorId] || {}).name || successorId,
-      record: Object.assign({}, (HANDCRAFTED[successorId] || {}).authoredRecord || { wins: 0, losses: 0 }),
-      prisonersKilled: 0,
-      leftHow: "current",
-      byPrisoner: 0,
-      generation: "handcrafted",
-    });
-    seatState.history = hist.slice(-12);
-    seatState.occupantId = successorId;
-    stateBag.seats[seat.id] = seatState;
+    const seatState = stateBag.seats[seat.id] ||= emptySeatState(seat.id);
+    succeed(seatState,champ,next,outcome.status,prisonerNumber);
     return { ok: true, outcome: outcome, successorId: successorId, seatId: seat.id };
   }
 
@@ -641,42 +569,16 @@
     }
     const seatId = champ.seatId;
     if (!seatId || !SEATS[seatId]) return { ok: false, reason: "no-seat" };
-    if (blood) {
-      champ.alive = false;
-      champ.retired = false;
-    } else {
-      champ.alive = true;
-      champ.retired = true;
+    const seat = stateBag.seats[seatId];
+    if (champ.alive === false || champ.retired || seat?.occupantId !== championId) {
+      return { ok:false, reason:"not-current" };
     }
-    champ.record = champ.record || { wins: 0, losses: 0 };
-    champ.record.losses = (champ.record.losses | 0) + 1;
-    stateBag.champions[championId] = champ;
-
-    const avoid = Object.keys(stateBag.champions || {}).map((id) => (stateBag.champions[id] || {}).name);
+    const avoid = Object.values(stateBag.champions).map(c => c?.name);
     const next = generateProceduralChampion(seatId, championId, avoid, campaignSeed);
     if (!next) return { ok: false, reason: "proc-failed" };
     stateBag.champions[next.id] = next;
 
-    const seatState = stateBag.seats[seatId] || emptySeatState(seatId);
-    const hist = Array.isArray(seatState.history) ? seatState.history.slice() : [];
-    if (hist.length) {
-      const last = Object.assign({}, hist[hist.length - 1]);
-      last.leftHow = blood ? "killed" : "retired";
-      last.byPrisoner = Math.max(1, prisonerNumber | 0);
-      hist[hist.length - 1] = last;
-    }
-    hist.push({
-      championId: next.id,
-      name: next.name,
-      record: Object.assign({}, next.record),
-      prisonersKilled: 0,
-      leftHow: "current",
-      byPrisoner: 0,
-      generation: "procedural",
-    });
-    seatState.history = hist.slice(-12);
-    seatState.occupantId = next.id;
-    stateBag.seats[seatId] = seatState;
+    succeed(seat,champ,next,blood ? "killed" : "retired",prisonerNumber);
     return { ok: true, successorId: next.id, seatId: seatId, procedural: true };
   }
 

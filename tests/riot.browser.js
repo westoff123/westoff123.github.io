@@ -34,9 +34,6 @@ test("Daily Riot Run and unranked builds",async t=>{
     const h=__RWB_DEV_HOOKS__;
     h.patchRun({weapon:"gladius",favors:["pulse"],gold:401});
     h.title();
-    // Apply the same story migration as a normal page load before taking
-    // the baseline. The dev preset writes some transient act flags.
-    GS_STORY.load();
     localStorage.setItem("rwb-riot-v1",JSON.stringify({today:5,best:6,day:GS_RIOT.daily().day}));
     window.snap=()=>h.captureFight();
     window.win=()=>{
@@ -220,6 +217,28 @@ test("Daily Riot Run and unranked builds",async t=>{
     assert.equal(await view(),"champion");
     assert.deepEqual(await score(),record);
     await click("#btn-riot-back");
+    assert.deepEqual(await saves(),initial);
+  });
+
+  await t.test("Editing a test fighter or rejecting a broken import leaves the saved prisoner intact",async()=>{
+    await click("#btn-riot");
+    await pick("test");
+    await action("test");
+    const result=await page.evaluate(()=>{
+      RWBDev.setStats({gold:314,fame:12});
+      RWBDev.patchState("prisoner",{run:{fame:14}});
+      RWBDev.saveCheckpoint("working");
+      const raw=RWBDev.exportCheckpoint("working");
+      const broken=JSON.parse(raw);
+      broken.fight.riot.cards=[];
+      const rejected=RWBDev.importCheckpoint("working",broken);
+      const values=[snap().run.gold,snap().run.fame,rejected.ok,raw===RWBDev.exportCheckpoint("working")];
+      __RWB_DEV_HOOKS__.startFight("sabina");
+      values.push(snap().run.name,snap().run.gold);
+      __RWB_DEV_HOOKS__.title();
+      return values;
+    });
+    assert.deepEqual(result,[314,14,false,true,"Dev Games",401]);
     assert.deepEqual(await saves(),initial);
   });
 

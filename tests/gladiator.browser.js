@@ -495,4 +495,30 @@ test("Rome Wants Blood with native browser storage", async t => {
     }
     return entries;
   }), original);
+
+  await t.test("Feedback validates missing answers and submits once to a local stub", async () => {
+    await page.goto(url+"feedback.html");
+    await page.evaluate(() => {
+      window.submissions = [];
+      window.fetch = async (_,options) => {
+        submissions.push(JSON.parse(options.body));
+        return Response.json({success:true});
+      };
+    });
+    await click("#send");
+    assert.equal(await page.locator(".check.invalid").count(),13);
+    assert.equal(await page.evaluate(() => submissions.length),0);
+    await page.evaluate(() => {
+      for (const box of document.querySelectorAll(".check.invalid")) box.querySelector("input")?.click();
+    });
+    await page.fill('[name="favorite"]',"  Shield bash  ");
+    await page.fill('[name="frustration"]',"No issues");
+    await page.fill('[name="handle"]',"Vera");
+    assert.equal(await page.locator(".check.invalid").count(),0);
+    await click("#send");
+    await page.locator("#confirm").waitFor();
+    assert.match(await page.innerText("#confirm-text"),/Thanks, Vera/);
+    assert.deepEqual(await page.evaluate(() => [submissions.length,Object.values(submissions[0]).includes("Shield bash")]),[1,true]);
+    assert.deepEqual(errors, []);
+  });
 });

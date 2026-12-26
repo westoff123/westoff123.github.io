@@ -316,3 +316,19 @@ test("dev-sandbox is inert without ?dev=1 force flag", () => {
   /* No sandbox key created */
   assert.equal(storage.getItem("rwb_dev_sandbox_gs-run-v2"), null);
 });
+
+test("Invalid checkpoint imports leave the existing slot and sandbox intact",()=>{
+  const {D,handle}=sandboxCampaign();
+  D.loadPreset("act4_blood_games");
+  D.saveCheckpoint("safe");
+  const prior=D.exportCheckpoint("safe");
+  const before=handle.snapshotSandbox();
+  for (const keys of [{},{"gs-run-v2":null},{"gs-run-v2":"bad JSON"},{...before,"gs-run-v2":"[]"},
+      {...before,"gs-story-v1":"null"}, {...before,"gs-legend-v2":123}]) {
+    assert.equal(D.importCheckpoint("safe",{v:2,keys}).ok,false);
+    assert.deepEqual(handle.snapshotSandbox(),before);
+    assert.equal(D.exportCheckpoint("safe"),prior);
+  }
+  assert.equal(D.importCheckpoint("safe",{v:2,keys:before,fight:{phase:"fight"}}).ok,false);
+  assert.equal(D.exportCheckpoint("safe"),prior);
+});

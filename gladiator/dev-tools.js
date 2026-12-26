@@ -52,7 +52,6 @@
     if (S && S.save) S.save(state || st());
   }
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
-  function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
   function createDevRun(opts) {
     var C = career();
@@ -70,6 +69,17 @@
     var h = hooks();
     if (h && h.ensureCareer) return h.ensureCareer("Dev");
     return career().loadRun() || createDevRun({});
+  }
+
+  function patchFighter(changes,create=false) {
+    // The fighter may be a disposable build, or a spectator with no purse.
+    // Only edit a stored career directly when no live run owns the scene.
+    const h = hooks();
+    if (h?.snapshot().run) return h.patchRun(changes);
+    const run = career().loadRun() || (create && ensureRun());
+    if (!run) return false;
+    career().saveRun(Object.assign(run,changes));
+    return true;
   }
 
   function reloadGame(fight) {
@@ -182,7 +192,7 @@
 
       var arena = S.arenaAct ? S.arenaAct() : null;
       var world = S.worldAct ? S.worldAct() : null;
-      if (!arena || "IIIIVV".indexOf(arena) < 0 && ["I", "II", "III", "IV", "V"].indexOf(arena) < 0) {
+      if (!["I", "II", "III", "IV", "V"].includes(arena)) {
         errors.push("Invalid arenaAct: " + arena);
       }
       if (!world || ["I", "II", "III", "IV", "V"].indexOf(world) < 0) {
@@ -472,6 +482,10 @@
     return fightId;
   }
 
+  function checkpointName(name, fallback) {
+    return String(name || fallback).replace(/[^\w-]+/g, "_").slice(0, 48);
+  }
+
   function checkpoint(name) {
     var h = hooks();
     return {
@@ -479,6 +493,65 @@
       keys: storage.snapshotSandbox(),
       fight: h && h.captureFight ? h.captureFight() : null,
     };
+  }
+
+  // Loading and importing share one preflight. Never write an unchecked
+  // import over a good slot or clear sandbox keys for an empty object.
+  function checkCheckpoint(payload) {
+    const keys = payload?.keys;
+    const current = ["gs-run-v2","gs-story-v1","gs-legend-v2"];
+    const progress = [...current,"gs-run-v1","gs-legend-v1"];
+    // A genuine blank title snapshot still lists all current save keys.
+    if (!keys || typeof keys !== "object" || Array.isArray(keys) ||
+        (!progress.some(k=>keys[k] != null) && !current.every(k=>Object.hasOwn(keys,k)))) {
+      throw Error("bad-payload");
+    }
+    let champions = {};
+    for (const key of storage.gameKeys) {
+      const raw = keys[key];
+      if (raw == null) continue;
+      if (typeof raw !== "string") throw Error("Invalid checkpoint entry " + key);
+      if (key === "gs-music" || key === "gs-mute") continue;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object" || Array.isArray(data) ||
+          (key.startsWith("gs-run-") && typeof data.name !== "string")) {
+        throw Error("Invalid checkpoint entry " + key);
+      }
+      if (key === "gs-story-v1") champions = data.champions || {};
+    }
+    if (payload.fight && !hooks()?.validFight(payload.fight,champions)) {
+      throw Error("Invalid encounter. Checkpoint was not loaded.");
+    }
+  }
+
+  function writeKeys(keys) {
+    for (const key of storage.gameKeys) {
+      const sk = storage.sandboxKey(key);
+      if (keys[key] == null) storage.rawRemove(sk);
+      else storage.rawSet(sk,keys[key]);
+    }
+  }
+
+  function restoreCheckpoint(name,raw,importing) {
+    // Fighters are mutable. Parse a private copy for the arena and keep
+    // the original bytes for the slot and the caller's comparison.
+    const payload = JSON.parse(raw);
+    checkCheckpoint(payload);
+    const before = checkpoint();
+    try {
+      writeKeys(payload.keys);
+      story().load();
+      reloadGame(payload.fight);
+      const smoke = runSmokeCheck();
+      if (!smoke.ok) throw Error(smoke.errors.join(" · "));
+      if (importing) storage.rawSet(CP_PREFIX + name,raw);
+      return {ok:true,name,fight:!!payload.fight,smoke};
+    } catch (err) {
+      writeKeys(before.keys);
+      story().load();
+      reloadGame(before.fight);
+      throw err;
+    }
   }
 
   function setOverride(flag, action, on) {
@@ -537,20 +610,20 @@
     setStats: function (patch) {
       patch = patch || {};
       var h = hooks();
-      var run = career() && career().loadRun && career().loadRun();
-      if (patch.gold != null && run) { run.gold = Math.max(0, patch.gold | 0); career().saveRun(run); }
-      if (patch.fame != null && run) { run.fame = Math.max(0, patch.fame | 0); career().saveRun(run); }
-      if (h) {
-        if (patch.hp != null && h.setPlayerHp) h.setPlayerHp(patch.hp);
-        if (patch.maxHp != null && h.setPlayerMaxHp) h.setPlayerMaxHp(patch.maxHp);
-        if (patch.enemyHp != null && h.setEnemyHp) h.setEnemyHp(patch.enemyHp);
-        if (patch.hype != null && h.setHype) h.setHype(patch.hype);
-        if (patch.gold != null && h.patchRun) h.patchRun({ gold: patch.gold | 0 });
-        if (patch.fame != null && h.patchRun) h.patchRun({ fame: patch.fame | 0 });
-      } else if (run) {
-        if (patch.hp != null) run.hp = patch.hp | 0;
-        career().saveRun(run);
+      const changes = {};
+      for (const key of ["gold","fame"]) {
+        if (patch[key] != null) changes[key] = Math.max(0,patch[key] | 0);
       }
+      if (h) {
+        if (patch.maxHp != null) h.setPlayerMaxHp(patch.maxHp);
+        if (patch.hp != null) {
+          const hp = h.setPlayerHp(patch.hp);
+          if (h.snapshot().mode === "hub") changes.hp = Math.max(1,hp);
+        }
+        if (patch.enemyHp != null) h.setEnemyHp(patch.enemyHp);
+        if (patch.hype != null) h.setHype(patch.hype);
+      } else if (patch.hp != null) changes.hp = patch.hp | 0;
+      if (Object.keys(changes).length) patchFighter(changes);
       var meta = career() && career().load && career().load();
       if (patch.legend != null && meta) {
         meta.points = Math.max(0, patch.legend | 0);
@@ -895,7 +968,7 @@
 
     /* Checkpoints & State */
     saveCheckpoint: function (name) {
-      name = String(name || "quick").replace(/[^\w\-]+/g, "_").slice(0, 48);
+      name = checkpointName(name,"quick");
       if (!storage) return { ok: false, reason: "no-storage" };
       try {
         var payload = checkpoint(name);
@@ -906,37 +979,18 @@
       }
     },
     loadCheckpoint: function (name) {
-      name = String(name || "quick").replace(/[^\w\-]+/g, "_").slice(0, 48);
+      name = checkpointName(name,"quick");
       if (!storage) return { ok: false, reason: "no-storage" };
       var raw = storage.rawGet(CP_PREFIX + name);
       if (!raw) return { ok: false, reason: "missing" };
       try {
-        var payload = JSON.parse(raw);
-        var keys = payload.keys;
-        if (!keys || typeof keys !== "object" || Array.isArray(keys)) return { ok: false, reason: "bad-payload" };
-        if (payload.fight) {
-          // A generated opponent may not exist in the campaign we're leaving.
-          var savedStory = JSON.parse(keys["gs-story-v1"] || "{}");
-          if (!hooks() || !hooks().validFight(payload.fight, savedStory.champions || {})) {
-            return { ok: false, reason: "Invalid encounter. Checkpoint was not loaded." };
-          }
-        }
-        storage.gameKeys.forEach(function (key) {
-          var sk = storage.sandboxKey(key);
-          if (keys[key] == null) storage.rawRemove(sk);
-          else storage.rawSet(sk, keys[key]);
-        });
-        /* Reload in-memory modules from sandbox. */
-        if (story() && story().load) story().load();
-        reloadGame(payload.fight);
-        var smoke = runSmokeCheck();
-        return { ok: smoke.ok, name: name, fight: !!payload.fight, smoke: smoke };
+        return restoreCheckpoint(name,raw,false);
       } catch (err) {
         return { ok: false, reason: String(err && err.message || err) };
       }
     },
     deleteCheckpoint: function (name) {
-      name = String(name || "").replace(/[^\w\-]+/g, "_").slice(0, 48);
+      name = checkpointName(name,"");
       if (!storage || !name) return { ok: false };
       storage.rawRemove(CP_PREFIX + name);
       return { ok: true, name: name };
@@ -954,7 +1008,7 @@
         });
     },
     exportCheckpoint: function (name) {
-      name = String(name || "quick").replace(/[^\w\-]+/g, "_").slice(0, 48);
+      name = checkpointName(name,"quick");
       if (!storage) return null;
       var raw = storage.rawGet(CP_PREFIX + name);
       if (!raw) {
@@ -964,15 +1018,11 @@
       try { return JSON.stringify(JSON.parse(raw), null, 2); } catch (err) { return raw; }
     },
     importCheckpoint: function (name, json) {
-      name = String(name || "import").replace(/[^\w\-]+/g, "_").slice(0, 48);
+      name = checkpointName(name,"import");
       if (!storage) return { ok: false };
       try {
-        var payload = typeof json === "string" ? JSON.parse(json) : json;
-        if (!payload || !payload.keys) return { ok: false, reason: "bad-payload" };
-        payload.name = name;
-        payload.at = Date.now();
-        storage.rawSet(CP_PREFIX + name, JSON.stringify(payload));
-        return api.loadCheckpoint(name);
+        const data = typeof json === "string" ? JSON.parse(json) : json;
+        return restoreCheckpoint(name,JSON.stringify({ ...data, name, at:Date.now() }),true);
       } catch (err) {
         return { ok: false, reason: String(err && err.message || err) };
       }
@@ -1081,19 +1131,12 @@
       } else if (domain === "prisoner") {
         if (partialObject.reputation) api.setPersonality(partialObject.reputation);
         if (partialObject.personalBonds) {
-          state = st();
           Object.keys(partialObject.personalBonds).forEach(function (id) {
             bumpTrustBond(id, null, partialObject.personalBonds[id]);
           });
           saveStory(st());
         }
-        if (partialObject.run) {
-          var run = career().loadRun() || ensureRun();
-          Object.assign(run, partialObject.run);
-          career().saveRun(run);
-          var h = hooks();
-          if (h && h.patchRun) h.patchRun(partialObject.run);
-        }
+        if (partialObject.run && !patchFighter(partialObject.run,true)) return {ok:false, reason:"no-fighter"};
         if (partialObject.wins != null) {
           st().prisonerWins = partialObject.wins | 0;
           saveStory(st());

@@ -93,6 +93,7 @@
       armory: { blueprints: [], trophies: [], techniques: [] },
       techniques: [],
       barracksLevel: 0,
+      drill: "step",
       knownVarro: false,
       bloodGamesAnnounced: false,
       bloodGamesDistrictAck: false,

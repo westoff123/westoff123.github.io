@@ -79,7 +79,7 @@
       if (!rivals.length) sheet.append(node("p",null,"The six champions enter your record when you meet them."));
       for (const rival of rivals) {
         const outcome = campaign.rivalOutcomes[rival.id];
-        const successor = campaign.champions[outcome?.successorId];
+        const successor = outcome?.successorId && campaign.champions[story.seatOccupantId(rival.id)];
         const status = outcome?.status === "killed" ? "Killed" : outcome?.status === "spared" ? "Spared" :
           rival.beaten ? "Defeated · Protected" : "Met";
         const row = node("p","history");
@@ -99,11 +99,11 @@
       const f=C.fightById(id);
       const {record:r,read,voice}=G.scout(run,f);
       const box=node("div","fight-card ledger");
-      const status=r.open ? "Vendetta" : r.fallen ? "Fallen" : r.beaten ? "Spared" : "Grudge";
+      const challenge=G.returnBout(run,id);
+      const status=challenge ? "Vendetta" : r.fallen ? "Fallen" : r.beaten ? "Spared" : "Grudge";
       box.append(image(f.kind),node("small","risk",status+"  /  "+r.wins+"W "+r.losses+"L  /  S"+r.season),
         node("b",null,f.title),node("span","line","“"+voice+"”"),
         node("span",null,"Read "+read.seen+". "+read.tip));
-      const challenge=G.returnBout(run,id);
       if (challenge) {
         box.append(node("span","scout","Faster · 18% more HP · Your career is at stake"),
           button("Fight · "+C.purseFor(run,challenge,false)+" denarii","return",id));
