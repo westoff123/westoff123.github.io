@@ -109,6 +109,8 @@
   // The purse exists only in this attempt. Report the starting balance so
   // replaying a test uses exactly the same Heavy Purse and Good Credit tiers.
   function settle(state,run,won,dare,stats,seconds) {
+    // Each attempt has its own dare, including a rematch after Mercy.
+    if (dare) state.dares++;
     const bonuses = won ? Favors.rewards(run,dare) : [];
     const extra = bonuses.reduce((sum,[,value])=>sum+value,0);
     state.last = { round:state.round, opponent:state.cards[state.round].id, weapon:run.weapon,
@@ -139,7 +141,6 @@
 
   // Each successful bout scores once. A Mercy rematch cannot farm the same points.
   function award(state, blood, hp, hype, clock, dare, extra = 0) {
-    if (dare) state.dares++;
     state.streak = blood ? state.streak + 1 : 0;
     const speed = Math.max(0, 300 - Math.floor(clock * 10));
     const points = 500 + extra + Math.round(hype) * 3 + Math.ceil(hp) + speed +

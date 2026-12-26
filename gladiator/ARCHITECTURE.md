@@ -60,6 +60,8 @@ The game saves each career draw alongside the victory payout. A draw excludes ow
 
 ### Riot Run
 
+A completed dare counts once per attempt, including losses and Mercy rematches. `Riot.settle` records attempts. `Riot.award` adds points only on a win, including 250 bonus points if the dare was completed in that winning bout.
+
 - `riot.js` uses the same weapon profiles and favors as a career. Every attempt starts with a disposable fighter, independent of story progress, Legend and the Smith. Exhibition retains its four original weapons.
 - The daily UTC seed picks five bouts and shuffles the twelve original perks before drawing twelve distinct favors. Each intermission offers three favors and three perks. Choose one. A win pays 40 temporary denarii. Gate Money and Side Bet add denarii and matching bonus points. Daily records use `rwb-riot-v1`.
 - `#riot-test` opens Test a build. Choose any starting bout, weapon, refit and combination of favors. Tests skip the draft and record writes. Continuing carries remaining HP plus recovery and the earned purse. Repeating or editing restarts the selected bout at full health with its opening purse. The results compare the previous test against the same opponent. Only sandbox checkpoints serialize the fight.

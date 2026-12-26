@@ -71,6 +71,79 @@ test("Favors of Rome in the main career",async t=>{
     };
   });
 
+  await t.test("Double-clicking any Favor over Quintus after Vitus cannot start another fight",async t=>{
+    const size=page.viewportSize();
+    await page.setViewportSize({width:1440,height:900});
+    t.after(async()=>{
+      await page.evaluate(()=>document.getElementById("hub-dock").style.removeProperty("translate"));
+      await page.setViewportSize(size);
+    });
+    const offers=["brand","step","chant"];
+    const beatVitus=()=>page.evaluate(offers=>{
+      RWBDev.loadPreset("act3_foreshadow");
+      const h=__RWB_DEV_HOOKS__;
+      h.patchRun({beaten:{sabina:true,titus:true,decimus:true},wins:3,hp:47});
+      h.startFight("vitus");
+      snap().run.favorOffer=offers;
+      RWBDev.instantWin();
+      // A street event would cover the gate and mask the second click.
+      GS_STORY.getState().pendingStreetCheck=false;
+      __GS_DEBUG.revealNow();
+      document.getElementById("btn-continue").click();
+      steps(1);
+    },offers);
+    // Measure a real gate button after a keyboard claim. On desktop it sits
+    // under Hold the Crowd. Slide the dock for the other two columns only.
+    await beatVitus();
+    await page.keyboard.press("3");
+    const gate=page.locator('[data-act="fight"][data-arg="quintus"]');
+    const box=await gate.boundingBox();
+    const gateX=Math.round(box.x+box.width/2), y=Math.round(box.y+box.height/2);
+    for (const id of offers) {
+      await t.test(id,async()=>{
+        await beatVitus();
+        const card=await page.locator('.favor-card[data-favor="'+id+'"]').boundingBox();
+        const x=id==="chant" ? gateX : Math.round(card.x+card.width/2);
+        await page.evaluate(dx=>document.getElementById("hub-dock").style.translate=dx+"px",x-gateX);
+        const target=()=>page.evaluate(({x,y})=>{
+          const button=document.elementFromPoint(x,y)?.closest("button");
+          return button?.dataset.favor || button?.dataset.arg;
+        },{x,y});
+        assert.equal(await target(),id);
+        await page.mouse.dblclick(x,y,{delay:35});
+        assert.deepEqual(await page.evaluate(()=>{
+          const r=GS_CAREER.loadRun();
+          return [__GS_DEBUG.mode(),r.favors,r.favorOffer,GS_FAVORS_UI.isOpen()];
+        }),["hub",[id],[],false]);
+        assert.equal(await target(),"quintus");
+        // The same button must work again once the double-click window passes.
+        await page.waitForTimeout(550);
+        await page.mouse.click(x,y);
+        assert.equal(await page.evaluate(()=>snap()?.run.currentId),"quintus");
+      });
+    }
+    await t.test("A second press held past the guard cannot start a fight on release",async()=>{
+      await beatVitus();
+      await page.mouse.click(gateX,y);
+      await page.mouse.click(gateX+3,y,{delay:600});
+      assert.equal(await page.evaluate(()=>__GS_DEBUG.mode()),"hub");
+    });
+    await t.test("A story opened during the double-click receives only deliberate input",async()=>{
+      await beatVitus();
+      await page.mouse.click(gateX,y);
+      await page.evaluate(()=>{
+        GS_STORY.forceBeat("smith-r1-waste");
+        const overlay=document.getElementById("story-overlay");
+        window.storyTaps=0;
+        overlay.addEventListener("click",()=>storyTaps++,{capture:true,once:true});
+      });
+      await page.mouse.click(gateX,y);
+      assert.equal(await page.evaluate(()=>storyTaps),0);
+      await page.locator('#story-overlay [data-story="next"]').first().click();
+      assert.equal(await page.evaluate(()=>storyTaps),1);
+    });
+  });
+
   await t.test("Pending choices survive a checkpoint, reviewing the book, Escape and keyboard selection",async()=>{
     const offered = await page.evaluate(()=>{
       prepare(["chant","wave","pulse"]);

@@ -257,11 +257,15 @@
     $("build").append(label,purse);
   }
 
+  function scoreText(state) {
+    return state.score + " pts from wins";
+  }
+
   function results(state,view,run,odds) {
     const test = state.testing, next = state.cards[state.round], last = state.last;
     const win = view === "champion", retry = view === "mercy", end = win || view === "blood";
     const record = state.record || R.records(state.day);
-    $("tag").textContent = test ? "Riot Run   /   Test build" : "Riot Run   /   " + state.score + " pts";
+    $("tag").textContent = test ? "Riot Run   /   Test build" : "Riot Run   /   " + scoreText(state);
     $("title").textContent = view==="draft" ? "Choose one power" : win ? "Vesper falls" :
       retry ? "Mercy!" : view==="blood" ? "Blood!" : "Bout "+(last.round+1)+" won";
     $("copy").textContent = retry ? "Retry with 45 HP and your powers. "+odds :
@@ -321,11 +325,11 @@
 
   function pauseText(state,run,stats,seconds) {
     const perks = state.deck.filter(p=>state.perks.includes(p[0])).map(p=>p[1]+" — "+p[2]);
-    return [state.testing ? "Test build" : "Riot Run · "+state.score+" pts",A.weapons[run.weapon].name,
+    return [state.testing ? "Test build" : "Riot Run · "+scoreText(state),A.weapons[run.weapon].name,
       A.refits[run.refits[run.weapon] || "standard"].name,run.gold+" denarii"].join(" · ")+". "+
       R.hazards[state.cards[state.round].hazard]+" "+(state.testing ?
         Math.round(stats.dealt)+" damage in "+seconds.toFixed(1)+"s. Biggest hit "+(stats.biggest || 0)+". Edit and retry starts this bout at full HP." :
         "Mercy grants a rematch with 45 HP. "+perks.join(" "));
   }
-  window.GS_RIOT_UI = {panel,selection:()=>build,pauseText};
+  window.GS_RIOT_UI = {panel,selection:()=>build,pauseText,scoreText};
 })();

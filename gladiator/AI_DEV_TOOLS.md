@@ -11,7 +11,7 @@ High-signal guide for humans and AI agents testing `gladiator/` without touching
 | `/gladiator/?dev=1&preset=varro_phase2` | Boot straight into that preset |
 | `/gladiator/` (no query) | **Zero** dev UI, CSS, or sandbox redirects |
 
-Hotkeys in sandbox: `` ` `` or `F9` toggles the drawer. Click the **DEV SANDBOX** pill to open/close.
+Toggle the drawer with `F9`, the backtick key or the **DEV SANDBOX** badge. Press Escape inside the drawer to close it and return focus to the badge. Tab then moves through the six quick actions and skips the closed drawer. During combat with the drawer closed, Space still dodges and Enter activates the focused button.
 
 Files:
 

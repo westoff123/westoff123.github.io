@@ -162,6 +162,22 @@ test("Riot borrows all weapons and refits. Test builds never write progress or s
   assert.deepEqual([...storage],before);
 });
 
+test("Riot counts completed dares on every attempt and scores a winning dare once",()=>{
+  const {riot}=arena();
+  const state=riot.daily("2026-12-26");
+  const run=riot.start(state,"trident");
+  const stats={dealt:13,taken:99};
+  riot.settle(state,run,false,true,stats,8);
+  assert.deepEqual([state.dares,state.score,run.gold],[1,0,0]);
+  riot.settle(state,run,false,false,stats,8);
+  assert.equal(state.dares,1);
+  const extra=riot.settle(state,run,true,true,stats,8);
+  const points=riot.award(state,false,50,20,8,true,extra);
+  assert.deepEqual([state.dares,state.score,points,run.gold],[2,1080,1080,40]);
+  riot.settle(state,run,false,true,stats,8);
+  assert.deepEqual([state.dares,state.score,run.gold],[3,1080,40]);
+});
+
 test("Riot pays Felix bonuses only on wins and repeats use the original purse",()=>{
   const {riot}=arena();
   const state=riot.daily();

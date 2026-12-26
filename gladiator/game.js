@@ -1536,8 +1536,9 @@
       openRivalFateChoice(currentCard());
       return;
     }
+    const dareWon = !!dare?.won;
+    const riotBonus = riot && Riot.settle(riot,run,won,dareWon,stats,fightTime);
     if (!won && !exhibition && riot) {
-      Riot.settle(riot,run,false,false,stats,fightTime);
       if (blood) riotMenu("blood");
       else {
         riot.hp = 45;
@@ -1570,10 +1571,9 @@
     if (exhibition) {
       result = (won ? "Victory" : "Defeat") + " · " + Math.ceil(fightTime) + "s · Best chain ×" + bout.peak;
     } else if (riot) {
-      const extra = Riot.settle(riot,run,true,dare.won,stats,fightTime);
-      const points = Riot.award(riot,blood,player.hp,hype,fightTime,dare.won,extra);
+      const points = Riot.award(riot,blood,player.hp,hype,fightTime,dareWon,riotBonus);
       result = (riot.testing ? "Test · " + Math.round(stats.dealt) + " damage" : "+" + points + " points") +
-        " · +" + (40+extra) + " denarii" +
+        " · +" + (40+riotBonus) + " denarii" +
         (riot.round < 4 ? " · +" + Math.min(player.hpMax-Math.ceil(player.hp),blood ? 16 : 34) + " HP" : "");
     } else if (act === 1) {
       result = gateOpen ? "The Pit Boss falls. You are free." : "No mercy in the pit. You advance.";
@@ -3373,7 +3373,7 @@
     const tag = $("score-tag");
     setHidden(tag, !(mode === "fight" && (riot || comboHits >= 2)));
     if (!tag.hidden) {
-      const score = riot?.testing ? "TEST · " + Math.round(stats.dealt) + " DMG" : riot ? riot.score + " PTS" : "";
+      const score = riot?.testing ? "TEST · " + Math.round(stats.dealt) + " DMG" : riot ? RiotUI.scoreText(riot) : "";
       setText(tag, score + (comboHits >= 2 ? "    ×" + comboHits + " Combo" : ""));
       tag.style.setProperty("--chain",comboHits >= 2 ? (comboT/comboWindow()).toFixed(3) : "0");
     }
@@ -6896,7 +6896,7 @@
     // Direct preset links must run after bootTitle, even on a slow asset load.
     if (rwbDev) {
       const tools = document.createElement("script");
-      tools.src = "dev-tools.js?v=cleanup1";
+      tools.src = "dev-tools.js?v=round3";
       document.body.appendChild(tools);
     }
   }

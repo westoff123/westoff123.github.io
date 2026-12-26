@@ -35,15 +35,44 @@
   function linksFor(id) {
     return F.links.filter(l => l.pair.includes(id) && l.pair.every(key => id === key || run.favors.includes(key)));
   }
-  function pick(id) {
+  // Closing the modal can put a fight or a story choice under the pointer.
+  // A new target can reset click.detail, so match the original position too.
+  function guardRepeat({clientX,clientY,timeStamp}) {
+    const guard = new AbortController();
+    const options = {capture:true,signal:guard.signal};
+    const duration = 500;
+    let pressed = false;
+    function block(e) {
+      if (e.button !== 0 || (e.type === "click" && !e.detail)) return;
+      const expired = e.timeStamp-timeStamp >= duration;
+      if (e.type === "pointerdown") {
+        if (expired || Math.hypot(e.clientX-clientX,e.clientY-clientY) > 16) return guard.abort();
+        pressed = true;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.type === "click") {
+        pressed = false;
+        if (expired) guard.abort();
+      }
+    }
+    // The street canvas acts on press. Buttons act on release.
+    for (const type of ["pointerdown","mousedown","click","dblclick"]) {
+      document.addEventListener(type,block,options);
+    }
+    // Suppress the whole press even if the player holds it past the deadline.
+    setTimeout(() => { if (!pressed) guard.abort(); },duration);
+  }
+  function pick(id, event) {
     if (view !== "offer" || !choose || !run.favorOffer.includes(id)) return;
     const commit = choose;
+    if (event?.detail) guardRepeat(event);
     close();
     commit(id);
   }
   function card(id, i) {
     const p = F.powers[id];
-    const el = button("favor-card",null,() => pick(id));
+    const el = button("favor-card",null,e => pick(id,e));
     el.dataset.favor = id;
     el.dataset.rank = p.rank;
     el.setAttribute("aria-keyshortcuts",String(i+1));

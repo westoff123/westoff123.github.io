@@ -77,6 +77,41 @@ test("Rome Wants Blood with native browser storage", async t => {
   await page.reload();
   await ready();
 
+  await t.test("Closing the Dev Sandbox restores the badge and skips the drawer when tabbing", async () => {
+    const badge="#rwb-dev-badge", drawer="#rwb-dev-drawer";
+    const focused=selector=>page.evaluate(s=>document.activeElement.matches(s),selector);
+    const tabThroughQuickBar=async()=>{
+      await page.focus(badge);
+      for (const key of ["god-mode","auto-win","instant-win","instant-defeat","quick-save","quick-load"]) {
+        await page.keyboard.press("Tab");
+        assert.ok(await focused('#rwb-dev-quickbar [data-dev="'+key+'"]'),key);
+      }
+      for (let i=0;i<4;i++) {
+        await page.keyboard.press("Tab");
+        assert.equal(await focused(drawer+" *"),false);
+      }
+    };
+    await tabThroughQuickBar();
+    await click(badge);
+    await click(".rwb-dev-close");
+    assert.ok(await focused(badge));
+    assert.equal(await page.getAttribute(badge,"aria-expanded"),"false");
+    await tabThroughQuickBar();
+    await page.keyboard.press("F9");
+    await page.focus('[data-tab="combat"]');
+    assert.ok(await focused('[data-tab="combat"]'));
+    await page.keyboard.press("F9");
+    assert.ok(await focused(badge));
+    await page.focus(".rwb-dev-close");
+    assert.ok(await focused(badge));
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Tab");
+    assert.ok(await focused(".rwb-dev-close"));
+    await page.keyboard.press("Escape");
+    assert.ok(await focused(badge));
+    assert.equal(await page.evaluate(()=>__GS_DEBUG.mode()),"title");
+  });
+
   await t.test("reload, clone, reset and smoke check", async () => {
     await legend(0);
     await click("#rwb-dev-badge");
@@ -180,12 +215,16 @@ test("Rome Wants Blood with native browser storage", async t => {
     assert.equal(await page.textContent("#banner-title"),"Weak Prisoner");
     await mode("fight");
     assert.match(await page.innerText("#prompt"), /WASD.*block.*dodge.*left-click/);
+    await page.keyboard.press("F9");
+    await page.keyboard.press("F9");
+    assert.equal(await page.evaluate(()=>document.activeElement.id),"rwb-dev-badge");
     await page.keyboard.down("Space");
     await page.waitForFunction(() => __RWB_DEV_HOOKS__.snapshot().player.stam < 100);
     await page.keyboard.up("Space");
     assert.equal(await page.evaluate(() => __GS_DEBUG.enemy().patternId),null);
     await win();
     await page.waitForFunction(() => __GS_DEBUG.mode() === "fight" && __GS_DEBUG.enemy()?.kind === "brute");
+    await dev("quick-save");
     await page.keyboard.down("Space");
     await page.waitForFunction(() => __RWB_DEV_HOOKS__.snapshot().player.stam < 100);
     await page.keyboard.up("Space");

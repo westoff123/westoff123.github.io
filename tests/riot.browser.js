@@ -17,6 +17,8 @@ test("Daily Riot Run and unranked builds",async t=>{
     if (u.origin!=="https://game.test") return route.fulfill({contentType:"text/css",body:""});
     return route.fulfill({path:path.join(__dirname,"..",u.pathname,u.pathname.endsWith("/")?"index.html":"")});
   });
+  // Use the Nox opening card from the reported daily run, independent of UTC today.
+  await page.clock.setFixedTime(new Date("2026-12-26T12:00:00Z"));
   await page.addInitScript(()=>{
     sessionStorage.setItem("gs-mute","1");
     const raf=window.requestAnimationFrame.bind(window);
@@ -71,6 +73,56 @@ test("Daily Riot Run and unranked builds",async t=>{
   const score=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("rwb-riot-v1")));
   const initial=await saves(), record=await score();
   const view=()=>page.locator("#panel-riot").getAttribute("data-view");
+
+  await t.test("Cast Net counts as a dare against Nox on Blood and Mercy without scoring a loss",async()=>{
+    await click("#btn-riot");
+    await action("trident");
+    const cast=withHit=>page.evaluate(withHit=>{
+      setupHit();
+      if (withHit) {
+        // A normal Trident hit before the net reproduces the 13-damage loss.
+        const random=Math.random;
+        try {
+          Math.random=()=>.8;
+          document.getElementById("game").dispatchEvent(new MouseEvent("mousedown",{button:0,bubbles:true}));
+          steps(1);
+          window.dispatchEvent(new MouseEvent("mouseup",{button:0}));
+          steps(28);
+        } finally { Math.random=random; }
+      }
+      press("KeyF");
+      steps(18);
+      const f=snap();
+      return [f.riot.cards[f.riot.round].id,f.enemy.snared,document.getElementById("dare").dataset.status];
+    },withHit);
+    assert.deepEqual(await cast(),["nox",true,"won"]);
+    const hud=await page.textContent("#score-tag");
+    await page.evaluate(()=>{
+      RWBDev.saveCheckpoint("net");
+      lose(true);
+    });
+    assert.equal(await view(),"blood");
+    const first=await page.textContent("#riot-choices");
+    const tag=await page.textContent("#riot-tag");
+    assert.equal(await page.evaluate(()=>RWBDev.loadCheckpoint("net").ok),true);
+    await page.evaluate(()=>lose(false));
+    assert.equal(await view(),"mercy");
+    const mercy=await page.textContent("#riot-choices");
+    await action("retry");
+    assert.deepEqual(await cast(true),["nox",true,"won"]);
+    await page.evaluate(()=>lose(true));
+    const retry=await page.textContent("#riot-choices");
+    await click("#btn-riot-back");
+    assert.match(first,/\b1 dare\b/);
+    assert.match(mercy,/\b1 dare\b/);
+    assert.match(retry,/\b2 dares\b/);
+    assert.match(retry,/13Damage/);
+    assert.match(retry,/Best combo ×1/);
+    assert.match(hud,/0 pts from wins/i);
+    assert.match(tag,/0 pts from wins/i);
+    assert.deepEqual(await score(),record);
+    assert.deepEqual(await saves(),initial);
+  });
 
   await t.test("Build before the bell, preview pairs, adjust the purse and jump to Vesper",async()=>{
     await click("#btn-riot");

@@ -1195,6 +1195,7 @@
     badge.setAttribute("data-dev", "toggle-drawer");
     badge.innerHTML = '<span class="dot" aria-hidden="true"></span>DEV SANDBOX';
     badge.setAttribute("aria-expanded", "false");
+    badge.setAttribute("aria-controls", "rwb-dev-drawer");
     badge.title = "Toggle Dev Tools (` or F9)";
 
     var quick = root.document.createElement("div");
@@ -1244,10 +1245,13 @@
 
     var open = false;
     function setOpen(next) {
+      const closing = open && !next;
       open = !!next;
+      drawer.inert = !open;
       drawer.classList.toggle("is-open", open);
       quick.classList.toggle("is-visible", !open);
       badge.setAttribute("aria-expanded", open ? "true" : "false");
+      if (closing) badge.focus({preventScroll:true});
     }
     setOpen(false);
 
@@ -1272,7 +1276,18 @@
       if (ev.key === "`" || ev.key === "F9") {
         if (ev.target && /input|textarea|select/i.test(ev.target.tagName)) return;
         ev.preventDefault();
-        toggle();
+        ev.stopPropagation();
+        if (!ev.repeat) toggle();
+      } else if (ev.key === "Escape" && open && (drawer.contains(ev.target) || ev.target === badge)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setOpen(false);
+      } else if ((ev.key === " " || ev.key === "Enter") &&
+                 (drawer.contains(ev.target) || quick.contains(ev.target) || ev.target === badge)) {
+        // Closing the drawer leaves focus on the badge. Keep Space available
+        // for combat even if a quick action was the last thing clicked.
+        if (!open && ev.key === " " && ["intro","fight"].includes(hooks()?.snapshot().mode)) return;
+        ev.stopPropagation();
       }
     });
 
