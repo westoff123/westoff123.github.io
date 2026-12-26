@@ -35,6 +35,7 @@ test("Rome Wants Blood with native browser storage", async t => {
   const dev = action => click('[data-dev="' + action + '"]');
   const ready = () => page.locator("#rwb-dev-badge").waitFor();
   const win = () => page.evaluate(() => { RWBDev.instantWin(); __GS_DEBUG.revealNow(); });
+  const claim = () => page.locator("#favors [data-favor]").first().click();
   const mode = value => page.waitForFunction(v => __GS_DEBUG.mode() === v, value);
   const dialogue = () => page.evaluate(() => {
     const overlay = document.getElementById("story-overlay");
@@ -225,6 +226,7 @@ test("Rome Wants Blood with native browser storage", async t => {
       assert.equal(await page.evaluate(() => __RWB_DEV_HOOKS__.snapshot().player.stam),112);
       await win();
       await click("#btn-rival-" + choice);
+      await claim();
       await mode("hub");
       assert.equal(await page.evaluate(() => GS_CAREER.loadRun().gold),amount);
       const note = await page.textContent(".hub-note");
@@ -347,6 +349,7 @@ test("Rome Wants Blood with native browser storage", async t => {
       RWBDev.instantWin();
     });
     await page.waitForFunction(() => document.getElementById("blood-odds").textContent === "Blood 100%");
+    await claim();
     await page.waitForFunction(() => __GS_DEBUG.mode() === "fight" && __GS_DEBUG.enemy()?.legendPhase === 1);
     assert.equal(await page.evaluate(() => GS_STORY.isOpen()), false);
     await page.evaluate(() => RWBDev.instantWin());
@@ -427,6 +430,7 @@ test("Rome Wants Blood with native browser storage", async t => {
     assert.equal(fight.enemy.titusIn,undefined);
     assert.equal(fight.enemy.sabinaIn,undefined);
     await win();
+    await claim();
     await page.waitForFunction(() => __GS_DEBUG.enemy()?.legendPhase === 1);
     await page.evaluate(() => RWBDev.instantWin());
     await page.keyboard.press("Escape");
@@ -441,10 +445,16 @@ test("Rome Wants Blood with native browser storage", async t => {
       await page.waitForFunction(k => __GS_DEBUG.enemy()?.kind === k, kind);
       await win();
     }
+    await claim();
     await mode("hub");
+    const first = await page.evaluate(() => GS_CAREER.loadRun().favors);
+    assert.equal(first.length,1);
     await click('[data-act="fight"][data-arg="sabina"]');
+    assert.equal(await page.evaluate(id => __RWB_DEV_HOOKS__.captureFight().player.favor[id],first[0]),true);
     await win();
+    await claim();
     await mode("hub");
+    assert.equal(await page.evaluate(() => GS_CAREER.loadRun().favors.length),2);
     await page.waitForFunction(() => GS_STORY.isOpen());
     await page.evaluate(() => GS_STORY.close());
     await click('[data-act="open"][data-arg="rivals"]');

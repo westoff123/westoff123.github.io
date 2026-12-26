@@ -6,6 +6,8 @@
   const Riot = window.GS_RIOT;
   const Glory = window.GS_GLORY;
   const GloryUI = window.GS_GLORY_UI;
+  const Favors = window.GS_FAVORS;
+  const favorUI = window.GS_FAVORS_UI;
   const W = 320;
   const H = 180;
   // Only the render grid changes. Movement, aim and combat stay in W × H.
@@ -829,7 +831,7 @@
   }
 
   function triggerFrenzy() {
-    frenzyT = 6.5;
+    frenzyT = player.favor?.encore ? 9.5 : 6.5;
     hype = 100;
     crowdMood = 1;
     floater(player.x, player.y - 34, "FRENZY", "#ff3db8");
@@ -1033,6 +1035,7 @@
   }
 
   function applyCareerCombat(p) {
+    p.favor = null;
     const mods = window.GS_CAREER.combatMods(run, riot ? null : meta);
     p.weaponProfile = mods.style;
     p.attackProf = p.swingFoe = null;
@@ -1331,6 +1334,10 @@
     if (!won) return;
     // Apply fate rewards to the durable winner, not the outgoing arena view.
     const credits = [];
+    for (const item of Favors.rewards(next,detail.dare)) {
+      next.gold += item[1];
+      credits.push(item);
+    }
     const reward=verdict.act4Fate && window.GS_STORY.rivalFateCopy(f.storyRival,blood);
     if (!verdict.act4Fate || window.GS_STORY_DATA.RIVALS[f.storyRival]) {
       const bonus = blood ? (reward ? Math.max(10,reward.purse || 36) : 10) : reward?.purse || 0;
@@ -1359,6 +1366,9 @@
       desk.resetPitBets(next);
     }
     if (f.final) next.pendingCrown = true;
+    if (f.act5Bout === "executioner") next.pendingVarro = true;
+    // Lock the draw with the purse. The last duel leads straight to accession.
+    if (f.act5Bout !== "varro") Favors.offer(next);
     verdict.winner = next;
     verdict.purse = result.total;
     verdict.payout = result.payout;
@@ -1742,6 +1752,7 @@
     player.evadeT = player.flowT = 0;
     if (spectator && enemy && enemy.dmgMul) dmg = Math.max(1, Math.round(dmg * enemy.dmgMul));
     if (dmg > 0 && player.def) dmg = Math.max(1, Math.round(dmg) - player.def);
+    if (dmg > 0 && player.favor) dmg = Favors.absorb(player,dmg);
     player.hp = Math.max(0, player.hp - dmg);
     stats.taken += dmg;
     player.flash = 1;
@@ -1762,11 +1773,17 @@
       if (window.GS_AUDIO) window.GS_AUDIO.gasp(0.55 + Math.min(0.35, dmg / 40));
       crowdReact(0.55, 0.28);
     }
+    const save = player.favor && Favors.rescue(player);
+    if (save) {
+      floater(player.x,player.y-33,save.toUpperCase(),"#aaffcb");
+      burst(player.x,player.y-10,"#aaffcb",14,40);
+    }
     if (player.hp <= 0) killPlayer();
   }
 
   function counterDuration() {
-    return COUNTER_WINDOW + (player.weaponProfile?.weaponId === "whisper" ? .6 : 0);
+    return COUNTER_WINDOW + (player.weaponProfile?.weaponId === "whisper" ? .6 : 0)
+      + (player.favor?.patience ? .45 : 0);
   }
 
   function perfectEffect(e, staggerTime) {
@@ -1777,6 +1794,14 @@
     stats.perfects += 1;
     player.armedParry = 0;
     player.counterT = counterDuration();
+    const f = player.favor;
+    if (f?.bastion) f.shielded = true;
+    if (f?.wave) {
+      f.quake = { x:player.x, y:player.y, life:.32 };
+      for (const foe of livingFoes()) {
+        if (dist(player,foe) <= 46 + foe.r) foe.quake = true;
+      }
+    }
     if (player.weaponProfile?.weaponId === "whisper") {
       player.hp = Math.min(player.hpMax,player.hp+5);
     }
@@ -1820,6 +1845,8 @@
         // overlapping strikes. A whiff outside the hit area earns nothing.
         if (!player.evadePaid && !spectator) {
           player.evadePaid = true;
+          if (player.favor?.slip) specialCd = 0;
+          if (player.favor?.bait) player.counterT = counterDuration();
           const refund = hasPower("flash") ? 4 : 8;
           player.stam = Math.min(player.stamMax,player.stam+refund);
           floater(player.x,player.y-20,"EVADE +"+refund+" ST","#84fff5");
@@ -1832,15 +1859,16 @@
     const blocking = player.action === "block" && facingEnemy(e) && player.guardLock <= 0;
     // A perfect block is a press in the last moment, not a shield held up the whole windup.
     const perfect = blocking && (time - player.blockStart) <= 0.24 && (time - player.blockStart) >= 0;
-    if (!blocking || (hit.guardbreak && (!perfect || player.stam<16))) {
+    const breakCost = freeActions() ? 0 : 16;
+    if (!blocking || (hit.guardbreak && (!perfect || player.stam < breakCost))) {
       motion?.impact(e,player,"hit",(hit.kb||80)/90);
     } else if (!perfect || hit.dirty && !hit.guardbreak) {
       motion?.impact(e,player,"guard",0.8);
     }
 
     if (hit.guardbreak && blocking) {
-      if (perfect && player.stam >= 16) {
-        player.stam -= 16;
+      if (perfect && player.stam >= breakCost) {
+        player.stam -= breakCost;
         perfectEffect(e, hit.stagger || 0.45);
       } else {
         hurtPlayer(hit.blockDmg ?? 10, e.x, e.y, 0.34, hit.kb || 120);
@@ -1864,7 +1892,7 @@
 
     if (blocking) {
       const chip = perfect ? 0 : (hit.chip || 0);
-      const stamCost = perfect ? 0 : (hit.blockStam ?? 8);
+      const stamCost = perfect ? 0 : blockCost(hit.blockStam ?? 8);
       player.stam = Math.max(0, player.stam - stamCost);
       player.blockHits += 1;
       if (perfect) {
@@ -1886,7 +1914,7 @@
         applySnare(hit, true, false);
         applySandHit(hit, true, false);
       }
-      if (player.alive && player.stam <= 0 && player.action === "block") guardBreak();
+      if (player.alive && player.stam <= 0 && player.action === "block" && !freeActions()) guardBreak();
       return;
     }
 
@@ -1911,7 +1939,7 @@
   function onPlayerHitEnemy(opts) {
     opts = opts || {};
     const e = (player.swingFoe && player.swingFoe.alive) ? player.swingFoe : enemy;
-    if (!e || !e.alive) return;
+    if (!e || !e.alive || e.revealPending) return;
     const ph = currentPhase(e);
     const readGuard=e.pattern?.id==="luciusGuard";
     if (ph?.tag==="guard" && (readGuard ? (opts.special ? "special" : "attack")===e.guardTool : !opts.special)) {
@@ -1939,6 +1967,9 @@
     }
     if (style?.id === "curved") player.flowT = 1.15;
     player.evadeT = 0;
+    const f = player.favor;
+    const strike = f && Favors.strike(player,e,{gold:run.gold,combo:comboHits+1,hype,special:opts.special});
+    if (strike?.cooldown) specialCd = Math.max(0,specialCd - strike.cooldown);
     let dmg = Math.round((player.dmg || PLAYER.dmg)*effect.factor);
     if (frenzyT > 0) dmg = Math.round(dmg * 1.35);
     if (player.counterT > 0) {
@@ -1953,20 +1984,22 @@
       sparkBurst(e.x,e.y-12,-Math.PI/2,16);
       floater(e.x, e.y-40, "DOUBLE", "#9afcff");
     }
-    const armor = effect.armor;
+    if (strike) dmg = Math.round(dmg * strike.factor);
+    const armor = f?.split && effect.armor < 1 ? (1 + effect.armor) / 2 : effect.armor;
     const skid = armor < 0.95 && !opts.special;
     if (skid) dmg = Math.max(1, Math.round(dmg * armor));
     const critChance = 0.08 + Math.min(0.22, comboHits * 0.04) + (hype >= 80 ? 0.08 : 0);
-    const crit = !skid && Math.random() < critChance;
+    const crit = !skid && (strike?.forceCrit || Math.random() < critChance + (strike?.crit || 0));
     motion?.impact(player,e,skid ? "armor":"hit",opts.heavy?1.35:crit?1.15:0.84);
     if (crit) dmg = Math.round(dmg * 1.75);
+    if (strike) dmg += strike.extra;
     const wasShowboat = !!(e.pattern && e.pattern.showboat && !e.pattern.superArmor);
     e.hp -= dmg;
     e.flash = 1;
     stats.dealt += dmg;
     player.hitsLanded += 1;
     comboHits += 1;
-    comboT = COMBO_WINDOW;
+    comboT = comboWindow();
     if (riot) riot.peak = Math.max(riot.peak, comboHits);
     if (hasPower("red") && !skid) player.hp = Math.min(player.hpMax,player.hp+3);
     playToStands("hit");
@@ -1993,14 +2026,16 @@
     }
     sfx(skid ? "skid" : crit ? "crit" : opts.heavy ? "heavy" : "hit");
     bump(skid ? 0.02 : crit ? 0.08 : 0.05, skid ? 0.08 : crit ? 0.45 : 0.3, e.x - player.x, e.y - player.y);
-    addHype(skid ? 2 : crit ? 10 : 5, crit ? "crit" : "hit");
+    addHype((skid ? 2 : crit ? 10 : 5) + (f?.chorus ? 2 : 0), crit ? "crit" : "hit");
     if (crit && run) {
       const mods = window.GS_CAREER.combatMods(run, meta);
-      if (mods.critHeal) {
-        player.hp = Math.min(player.hpMax, player.hp + mods.critHeal);
-        floater(player.x, player.y - 26, "+" + mods.critHeal, "#7dce7a");
+      const heal = (mods.critHeal || 0) + (f?.pulse ? 4 : 0) + (f?.cautery && e.burnHits ? 3 : 0);
+      if (heal) {
+        player.hp = Math.min(player.hpMax, player.hp + heal);
+        floater(player.x, player.y - 26, "+" + heal, "#7dce7a");
       }
     }
+    if (strike?.ignite && e.hp > 0) ignite(e);
     const ang = Math.atan2(e.y - player.y, e.x - player.x);
     const kbMul = opts.kb || (crit ? 1.35 : 1);
     if (ph && (ph.tag === "stagger" || ph.tag === "roar")) {
@@ -2027,19 +2062,67 @@
         e.pattern = null;
       }
     }
+    if (e.kind === "aurelius" && !skid && e.hp > 0) e.prideReady = true;
+    checkEnemyHealth(e);
+  }
+
+  function checkEnemyHealth(e) {
+    if (!e.alive || e.revealPending) return;
     if (e.hp <= 0) {
-      if (e.kind === "firstLegend" && (e.legendPhase | 0) < 2 && !e.revealPending) {
+      if (e.kind === "firstLegend" && (e.legendPhase | 0) < 2) {
         beginVarroReveal(e);
         return;
       }
       killEnemy(e);
       return;
     }
-    /* Aurelius: a clean (non-skid) hit snaps his ego into Pride's Fury next think. */
-    if (e.kind === "aurelius" && !skid) e.prideReady = true;
     if (e.kind === "vesper") kingPhase(e);
     else if (e.kind === "boss" && !e.enraged && e.hp <= e.hpMax * 0.45) triggerEnrage(e);
     else if (!e.enraged && e.hp <= e.hpMax * 0.4 && (e.kind === "varro" || e.kind === "aelia")) triggerRivalRage(e);
+  }
+
+  function ignite(e) {
+    if (!e.burnHits) e.burnT = 1;
+    e.burnHits = 3;
+    burst(e.x,e.y-10,"#ff8a36",7,34);
+  }
+
+  // Resolve indirect damage after enemy movement. A quake can't replace the
+  // attacking enemy in the middle of its AI update, or strike a fresh wave.
+  function tickFavors(dt) {
+    const f = player.favor;
+    if (!f) return;
+    if (f.quake && (f.quake.life -= dt) <= 0) f.quake = null;
+    for (const e of livingFoes()) {
+      if (mode !== "fight" || e.revealPending) return;
+      let damage = 0, color;
+      if (e.quake) {
+        e.quake = false;
+        damage += 10;
+        color = "#ffdd95";
+        if (f.wildfire) ignite(e);
+      }
+      if (e.knifeT > 0 && (e.knifeT -= dt) <= 0) {
+        damage += 10;
+        color = "#cba9ff";
+        if (f.smoke) addHype(6,"knife");
+        addSwingArc(e.x,e.y,-Math.PI / 4,13,2);
+      }
+      if (e.burnHits && (e.burnT -= dt) <= 0) {
+        e.burnHits--;
+        e.burnT += 1;
+        damage += 4;
+        color = "#ff903d";
+      }
+      if (damage) {
+        e.hp -= damage;
+        stats.dealt += damage;
+        e.flash = 1;
+        floater(e.x,e.y-24,String(damage),color);
+        burst(e.x,e.y-8,color,9,34);
+        checkEnemyHealth(e);
+      }
+    }
   }
 
   function foeInSwing(e, rangeMul, arcMul) {
@@ -2078,7 +2161,16 @@
     sfx("empty");
   }
 
-  function dodgeCost() { return hasPower("flash") ? DODGE.stam / 2 : DODGE.stam; }
+  function freeActions() { return frenzyT > 0 && player.favor?.revel; }
+  function comboWindow() { return COMBO_WINDOW + (player.favor?.rhythm ? .8 : 0); }
+  function blockCost(cost) { return freeActions() ? 0 : player.favor?.brace ? cost / 2 : cost; }
+  function dodgeCost() {
+    if (freeActions()) return 0;
+    return hasPower("flash") ? DODGE.stam / 2 : DODGE.stam - (player.favor?.step ? 5 : 0);
+  }
+  function specialCost(ap) {
+    return freeActions() ? 0 : Math.max(0,(ap.specialStam || 28) - (player.favor?.tongs ? 6 : 0));
+  }
 
   function enoughStamina(cost) {
     if (player.stam >= cost) return true;
@@ -2098,7 +2190,7 @@
     if (player.action === "hurt" || player.action === "dodge" || player.action === "dead") return false;
     if (player.guardLock > 0) return false;
     if (player.action === "attack" && player.actionT < (player.attackProf?.lock || ATTACK.lock)) return false;
-    if (player.stam <= BLOCK.min && player.action !== "block") return false;
+    if (player.stam <= BLOCK.min && player.action !== "block" && !freeActions()) return false;
     return true;
   }
 
@@ -2115,6 +2207,8 @@
     player.repeatDodge=player.dodgeDir!=null && Math.abs(angDiff(player.dodgeDir,dir))<.55;
     player.dodgeDir = dir;
     player.evadePaid = false;
+    if (player.favor?.fang) player.favor.fangT = 1 + DODGE.dur;
+    if (player.favor?.shadow) player.favor.roll = (player.favor.roll || 0) + 1;
     player.facing = dir;
     player.action = "dodge";
     player.actionT = 0;
@@ -2139,7 +2233,7 @@
 
   function beginAttack() {
     const ap = attackProfile();
-    const cost = ap.stam || ATTACK.stam;
+    const cost = freeActions() ? 0 : ap.stam || ATTACK.stam;
     if (!enoughStamina(cost)) return;
     player.stam -= cost;
     player.stamDelay = STAM.delay;
@@ -2165,7 +2259,7 @@
     if (specialCd > 0) return false;
     if (player.action === "hurt" || player.action === "dodge" || player.action === "dead") return false;
     if (player.action === "attack" && player.actionT < (player.attackProf || attackProfile()).lock) return false;
-    return enoughStamina(attackProfile().specialStam || 28);
+    return enoughStamina(specialCost(attackProfile()));
   }
 
   function beginSpecial(inp) {
@@ -2176,7 +2270,7 @@
     player.actionT = 0;
     updateFacing(inp);
     const mods = run ? window.GS_CAREER.combatMods(run, meta) : { specialMul: 1 };
-    player.stam -= ap.specialStam || 28;
+    player.stam -= specialCost(ap);
     player.stamDelay = STAM.delay;
     if (bout) bout.uses++;
     specialCd = (ap.specialCd || 2.4) * (hasPower("fury") ? 0.6 : bout?.title === "king" ? 0.85 : 1);
@@ -2238,6 +2332,7 @@
         if (e) {
           e.netT = bossResists(e) ? 1.1 : 2.4;
           e.snared = true;
+          if (player.favor?.brand) ignite(e);
           floater(e.x,e.y-29,"NETTED","#71f7ff");
           meetDare("special");
           playToStands("specialHit");
@@ -2363,11 +2458,13 @@
     player.moving = false;
     player.iFrames = Math.max(0, player.iFrames - dt);
     player.flash = Math.max(0, player.flash - dt * 7);
-    player.slowT = Math.max(0, (player.slowT || 0) - dt);
-    player.sandBlindT = Math.max(0, (player.sandBlindT || 0) - dt);
+    const recovery = player.favor?.salts ? dt * 2 : dt;
+    player.slowT = Math.max(0, (player.slowT || 0) - recovery);
+    player.sandBlindT = Math.max(0, (player.sandBlindT || 0) - recovery);
     player.armedParry = Math.max(0, player.armedParry - dt);
     player.guardLock = Math.max(0, player.guardLock - dt);
-    player.hitstun = Math.max(0, player.hitstun - dt);
+    player.hitstun = Math.max(0, player.hitstun - recovery);
+    if (player.favor?.fangT > 0) player.favor.fangT -= dt;
     player.counterT = Math.max(0, (player.counterT || 0) - dt);
     player.evadeT = Math.max(0,(player.evadeT || 0)-dt);
     player.flowT = Math.max(0,(player.flowT || 0)-dt);
@@ -2395,7 +2492,8 @@
       if (player.actionT >= 0.65) {
         player.action = "none";
         rally.salutes++;
-        sing(bout?.title === "star" ? 35 : 20);
+        if (player.favor?.toast) player.stam = Math.min(player.stamMax,player.stam + 20);
+        sing((bout?.title === "star" ? 35 : 20) + (player.favor?.toast ? 8 : 0));
         /* Answer Varro's Mirror Salute mid-windup with Q. */
         if (enemy && enemy.alive && enemy.mirrorOpen) {
           enemy.mirrorAnswered = true;
@@ -2423,6 +2521,14 @@
       const to = Math.min(1, (player.actionT + dt) / DODGE.dur);
       const travel = spd * DODGE.dur * (to-from) * (1 + .45*(1-from-to));
       tryMove(player, Math.cos(player.dodgeDir) * travel, Math.sin(player.dodgeDir) * travel);
+      if (player.favor?.shadow) {
+        for (const e of livingFoes()) {
+          if (e.knifeRoll === player.favor.roll || dist(player,e) > player.r + e.r - 2) continue;
+          e.knifeRoll = player.favor.roll;
+          e.knifeT = .25;
+          burst(e.x,e.y-12,"#cba9ff",6,28);
+        }
+      }
       if (!motion) {
         player.trail.push({ x: player.x, y: player.y, a: 0.35 });
         if (player.trail.length > 7) player.trail.shift();
@@ -2475,8 +2581,8 @@
     } else if (inp.block && canBlock()) {
       beginBlock();
       applyMove(inp, dt, 0.55);
-      player.stam -= BLOCK.drain * dt;
-      if (player.stam <= 0) guardBreak();
+      player.stam -= blockCost(BLOCK.drain) * dt;
+      if (player.stam <= 0 && !freeActions()) guardBreak();
     } else {
       if (player.action === "block") player.action = "none";
       applyMove(inp, dt, frenzyT > 0 ? 1.12 : 1);
@@ -2488,7 +2594,8 @@
       /* High Hype momentum: faster stamina recovery (Frenzy stacks on top) */
       const hypeMul = hype >= 80 ? 1.22 : hype >= 55 ? 1.1 : 1;
       const frenzyMul = frenzyT > 0 ? 1.25 : 1;
-      player.stam = Math.min(player.stamMax, player.stam + STAM.regen * hypeMul * frenzyMul * dt);
+      const regen = STAM.regen * (player.favor?.breath ? 1.25 : 1);
+      player.stam = Math.min(player.stamMax, player.stam + regen * hypeMul * frenzyMul * dt);
     }
     if (rwbDev && rwbDev.unlimitedStamina) player.stam = player.stamMax;
     player.stam = clamp(player.stam, 0, player.stamMax);
@@ -2739,8 +2846,10 @@
   }
 
   function separate() {
-    if (enemy) pushApart(player, enemy);
-    if (partner && partner.alive) pushApart(player, partner);
+    if (player.action !== "dodge" || !player.favor?.shadow) {
+      if (enemy) pushApart(player, enemy);
+      if (partner && partner.alive) pushApart(player, partner);
+    }
     if (enemy && enemy.alive && partner && partner.alive) pushApart(enemy, partner);
   }
 
@@ -2854,7 +2963,7 @@
       input.dodgeDir = pending.dir;
       // A deliberate click can riposte through a held shield. Holding both
       // buttons never attacks automatically out of a block.
-      if (pending.move === "attack" && player.counterT > 0 && player.stam >= attackProfile().stam) input.block = false;
+      if (pending.move === "attack" && player.counterT > 0 && (freeActions() || player.stam >= attackProfile().stam)) input.block = false;
     } else if (player.action === "block" && !input.attack && time-player.blockStart < .09) {
       input.block = true;
     }
@@ -3279,7 +3388,7 @@
     setHidden(tag, !(mode === "fight" && (riot || comboHits >= 2)));
     if (!tag.hidden) {
       setText(tag, (riot ? riot.score + " PTS    " : "") + (comboHits >= 2 ? "×" + comboHits + " Combo" : ""));
-      tag.style.setProperty("--chain",comboHits >= 2 ? (comboT/COMBO_WINDOW).toFixed(3) : "0");
+      tag.style.setProperty("--chain",comboHits >= 2 ? (comboT/comboWindow()).toFixed(3) : "0");
     }
   }
 
@@ -3304,6 +3413,8 @@
   function beginVarroReveal(e) {
     if (!e || e.revealPending) return;
     e.revealPending = true;
+    e.burnHits = e.knifeT = 0;
+    e.quake = false;
     e.hp = 0;
     e.alive = true;
     e.pattern = null;
@@ -3442,6 +3553,7 @@
     const f = window.GS_CAREER.fightById(fightId);
     if (!f) return false;
     run.currentId = fightId;
+    if (fightId === "act5-varro") delete run.pendingVarro;
     if (window.GS_CAREER.saveRun) window.GS_CAREER.saveRun(run);
     beginCareerFight();
     return true;
@@ -3704,6 +3816,7 @@
   }
 
   function startRun() {
+    favorUI.close();
     exhibition = null;
     riot = null;
     spectator = null;
@@ -3773,6 +3886,25 @@
     window.GS_CAREER.saveRun(run);
   }
 
+  function claimFavor(then) {
+    if (!run.favorOffer?.length) return then();
+    const recipient = run;
+    releaseControls();
+    favorUI.open(recipient, id => {
+      if (run !== recipient || !Favors.take(run,id)) return;
+      window.GS_CAREER.saveRun(run);
+      sfx("win");
+      announce("Favor gained. " + Favors.powers[id].name);
+      then();
+    });
+  }
+
+  function reviewFavors() {
+    if (!mainCareer() || !["hub","paused"].includes(mode) || window.GS_STORY?.isOpen()) return;
+    releaseControls();
+    favorUI.open(run);
+  }
+
   function enterCareerFromPit() {
     const hurt = player.hp < player.hpMax * 0.5;
     run = window.GS_CAREER.createRun({
@@ -3786,10 +3918,13 @@
     careerIndex = 0;
     run._index = 0;
     if (window.GS_STORY) window.GS_STORY.beginCareer(run);
-    returnToTown();
-    showBanner("You are free", run.name, "Build Hype for a shot at Mercy. Even at full Hype, Blood is 60% likely.", 3.2);
-    announce("You are free. The career begins.");
-    sfx("win");
+    Favors.offer(run);
+    window.GS_CAREER.saveRun(run);
+    claimFavor(() => {
+      returnToTown();
+      showBanner("You are free", run.name, "Build Hype for a shot at Mercy. Even at full Hype, Blood is 60% likely.", 3.2);
+      announce("You are free. The career begins.");
+    });
   }
 
   function spawnWaveEnemy() {
@@ -3830,6 +3965,10 @@
     showBanner(card.kicker, card.title, "Best wave " + (meta.endlessBest | 0) + ".", 0.9);
     sfx("horn");
     syncMusicScene(true);
+  }
+
+  function mainCareer() {
+    return act === 2 && run && !riot && !exhibition && !spectator && !run.endless;
   }
 
   function beginCareerFight() {
@@ -3903,6 +4042,7 @@
       player.stam = player.stamMax;
     }
     if (!riot && !exhibition) hype=clamp(hype+district.prepare(player,window.GS_STORY.getState()),0,100);
+    if (mainCareer()) hype = Math.min(100,hype + Favors.begin(player,run));
     if (riot || f.kind === "vesper") hazards = [];
     else buildHazards(venue);
     waveQueue = null;
@@ -3959,6 +4099,7 @@
     introT = 1.6;
     leaveHubChrome();
     hideOverlay();
+    if (player.favor?.ovation && hype >= 100) triggerFrenzy();
     const taunt = riot ? "" : window.GS_CAREER.taunt(run, f);
     let sub = taunt || f.sub;
     if (oiled) sub = "Oil on the blade. " + sub;
@@ -4067,6 +4208,10 @@
         act5Bout: f.act5Bout || null,
       });
     }
+    claimFavor(() => afterCareerWin(f,winner,purse,payout));
+  }
+
+  function afterCareerWin(f,winner,purse,payout) {
     /* Act V Bout 1 → nuclear crowd → Bout 2 Varro. */
     if (f.act5Bout === "executioner") {
       if (window.GS_STORY) {
@@ -4335,6 +4480,8 @@
     releaseControls();
     pausedFrom = mode;
     mode = "paused";
+    $("btn-pause-favors").hidden = !mainCareer();
+    $("btn-pause-favors").textContent = "Favors · " + (run?.favors?.length || 0);
     $("career-rule").hidden = !!riot || !!exhibition;
     $("riot-rule").hidden = !riot && !exhibition;
     if (exhibition) $("riot-rule").textContent = "Exhibition · Your career and Legend are safe.";
@@ -4360,6 +4507,7 @@
   }
 
   function bootTitle() {
+    favorUI.close();
     hallFromDeath = false;
     exhibition = null;
     riot = null;
@@ -4425,10 +4573,19 @@
     meta = window.GS_CAREER.load();
     player = makePlayer();
     if (window.GS_STORY) window.GS_STORY.beginCareer(run);
-    if (run.crowned || run.pendingCrown) return finishChampion();
-    returnToTown();
-    showBanner("The street", run.name, run.days + (run.days === 1 ? " day" : " days") + " before the gate.", 1.6);
-    announce("Career resumed.");
+    claimFavor(() => {
+      if (run.pendingVarro && !run.beaten["act5-varro"]) {
+        mode = "victory";
+        victoryT = 0;
+        syncStreetLook();
+        hideOverlay();
+        return afterCareerWin(window.GS_CAREER.fightById("act5-executioner"),run);
+      }
+      if (run.crowned || run.pendingCrown) return finishChampion();
+      returnToTown();
+      showBanner("The street", run.name, run.days + (run.days === 1 ? " day" : " days") + " before the gate.", 1.6);
+      announce("Career resumed.");
+    });
   }
 
   function openCodex(which) {
@@ -4683,7 +4840,7 @@
       frenzyT -= dt;
       if (frenzyT <= 0) hype = Math.max(0, hype - 35);
     } else if (mode === "fight") {
-      hype = Math.max(0, hype - dt * 3.2);
+      hype = Math.max(0, hype - dt * (player.favor?.chant ? 1.6 : 3.2));
       /* Stall / passive play: crowd turns on you */
       if (time - lastFightActionT > 4.5) {
         stallT += dt;
@@ -4826,9 +4983,11 @@
       if (bannerT <= 0) hideBanner();
     }
     stepPlayer(inp, step);
-    if (mode !== "fight") return;
+    if (mode !== "fight" || enemy?.revealPending) return;
     updateEnemy(step);
     if (mode !== "fight") return;
+    tickFavors(step);
+    if (mode !== "fight" || enemy?.revealPending) return;
     separate();
     updateHazards(step);
     if (mode === "fight" && (riot || run?.fire || enemy?.kind === "vesper")) updateArenaEvent(step);
@@ -5911,7 +6070,7 @@
   function drawCounter(g) {
     if (spectator || mode !== "fight" || player.counterT <= 0 || !player.alive) return;
     const x = player.x, y = player.y+10;
-    const ready = player.stam >= attackProfile().stam;
+    const ready = freeActions() || player.stam >= attackProfile().stam;
     const color = ready ? "#ffda81" : "#ff9b7a";
     const width = 36;
     g.save();
@@ -5920,6 +6079,54 @@
     g.fillStyle = color;
     g.fillRect(x-width/2,y+4,width*clamp(player.counterT/counterDuration(),0,1),1);
     drawText(g,ready ? "Click · Counter" : "Low stamina",x,y+.4,color,1,{size:3.75,outline:0});
+    g.restore();
+  }
+
+  function drawFavors(g) {
+    const f = player.favor;
+    if (!f || mode !== "fight") return;
+    g.save();
+    if (f.quake) {
+      const q = f.quake;
+      const fade = q.life / .32;
+      g.globalAlpha = fade;
+      g.lineWidth = 2 * fade;
+      g.strokeStyle = f.wildfire ? "#ff8734" : "#ffdd95";
+      g.beginPath();
+      g.arc(q.x,q.y,46 - 39 * fade * fade,0,Math.PI * 2);
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    if (f.shielded || f.fangT > 0) {
+      g.lineWidth = 1;
+      g.strokeStyle = f.shielded ? "#ffdd95" : "#d786ff";
+      g.beginPath();
+      g.ellipse(player.x,player.y,11,4,0,0,Math.PI * 2);
+      g.stroke();
+    }
+    for (const e of livingFoes()) {
+      if (e.burnHits) {
+        for (let i=0;i<9;i++) {
+          const t = (i * .37 + time * 1.7) % 1;
+          g.fillStyle = t > .6 ? "#ffe597" : "#ff6924";
+          g.fillRect(e.x+Math.sin(i*5+t)*9,e.y-t*17,1.6,3-t*2);
+        }
+      }
+      if (e.knifeT > 0) {
+        g.save();
+        g.translate(e.x-8,e.y-10-e.knifeT*64);
+        g.rotate(-.55);
+        g.fillStyle = "#c486ff";
+        g.fillRect(-4,-4,8,1.5);
+        g.fillStyle = "#fce6ff";
+        g.beginPath();
+        g.moveTo(-1.8,-3);
+        g.lineTo(0,8);
+        g.lineTo(1.8,-3);
+        g.fill();
+        g.restore();
+      }
+    }
     g.restore();
   }
 
@@ -6190,6 +6397,7 @@
     });
     actors.sort((a, b) => a.y - b.y);
     actors.forEach((a) => a.draw());
+    drawFavors(g);
     if (fx && (mode === "fight" || mode === "intro")) fx.bindings(g,player,[enemy,partner]);
     motion?.sparks(g);
     if (fx && player.action==="salute") fx.salute(g,player);
@@ -6429,10 +6637,10 @@
     if (hint && (mode === "fight" || mode === "intro")) {
       const ap = attackProfile();
       const ready = specialCd <= 0;
-      const short = ready && player.stam < ap.specialStam;
+      const short = ready && player.stam < specialCost(ap);
       hint.classList.toggle("charging", !ready);
       hint.classList.toggle("exhausted", short);
-      const cost = (short ? " · Need " : " · ") + ap.specialStam + " STA";
+      const cost = (short ? " · Need " : " · ") + specialCost(ap) + " STA";
       setText(hint, (ap.specialName || "Special") + (ready ? cost : " " + (Math.ceil(specialCd*10)/10).toFixed(1) + "s") +
         (ap.id === "curved" && (player.evadeT || player.flowT) ? (player.evadeT ? " · EVADE" : " · FLOW") : ""));
     } else if (hint) setText(hint, "");
@@ -6488,6 +6696,7 @@
     }, true);
 
     window.addEventListener("keydown", (e) => {
+      if (favorUI.isOpen()) return;
       if (e.target.tagName === "INPUT") return;
       if (window.GS_STORY && window.GS_STORY.isOpen()) {
         const surface=$("story-overlay").dataset.open;
@@ -6527,7 +6736,7 @@
         if (!e.repeat) returnToTown();
         return;
       }
-      const onHubButton = mode === "hub" && e.target && e.target.closest && e.target.closest("#hub-dock button");
+      const onHubButton = mode === "hub" && e.target && e.target.closest && e.target.closest("#hub-dock button, .show-favors");
       if (onHubButton && (e.code === "Space" || e.code === "Enter")) return;
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
       if (e.repeat) return;
@@ -6629,6 +6838,10 @@
       if (verdict) verdict._fatePicked = true;
       resolveRivalFateChoice(false);
     });
+    $("career-strip").addEventListener("click", e => {
+      if (e.target.closest(".show-favors")) reviewFavors();
+    });
+    $("btn-pause-favors").addEventListener("click", reviewFavors);
     $("btn-again").addEventListener("click", () => { sfx("ui"); startRun(); });
     $("btn-dead-title").addEventListener("click", () => { sfx("ui"); bootTitle(); });
     $("btn-pause").addEventListener("click", () => { sfx("ui"); pause(); });
@@ -6690,6 +6903,7 @@
     requestAnimationFrame(frame);
     let dt = clamp((now - last) / 1000 || 0, 0, 1/12);
     last = now;
+    if (favorUI.isOpen()) return;
     // The opaque poster and draft panels do not need continuous canvas paints.
     if (mode === "title" || (mode === "codex" && (exhibition || !$("panel-riot").hidden))) {
       if (app.dataset.mode !== mode) syncHud();
@@ -6719,7 +6933,7 @@
       const step = Math.min(slice,dt);
       update(step);
       dt -= step;
-      if (window.GS_STORY?.isOpen()) break;
+      if (favorUI.isOpen() || window.GS_STORY?.isOpen()) break;
     }
     syncMusicFightState();
     draw();
@@ -6953,6 +7167,7 @@
       mode = s.phase;
       if (run && !spectator) {
         window.GS_CAREER.normalizeArms(run);
+        Favors.normalize(run);
         if (!player.weaponProfile) player.weaponProfile = window.GS_CAREER.combatMods(run,meta).style;
       }
       player.swingFoe = s.target === "enemy" ? enemy : s.target === "partner" ? partner : null;

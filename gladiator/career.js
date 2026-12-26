@@ -1520,6 +1520,9 @@
       el("h2",null,run.name),el("p",null,WEAPONS[run.weapon].name + " · " + mods.specialName + " · " + ARMORS[run.armor].name));
     const nickname = Glory.title(run.glory);
     if (nickname) board.querySelector("h2").appendChild(el("em",null,nickname));
+    const favors = el("button","show-favors","Favors · " + (run.favors?.length || 0));
+    favors.type = "button";
+    board.appendChild(favors);
     const track = el("div","route");
     r.stages.forEach((label,i)=>{
       track.appendChild(el("span",i===r.target ? "current" : r.cleared[i] === r.goal[i] ? "done" : "",
@@ -1583,6 +1586,7 @@
     return {
       name: o.name,
       season:1, titles:0, crowned:false, fire:false, glory:Glory.fresh(),
+      favors:[], favorOffer:[],
       ranks:{wolf:0,iron:0,idol:0}, journal:[],
       locker:{weapon:["gladius","fists"],armor:["rags"],cosmetic:["none"]},
       refits:{},
@@ -1865,6 +1869,7 @@
     }
     run.locker = inventory;
     normalizeArms(run);
+    window.GS_FAVORS?.normalize(run);
     run.relics = Array.isArray(run.relics) ? run.relics.filter((id) => !!RELICS[id]) : [];
     run.frenzyStacks = Math.max(0, Math.min(4, run.frenzyStacks | 0));
     // Saves resume in town. A previous challenge must not override the next card.

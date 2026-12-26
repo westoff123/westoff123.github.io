@@ -41,7 +41,16 @@ Resets on death via `beginNewPrisonerSeason`.
 - `personalBonds` / romance with current prisoner
 - `prisonerWins`, arena climb flags (`act3`/`act4`/`act5`)
 - Per-run gear (`gs-run-v2`), temporary buffs, run dialogue flags
+- Favors of Rome (`gs-run-v2`) stay with the gladiator through Mercy and title defenses. A new prisoner or NG+ starts empty.
 - `rivals[id].beaten/spared/romance` for the current climb (outcomes still drive permanence)
+
+### Favors of Rome
+
+`favors.js` defines six patrons, 36 powers and six automatic pairs. `run.favors` holds chosen IDs. `run.favorOffer` holds up to three unclaimed IDs. Both default to empty arrays for older careers. The first draw comes with freedom, then each career victory up to and including the Executioner. The last duel goes directly to the crown decisions. `pendingVarro` keeps the handoff intact if the player reloads during the Executioner reward.
+
+The game saves each draw alongside the victory payout. A draw excludes owned powers and offers different patrons while possible. Per-power weights for Common, Rare, Epic and Legendary are 10/6/3/1 for the first five draws and 7/6/4/2 afterward. The last two draws can offer fewer than three cards. Collecting all 36 ends the draws.
+
+`favors-ui.js` shows the draw and collection. `game.js` builds `player.favor` at the start of main career bouts only. Charges and timers ride with the fighter and enemy in live sandbox checkpoints. Burn, shockwave and knife damage use the same knockout and phase transitions as weapon damage without triggering another weapon hit.
 
 ---
 

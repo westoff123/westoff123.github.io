@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="desktop.css?v=flow1">
 <link rel="stylesheet" href="glory.css?v=desktop">
 <link rel="stylesheet" href="district.css?v=bronze1">
+<link rel="stylesheet" href="favors.css?v=favors1">
 </head>
 <body>
 <div id="desktop-gate" hidden>
@@ -158,6 +159,7 @@
       <p id="riot-rule" hidden></p>
       <p class="controls-line" id="pause-controls"></p>
       <div class="pause-audio">
+        <button type="button" id="btn-pause-favors" hidden>Favors</button>
         <button type="button" id="btn-music-pause">MUSIC on</button>
         <button type="button" id="btn-mute-pause">SFX on</button>
       </div>
@@ -225,6 +227,7 @@
   </div>
 </div>
 <div id="sr" class="sr-only" aria-live="polite"></div>
+<dialog id="favors" aria-labelledby="favor-heading" closedby="none"></dialog>
 <!-- Dev sandbox boot: inert unless ?dev=1 / ?devtools=1. Must precede save modules. -->
 <script src="dev-sandbox.js?v=arms1"></script>
 <script src="sprites.js"></script>
@@ -235,7 +238,9 @@
 <script src="audio.js?v=sandbox2"></script>
 <script src="glory.js?v=arms1"></script>
 <script src="armory.js?v=arms1"></script>
-<script src="career.js?v=arms1"></script>
+<script src="favors.js?v=favors1"></script>
+<script src="favors-ui.js?v=favors1"></script>
+<script src="career.js?v=favors1"></script>
 <script src="glory-ui.js?v=flow1"></script>
 <script src="riot.js?v=arms1"></script>
 <script src="seats.js?v=hall1"></script>
@@ -244,6 +249,6 @@
 <script src="district.js?v=arms1"></script>
 <script src="story.js?v=arms1"></script>
 <script src="betting.js?v=hall1"></script>
-<script src="game.js?v=flow1"></script>
+<script src="game.js?v=favors1"></script>
 </body>
 </html>
