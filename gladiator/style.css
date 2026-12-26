@@ -332,11 +332,12 @@ canvas {
 #frenzy-tag[hidden] { display: none !important; }
 
 #band-cue {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
-  justify-self: center;
-  margin-top: 28px;
+  /* Absolute under the fight / boss block so the cue never covers title or HP bar. */
+  position: absolute;
+  left: 50%;
+  top: calc(var(--gutter, 8px) + 118px);
+  transform: translateX(-50%) rotate(1.5deg);
+  margin: 0;
   padding: 2px 8px;
   background: #10080e;
   border: 2px solid var(--cyan);
@@ -345,7 +346,6 @@ canvas {
   font-size: 12px;
   letter-spacing: 0.14em;
   text-shadow: 2px 2px 0 #000;
-  transform: rotate(1.5deg);
   box-shadow: 3px 3px 0 #000;
   pointer-events: none;
   animation: band-cue-in 0.35s ease-out;
@@ -353,8 +353,8 @@ canvas {
 }
 #band-cue[hidden] { display: none !important; }
 @keyframes band-cue-in {
-  from { opacity: 0; transform: rotate(1.5deg) translateY(-6px); }
-  to { opacity: 1; transform: rotate(1.5deg) translateY(0); }
+  from { opacity: 0; transform: translateX(-50%) rotate(1.5deg) translateY(-6px); }
+  to { opacity: 1; transform: translateX(-50%) rotate(1.5deg) translateY(0); }
 }
 
 .pause-audio {
