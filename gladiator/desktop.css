@@ -84,6 +84,10 @@ canvas.portrait {cursor:inherit;background:none;pointer-events:none;object-fit:c
     top:calc(var(--gutter) + clamp(87px,6vw,116px));
     animation:none;
   }
+  /* Clear the taller boss title + subtitle + HP track on desktop arenas. */
+  #band-cue {
+    top:calc(var(--gutter) + clamp(128px,10.5vw,156px));
+  }
   body:not(.hub-on) .hud-actions button {
     font:bold clamp(11px,.92vw,15px) monospace;
     border:1px solid #a56b7c;

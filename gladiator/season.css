@@ -4,7 +4,16 @@
 .hub-on #hud {display:block;top:0;padding:7px}
 .hub-on #hud :is(.bars,#fight-label,#special-hint) {display:none}
 .hub-on .hud-actions {justify-content:end}
-.hub-on #banner {position:absolute;top:6px;max-width:60%;left:43%;padding:4px 10px}
+/* Mid-street toast: clear of upper SMITH/MARKET/HEAL labels and lower HOME/GATE. */
+.hub-on #banner {
+  position:absolute;
+  top:46%;
+  left:50%;
+  max-width:72%;
+  padding:4px 10px;
+  transform:translate(-50%,-50%) rotate(-1.5deg);
+  pointer-events:none;
+}
 .hub-on #banner h2 {font-size:18px}
 .hub-on #banner .sub {font:11px/1.3 Arial,sans-serif;letter-spacing:0}
 #career-strip {display:none}
@@ -137,7 +146,7 @@
   #hub-dock .hub-note {max-height:3.7em}
   #hub-dock .hub-row .hub-btn {padding:5px 2px;font-size:10px;min-height:27px}
   #hub-dock .hub-sheet {margin-top:6px;padding-top:4px}
-  .hub-on #banner {top:36px;left:50%;max-width:94%}
+  .hub-on #banner {top:48%;left:50%;max-width:90%}
 }
 
 /* Smith inventory. Keep the purchase target separate from the comparison. */

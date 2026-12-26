@@ -139,7 +139,7 @@ test("Rome Wants Blood with native browser storage", async t => {
     await legend(49);
     await dev("quick-load");
     await legend(13);
-    assert.equal(await page.inputValue('[data-stat="legend"]'), "");
+    assert.equal(await page.inputValue('[data-stat="legend"]'), "13");
     assert.equal(await page.getAttribute('[data-stat="legend"]', "placeholder"), "13");
     await click("#btn-legend");
     assert.match(await page.innerText("#legend-body"), /13 to spend/);

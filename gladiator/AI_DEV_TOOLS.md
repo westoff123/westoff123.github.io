@@ -51,7 +51,7 @@ Open **Combat**, select a weapon and a refit, then press **Equip**. All 21 entri
 From the repository root with Playwright and Chromium available, run the following checks. Set `CHROMIUM_PATH` if you use a system browser.
 
 ```sh
-node --test --test-isolation=none tests/*.cjs
+node --test tests/*.cjs
 node --test tests/armory.browser.js tests/gladiator.browser.js
 ```
 

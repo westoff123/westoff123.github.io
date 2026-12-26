@@ -1222,7 +1222,7 @@
       '  <button type="button" role="tab" aria-selected="false" data-tab="jump">Jump &amp; Spawn</button>',
       '  <button type="button" role="tab" aria-selected="false" data-tab="world">World &amp; Cast</button>',
       '  <button type="button" role="tab" aria-selected="false" data-tab="scenes">Scenes</button>',
-      '  <button type="button" role="tab" aria-selected="false" data-tab="state">Checkpoints</button>',
+      '  <button type="button" role="tab" aria-selected="false" data-tab="state" title="Checkpoints">Checkpoints</button>',
       '</div>',
       '<div id="rwb-dev-body">',
       '  <section class="rwb-dev-section is-active" data-section="combat"></section>',
@@ -1244,6 +1244,28 @@
     fillState(drawer.querySelector('[data-section="state"]'));
 
     var open = false;
+    function syncLiveStats() {
+      var snap = hooks() && hooks().snapshot && hooks().snapshot();
+      var run = snap && snap.run || (career() && career().loadRun && career().loadRun());
+      var meta = snap && snap.meta || (career() && career().load && career().load());
+      var player = snap && snap.player;
+      var enemy = snap && snap.enemy;
+      var values = {
+        hp: player ? Math.round(player.hp) : (run && run.hp != null ? run.hp | 0 : ""),
+        maxHp: player ? Math.round(player.hpMax) : "",
+        enemyHp: enemy ? Math.round(enemy.hp) : "",
+        hype: snap && snap.hype != null ? Math.round(snap.hype) : "",
+        gold: run && run.gold != null ? run.gold | 0 : "",
+        fame: run && run.fame != null ? run.fame | 0 : "",
+        legend: meta && meta.points != null ? meta.points | 0 : "",
+      };
+      drawer.querySelectorAll("[data-stat]").forEach(function (input) {
+        var key = input.getAttribute("data-stat");
+        var value = values[key];
+        input.value = value === "" || value == null ? "" : String(value);
+        if (key === "legend") input.placeholder = String(meta && meta.points != null ? meta.points | 0 : "");
+      });
+    }
     function setOpen(next) {
       const closing = open && !next;
       open = !!next;
@@ -1251,6 +1273,7 @@
       drawer.classList.toggle("is-open", open);
       quick.classList.toggle("is-visible", !open);
       badge.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) syncLiveStats();
       if (closing) badge.focus({preventScroll:true});
     }
     setOpen(false);
@@ -1302,16 +1325,19 @@
     root.__RWB_DEV_UI__ = {
       toggle: toggle,
       setOpen: setOpen,
+      syncLiveStats: syncLiveStats,
       onReload: function () {
-        // Discard old edits so Apply cannot silently undo a checkpoint load.
-        drawer.querySelectorAll("[data-stat]").forEach(function (input) { input.value = ""; });
-        drawer.querySelector('[data-stat="legend"]').placeholder = String(career().load().points);
+        // Refresh Live Stats from the active fighter so Apply matches the bout.
+        syncLiveStats();
         var inspector = $("rwb-dev-state-json");
-        if (inspector.value) inspector.value = JSON.stringify(api.getState()[$("rwb-dev-domain").value], null, 2);
+        if (inspector && inspector.value) {
+          inspector.value = JSON.stringify(api.getState()[$("rwb-dev-domain").value], null, 2);
+        }
       },
       onAction: function (action, result) {
         var log = $("rwb-dev-log");
         if (log) status(log, action + " → " + (result && result.summary ? result.summary : JSON.stringify(result)), result && result.ok === false ? "err" : "ok");
+        if (open) syncLiveStats();
       },
       onError: function (action, err) {
         var log = $("rwb-dev-log");
