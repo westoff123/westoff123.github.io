@@ -11,10 +11,11 @@
 <link rel="stylesheet" href="eclipse.css?v=riot2">
 <link rel="stylesheet" href="season.css?v=arms1">
 <link rel="stylesheet" href="desktop.css?v=riot2">
-<link rel="stylesheet" href="glory.css?v=desktop">
+<link rel="stylesheet" href="glory.css?v=crowd1">
 <link rel="stylesheet" href="district.css?v=bronze1">
 <link rel="stylesheet" href="favors.css?v=favors1">
 <link rel="stylesheet" href="riot.css?v=riot2">
+<link rel="stylesheet" href="crowd.css?v=crowd1">
 </head>
 <body>
 <div id="desktop-gate" hidden>
@@ -54,6 +55,7 @@
             <span id="boss-sub" hidden></span>
             <div class="boss-track"><span class="fill" id="boss-fill"></span></div>
           </div>
+          <div id="chant" hidden><b></b><span></span></div>
         </div>
         <div class="hud-actions">
           <button type="button" id="btn-music" aria-pressed="false">MUSIC</button>
@@ -71,13 +73,13 @@
           <span id="stand-deal"></span>
         </div>
         <div id="salute" hidden><kbd>Q</kbd> <span></span></div>
-        <div id="chant" hidden></div>
       </div>
       <p id="prompt" hidden></p>
       <div id="banner" hidden>
         <p id="banner-kicker"></p>
         <h2 id="banner-title"></h2>
         <p class="sub" id="banner-sub"></p>
+        <div id="voices" hidden aria-hidden="true"><b></b><i></i><b></b></div>
         <button type="button" id="btn-continue" hidden>Continue <kbd>Enter</kbd></button>
       </div>
     </div>
@@ -132,7 +134,7 @@
       <p>Land hits in quick succession, dodge attacks or perfect-block to build Hype. Finish a crowd dare before time runs out for 8 HP and 15 Hype. Reach 100 for Frenzy.</p>
       <p><b>Career</b> · Win four pit fights for freedom. Prisoners always get Blood. In town, click a sign or walk to a shop and stop. Press E to visit mid-stride. Open Fighter to choose talents. Take an Under Fire bout for a bigger purse. Mercy saves you with 25 HP. Win the crown and defend it next season.</p>
       <p><b>Blood &amp; Glory</b> · Try an exhibition without risking your save. In career, take a deal at the Tavern before a bout. A rival spared by the crowd can challenge you again. Check Rivals for the counter they learned. Equip a hard-earned name at Home.</p>
-      <p><b>The stands</b> · Chain three hits at the harbor, parry once or dodge twice on the marble, or land a special at the eclipse. Earn a gift and 10 Hype. Even at 100 Hype, Blood is 60% likely outside the pit.</p>
+      <p><b>The stands</b> · Chain three hits at the harbor, parry once or dodge twice on the marble, or land a special at the eclipse. Earn a gift and 10 Hype. Rome remembers fallen fighters. Build your own following to hear your name. Pause to adjust crowd volume or reduce motion.</p>
       <p><b>Riot Run</b> · Choose any weapon and fight the five daily bouts. After each of the first four wins, take one favor or perk. Every completed dare counts. Only wins earn points and 40 denarii. Win a bout with its dare complete for 250 bonus points. Felix’s extra denarii also earn points. Mercy lets you retry.</p>
       <p><b>Test a build</b> · Pick a starting bout, weapon, refit and any combination of favors. Pause to review them or edit and retry. Tests leave daily records and your career untouched.</p>
       <button type="button" class="primary" id="btn-guide-back">Back</button>
@@ -175,6 +177,11 @@
         <button type="button" id="btn-pause-favors" hidden>Favors</button>
         <button type="button" id="btn-music-pause">MUSIC on</button>
         <button type="button" id="btn-mute-pause">SFX on</button>
+      </div>
+      <div class="crowd-options">
+        <label for="crowd-volume">Crowd <output id="crowd-level" for="crowd-volume"></output></label>
+        <input id="crowd-volume" type="range" min="0" max="100" step="5" value="75">
+        <label><input id="reduce-motion" type="checkbox"> Reduce motion</label>
       </div>
       <button type="button" class="primary" id="btn-resume">Resume</button>
       <button type="button" class="secondary" id="btn-restart">Restart run</button>
@@ -242,27 +249,28 @@
 <div id="sr" class="sr-only" aria-live="polite"></div>
 <dialog id="favors" aria-labelledby="favor-heading" closedby="none"></dialog>
 <!-- Dev sandbox boot: inert unless ?dev=1 / ?devtools=1. Must precede save modules. -->
-<script src="dev-sandbox.js?v=arms1"></script>
+<script src="dev-sandbox.js?v=crowd1"></script>
 <script src="sprites.js"></script>
 <script src="assets.js?v=arms1"></script>
 <script src="frames.js?v=arms1"></script>
-<script src="graphics.js?v=arms1"></script>
-<script src="motion.js?v=flow1"></script>
-<script src="audio.js?v=cleanup1"></script>
+<script src="graphics.js?v=crowd1"></script>
+<script src="motion.js?v=crowd1"></script>
+<script src="audio.js?v=crowd1"></script>
 <script src="glory.js?v=cleanup1"></script>
 <script src="armory.js?v=cleanup1"></script>
 <script src="favors.js?v=favors1"></script>
 <script src="favors-ui.js?v=round3"></script>
 <script src="career.js?v=cleanup1"></script>
-<script src="glory-ui.js?v=cleanup1"></script>
+<script src="crowd.js?v=crowd1"></script>
+<script src="glory-ui.js?v=crowd1"></script>
 <script src="riot.js?v=round3"></script>
 <script src="riot-ui.js?v=round3"></script>
 <script src="seats.js?v=cleanup1"></script>
 <script src="brotherhood.js?v=cleanup1"></script>
 <script src="story-data.js?v=arms1"></script>
 <script src="district.js?v=arms1"></script>
-<script src="story.js?v=cleanup1"></script>
+<script src="story.js?v=crowd1"></script>
 <script src="betting.js?v=hall1"></script>
-<script src="game.js?v=round3"></script>
+<script src="game.js?v=crowd1"></script>
 </body>
 </html>

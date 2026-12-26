@@ -67,6 +67,14 @@
 #rwb-dev-quickbar.is-visible {
   display: flex;
 }
+/* The Riot build tabs and the in-fight dare both use the upper right. */
+body:has(#panel-riot:not([hidden])) #rwb-dev-quickbar { display:none; }
+body:has(#app:is([data-mode="intro"],[data-mode="fight"],[data-mode="judging"],[data-mode="victory"])) {
+  #rwb-dev-quickbar.is-visible {
+    top:auto; bottom:15%; display:grid; grid-template-columns:repeat(2,1fr);
+  }
+  #rwb-dev-badge:not([aria-expanded="true"]) { top:auto; bottom:calc(15% + 122px); }
+}
 #rwb-dev-quickbar button {
   min-width: 36px;
   height: 32px;

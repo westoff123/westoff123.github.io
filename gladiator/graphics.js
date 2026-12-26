@@ -4,7 +4,7 @@
   "use strict";
   const assets = window.GS_ASSETS;
   if (!assets?.desktop) return;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tau = 2 * Math.PI;
   const firelight = {
     pit: [[36,69], [285,69]],
@@ -342,6 +342,81 @@
     g.restore();
   }
 
+  // A small strip over the painted terraces. One composite per render, even
+  // on a high refresh monitor. Leave the sand and combat silhouettes clear.
+  let terrace, lastAudience, lastFrame, lastVote;
+  function spectators(g,people,s,time,hype,vote,color) {
+    const frame=still ? 0 : Math.floor(time*14);
+    if (!terrace) {
+      const canvas=document.createElement("canvas");
+      canvas.width=960;
+      canvas.height=99;
+      terrace=canvas.getContext("2d");
+    }
+    const sound=s.current?.sound;
+    const loud=sound==="roar" || sound==="chant";
+    const key=vote+":"+s.serial+":"+!!sound+":"+still;
+    if (s!==lastAudience || frame!==lastFrame || key!==lastVote) {
+      lastAudience=s;
+      lastFrame=frame;
+      lastVote=key;
+      const c=terrace, t=frame/14;
+      c.clearRect(0,0,960,99);
+      const calling=vote!=null;
+      const heat=loud ? .92 : sound==="boo" ? .23 : s.tense ? .08 : hype*.005+.035;
+      const beat=still ? 1 : Math.cos((sound==="chant" ? s.time-s.lastAt : t)*tau/.48);
+      for (let i=0;i<people.length;i++) {
+        const p=people[i], x=Math.round(p.x*3);
+        const y=92-p.tier*6-(p.h%3);
+        const ink=calling ? (x<vote*9.6 ? "#ff5067":"#60ffdb") : color;
+        const wave=calling ? (x<480 ? beat : -beat) : sound==="chant" ? beat :
+          Math.sin(p.ph+t*(3+p.tint*.24)-p.x*.06);
+        const up=calling || (heat>.12 && wave>1.1-heat*1.7);
+        // Brief rhythmic flashes of torchlit faces and raised forearms among
+        // the dark silhouettes. The back rows lean in at match point.
+        if (!up && wave<.8 && !p.banner) continue;
+        const lift=up ? 4+Math.round(3*wave) : s.tense ? 3 : 0;
+        const top=y-lift-4;
+        c.fillStyle="#1b0d13";
+        c.fillRect(x-3,top-4,6,y-top+4);
+        c.fillStyle=p.odd ? "#cc8353":"#90533b";
+        c.fillRect(x-2,top-3,3,4);
+        c.fillStyle=ink;
+        c.fillRect(x-2,top-4,2,1);
+        if (up) {
+          const side=p.odd ? 1:-1;
+          c.fillStyle="#38181b";
+          c.fillRect(x+side*4-1,top-8,3,11);
+          c.fillStyle="#cb7752";
+          c.fillRect(x+side*4,top-9,2,8);
+          c.fillStyle=ink;
+          c.fillRect(x+side*4-1,top-10,4,3);
+          c.fillRect(x-4,top+2,4,2);
+        }
+        if (!p.banner || p.tier!==1 || (!calling && !loud && s.house==="pit")) continue;
+        // Gold-tipped, forked vexilla. The two sides fly the actual vote.
+        const flag=top-24, dir=x<480?1:-1;
+        c.fillStyle="#d3964e";
+        c.fillRect(x,flag-3,2,27);
+        c.fillStyle="#ffe7aa";
+        c.fillRect(x-1,flag-5,4,4);
+        for (let j=0;j<18;j++) {
+          const dy=Math.round(Math.sin(j*.3-t*6+p.ph)*j*.14);
+          const height=12-Math.max(0,j-11);
+          c.fillStyle=ink;
+          c.fillRect(x+dir*j,flag+dy,1,height);
+          c.fillStyle="#500e24";
+          c.fillRect(x+dir*j,flag+dy+2,1,height-4);
+          if (j===6 || j===7) {
+            c.fillStyle="#ffda75";
+            c.fillRect(x+dir*j,flag+dy+4,1,4);
+          }
+        }
+      }
+    }
+    g.drawImage(terrace.canvas,0,0,320,33);
+  }
+
   // Two waves of confetti travel down the stands in response to a chant.
   // Work from chant time so this never consumes a combat random number.
   function ovation(g,chant,color) {
@@ -478,5 +553,5 @@
     g.restore();
   }
 
-  window.GS_FX = { bindings, background, atmosphere, boundary, hazard, gift, throwTrail, contact, trail, guard, ovation, salute, finish };
+  window.GS_FX = { setReducedMotion(value) { still=!!value; }, spectators, bindings, background, atmosphere, boundary, hazard, gift, throwTrail, contact, trail, guard, ovation, salute, finish };
 })();

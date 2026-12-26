@@ -342,6 +342,7 @@
       rivalsKilled: Math.max(0, (f && f.rivalsKilled) | 0),
       rivalsSpared: Math.max(0, (f && f.rivalsSpared) | 0),
       reachedVarroPhase2: !!(f && f.reachedVarroPhase2),
+      tribute: String(f?.tribute || "").slice(0,60),
       killerRivalId: String((f && f.killerRivalId) || "").slice(0, 24),
     }));
   }
@@ -1925,6 +1926,7 @@
       opponent: String(foe).slice(0, 60),
       killedBy: String(info.killedBy || foe || cause || "the sand").slice(0, 60),
       killerRivalId: killerRivalId,
+      tribute: String(info.tribute || "").slice(0,60),
       actReached: String(info.actReached || actNumber()).slice(0, 8),
       rivalsKilled: Math.max(0, info.rivalsKilled != null ? info.rivalsKilled | 0 : tallies.killed),
       rivalsSpared: Math.max(0, info.rivalsSpared != null ? info.rivalsSpared | 0 : tallies.spared),
@@ -2298,7 +2300,8 @@
         prisoner: entry.number,
         name: entry.name,
         text: (entry.epitaph || entry.killedBy || "Fell in the sand.") +
-          (entry.reachedVarroPhase2 ? " Saw the scar." : ""),
+          (entry.reachedVarroPhase2 ? " Saw the scar." : "") +
+          (entry.tribute ? " The stands remember how " + entry.name + " " + entry.tribute + "." : ""),
       });
     }
 

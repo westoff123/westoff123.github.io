@@ -16,7 +16,9 @@
   let ambiBus = null;
   let crowdBus = null;
   let crowdGain = null;
-  let crowdNodes = null;
+  let crowdBed = null;
+  let crowdNoise = null;
+  let crowdVolume = .75;
   let crowdLevel = 0;
 
   /* Music engine state */
@@ -101,7 +103,7 @@
       crowdGain = actx.createGain();
       crowdGain.gain.value = 0;
       crowdBus = actx.createGain();
-      crowdBus.gain.value = 1;
+      crowdBus.gain.value = muted ? 0 : crowdVolume;
       crowdGain.connect(crowdBus);
       crowdBus.connect(master);
     }
@@ -200,134 +202,117 @@
     noiseBurst(dur * 0.7, vol * 0.22, "bandpass", freq * 2.2, 1.4);
   }
 
-  /* ---------- Crowd bed (continuous, follows music mute for bed) ---------- */
-  function ensureCrowd() {
-    const a = ctx();
-    if (!a || crowdNodes || musicMuted) return;
-    crowdNodes = [];
-    for (let i = 0; i < 3; i++) {
-      const o = a.createOscillator();
-      const g = a.createGain();
-      const f = a.createBiquadFilter();
-      o.type = "sawtooth";
-      o.frequency.value = 70 + i * 18;
-      f.type = "lowpass";
-      f.frequency.value = 280 + i * 40;
-      g.gain.value = 0.045;
-      o.connect(f);
-      f.connect(g);
-      g.connect(crowdGain);
-      o.start();
-      crowdNodes.push({ o, g, f });
+  /* The arena is a separate SFX bus. Filter different regions of one reusable
+     noise buffer for the murmur, shouts and claps. No game RNG or JS timers. */
+  function voices(a) {
+    if (!crowdNoise) {
+      crowdNoise=a.createBuffer(1,Math.ceil(a.sampleRate*2),a.sampleRate);
+      const samples=crowdNoise.getChannelData(0);
+      let seed=7129;
+      for (let i=0;i<samples.length;i++) {
+        seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+        samples[i]=seed/2147483648-1;
+      }
     }
-  }
-
-  function stopCrowdNodes() {
-    if (!crowdNodes) return;
-    crowdNodes.forEach((n) => {
-      try { n.o.stop(); } catch (err) { /* ignore */ }
-      try { n.o.disconnect(); n.g.disconnect(); n.f.disconnect(); } catch (err) { /* ignore */ }
-    });
-    crowdNodes = null;
+    const src=a.createBufferSource();
+    src.buffer=crowdNoise;
+    src.loop=true;
+    return src;
   }
 
   function setCrowd(level) {
-    crowdLevel = clamp(Number(level) || 0, 0, 1);
-    if (!crowdGain) return;
-    if (musicMuted) {
-      rampTo(crowdGain, 0, 0.12);
+    crowdLevel=clamp(Number(level)||0,0,1);
+    if (!actx) return;
+    if (!crowdLevel || !crowdVolume || muted) {
+      rampTo(crowdGain,0,.1);
+      if (crowdBed) {
+        crowdBed.src.stop(now(actx)+.12);
+        crowdBed=null;
+      }
       return;
     }
-    ensureCrowd();
-    const a = ctx();
-    if (!a) return;
-    const t = now(a);
-    const target = crowdLevel * 0.2;
-    try {
-      crowdGain.gain.cancelScheduledValues(t);
-      crowdGain.gain.setValueAtTime(Number.isFinite(crowdGain.gain.value) ? crowdGain.gain.value : 0, t);
-      crowdGain.gain.linearRampToValueAtTime(target, t + 0.18);
-      if (crowdNodes) {
-        crowdNodes.forEach((n, i) => {
-          n.f.frequency.setTargetAtTime(220 + crowdLevel * 420 + i * 50, t, 0.2);
-          n.o.frequency.setTargetAtTime(55 + crowdLevel * 40 + i * 14, t, 0.25);
-        });
-      }
-    } catch (err) { /* ignore */ }
-  }
-
-  function roar(intensity) {
-    if (muted) return;
-    const a = ctx();
-    if (!a) return;
-    if (!musicMuted) ensureCrowd();
-    const t = now(a);
-    const peak = 0.12 + (Number(intensity) || 0) * 0.28;
-    if (crowdGain && !musicMuted) {
-      try {
-        const cur = Number.isFinite(crowdGain.gain.value) ? crowdGain.gain.value : 0;
-        crowdGain.gain.cancelScheduledValues(t);
-        crowdGain.gain.setValueAtTime(Math.max(cur, 0.04), t);
-        crowdGain.gain.linearRampToValueAtTime(peak, t + 0.08);
-        crowdGain.gain.linearRampToValueAtTime(crowdLevel * 0.2, t + 0.55);
-      } catch (err) { /* ignore */ }
+    if (!crowdBed) {
+      const src=voices(actx), filter=actx.createBiquadFilter();
+      filter.type="bandpass";
+      filter.Q.value=.85;
+      src.connect(filter);
+      filter.connect(crowdGain);
+      src.start();
+      crowdBed={src,filter};
     }
-    noiseBurst(0.35, 0.08 + (Number(intensity) || 0) * 0.1, "lowpass", 500, 0.6);
-    osc("sawtooth", 90, 0.28, 0.04 + (Number(intensity) || 0) * 0.04, 40);
+    crowdBed.filter.frequency.setTargetAtTime(360+crowdLevel*470,now(actx),.16);
+    rampTo(crowdGain,.03+crowdLevel*.28,.22);
   }
 
-  function gasp(intensity) {
-    if (muted) return;
-    const a = ctx();
-    if (!a) return;
-    if (!musicMuted) ensureCrowd();
-    const i = Number(intensity) || 0.5;
-    noiseBurst(0.12, 0.05 + i * 0.06, "bandpass", 1400, 1.2);
-    osc("triangle", 420, 0.08, 0.025 + i * 0.02, 180);
-    if (crowdGain && !musicMuted) {
-      try {
-        const t = now(a);
-        const cur = Number.isFinite(crowdGain.gain.value) ? crowdGain.gain.value : 0;
-        crowdGain.gain.cancelScheduledValues(t);
-        crowdGain.gain.setValueAtTime(Math.max(cur, 0.03), t);
-        crowdGain.gain.linearRampToValueAtTime(0.08 + i * 0.1, t + 0.04);
-        crowdGain.gain.linearRampToValueAtTime(crowdLevel * 0.2, t + 0.28);
-      } catch (err) { /* ignore */ }
-    }
+  function setCrowdVolume(value) {
+    crowdVolume=clamp(Number(value)||0,0,1);
+    rampTo(crowdBus,muted ? 0 : crowdVolume*(pausedDuck ? .18 : 1),.06);
+    setCrowd(crowdLevel);
   }
 
-  function stomp(intensity) {
-    if (muted) return;
-    const i = Number(intensity) || 0.4;
-    osc("sine", 55, 0.08, 0.04 + i * 0.05, 40);
-    noiseBurst(0.06, 0.04 + i * 0.04, "lowpass", 160, 0.7);
-    osc("triangle", 90, 0.05, 0.015 + i * 0.02, 60);
+  function shout(delay,length,pitch,end,volume,q=1.7,side=0) {
+    const a=actx, t=now(a)+delay;
+    const src=voices(a), filter=a.createBiquadFilter(), g=a.createGain();
+    filter.type="bandpass";
+    filter.Q.value=q;
+    filter.frequency.setValueAtTime(pitch,t);
+    filter.frequency.exponentialRampToValueAtTime(end,t+length);
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(volume,t+length*.16);
+    g.gain.linearRampToValueAtTime(volume*.62,t+length*.48);
+    g.gain.exponentialRampToValueAtTime(.0001,t+length);
+    src.connect(filter);
+    filter.connect(g);
+    if (side && a.createStereoPanner) {
+      const pan=a.createStereoPanner();
+      pan.pan.value=side;
+      g.connect(pan);
+      pan.connect(crowdBus);
+    } else g.connect(crowdBus);
+    src.start(t,(t+pitch*.001)%2);
+    src.stop(t+length+.01);
   }
 
-  function boo(intensity) {
-    if (muted) return;
-    const a = ctx();
-    if (!a) return;
-    if (!musicMuted) ensureCrowd();
-    const i = Number(intensity) || 0.5;
-    osc("sawtooth", 110, 0.35, 0.035 + i * 0.03, 70);
-    osc("sawtooth", 85, 0.4, 0.025 + i * 0.02, 50);
-    noiseBurst(0.3, 0.05 + i * 0.04, "lowpass", 320, 0.5);
-    if (crowdGain && !musicMuted) {
-      try {
-        const t = now(a);
-        crowdGain.gain.cancelScheduledValues(t);
-        crowdGain.gain.setValueAtTime(0.06 + i * 0.08, t);
-        crowdGain.gain.linearRampToValueAtTime(crowdLevel * 0.14, t + 0.5);
-        if (crowdNodes) {
-          crowdNodes.forEach((n, idx) => {
-            n.o.frequency.setTargetAtTime(40 + idx * 8, t, 0.15);
-            n.f.frequency.setTargetAtTime(160 + idx * 20, t, 0.15);
-          });
+  function react(sound,strength=.6,unison=false) {
+    if (muted || !crowdVolume || !ctx()) return;
+    const volume=.19+.18*strength;
+    switch(sound) {
+      case "chant":
+        for (let n=0;n<(unison?3:2);n++) {
+          const delay=n*.48;
+          shout(delay,.42,480,660,volume,2.2,unison ? .45 : -.55);
+          if (unison) shout(delay+.03,.39,880,1020,.21,3,-.55);
+          shout(delay,.13,145,65,.52,.7);
         }
-      } catch (err) { /* ignore */ }
+        break;
+      case "roar":
+        shout(0,1.35,530,830,volume,.9,-.4);
+        shout(.035,1.24,1140,960,volume*.61,1.4,.5);
+        shout(.12,.68,1210,1640,.11,6);
+        break;
+      case "gasp": shout(0,.46,670,1470,volume); break;
+      case "boo":
+        shout(0,1.1,520,260,volume,2.8);
+        shout(.05,.95,840,480,volume*.72,4);
+        break;
+      case "clap":
+        for (let n=0;n<5;n++) shout(n*.082,.116,1480-n*85,740,.14,1,n%2 ? .6 : -.6);
+        break;
+      case "stomp": shout(0,.15,165,65,volume,.8); break;
+      case "murmur": shout(0,.8,580,490,.1); break;
     }
   }
+
+  function debate(blood) {
+    if (muted || !crowdVolume || !(blood>0 && blood<100) || !ctx()) return;
+    // Opposing sides answer one another during the existing 800ms vote.
+    shout(.12,.38,480,390,.12+blood*.0016,2.5,-.8);
+    shout(.32,.38,860,1070,.12+(100-blood)*.0016,2.5,.8);
+  }
+  const roar=i=>react("roar",i);
+  const gasp=i=>react("gasp",i);
+  const stomp=i=>react("stomp",i);
+  const boo=i=>react("boo",i);
 
   function horn() {
     osc("sawtooth", 220, 0.35, 0.06, 180);
@@ -389,7 +374,6 @@
       noiseBurst(0.25, 0.05, "lowpass", 180, 0.5);
     } else if (name === "roar") {
       osc("sawtooth", 78, 0.42, 0.055, 34);
-      roar(0.7);
     } else if (name === "break") {
       noiseBurst(0.12, 0.08, "bandpass", 260, 0.8);
       osc("square", 90, 0.16, 0.05, 40);
@@ -406,7 +390,6 @@
       osc("sine", 740, 0.12, 0.03);
     } else if (name === "frenzy") {
       horn();
-      roar(1);
       if (!musicMuted) musicFrenzyHit();
     } else if (name === "horn") {
       horn();
@@ -455,7 +438,6 @@
       noiseBurst(0.12, 0.05, "highpass", 600, 0.7);
       osc("sawtooth", 180, 0.16, 0.04, 320);
       osc("triangle", 440, 0.14, 0.025, 660);
-      if (!musicMuted) roar(0.35);
     } else if (name === "brace") {
       /* Decimus Veteran's Brace — heavy plant */
       osc("sine", 48, 0.14, 0.06, 32);
@@ -1060,6 +1042,7 @@
 
   function setPaused(on) {
     pausedDuck = !!on;
+    setCrowdVolume(crowdVolume);
     if (!actx || !musicDuck) return;
     const t = now(actx);
     const target = pausedDuck ? 0.22 : 1;
@@ -1091,6 +1074,7 @@
 
   function setMuted(v) {
     muted = !!v;
+    setCrowdVolume(crowdVolume);
     try {
       (window.__RWB_DEV_ACTIVE__ ? localStorage : sessionStorage).setItem("gs-mute", muted ? "1" : "0");
     } catch (err) { /* private mode */ }
@@ -1104,10 +1088,8 @@
     if (musicMuted) {
       stopScheduler();
       killBeds();
-      stopCrowdNodes();
       if (musicBus) rampTo(musicBus, 0, 0.15);
       if (ambiBus) rampTo(ambiBus, 0, 0.15);
-      if (crowdGain) rampTo(crowdGain, 0, 0.12);
       liveBandOn = false;
     } else {
       ctx();
@@ -1127,7 +1109,7 @@
     isMuted: function () { return muted; },
     setMusicMuted: setMusicMuted,
     isMusicMuted: function () { return musicMuted; },
-    setCrowd: setCrowd,
+    setCrowd, setCrowdVolume, react, debate,
     roar: roar,
     gasp: gasp,
     stomp: stomp,

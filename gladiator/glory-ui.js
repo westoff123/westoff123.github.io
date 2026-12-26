@@ -208,16 +208,23 @@
   function update(el,text) {
     if (el.textContent!==text) el.textContent=text;
   }
-  function stands(mode,rally,bout,player,seconds,hype,dare) {
+  function stands(mode,rally,bout,player,seconds,hype,dare,stands) {
     const active = mode==="fight" || mode==="intro";
     const status=$("stand-rule"), salute=$("salute"), chant=$("chant");
     const showGoal = active && !!bout, showSalute = active && !!rally;
-    const showChant = showSalute && !!rally.chant;
+    const cry = stands?.current;
+    const showChant = mode==="fight" && !!cry;
     if (status.hidden === showGoal) status.hidden = !showGoal;
     if (salute.hidden === showSalute) salute.hidden = !showSalute;
     if (chant.hidden === showChant) chant.hidden = !showChant;
+    if (showChant && chant._cry!==cry) {
+      chant._cry=cry;
+      chant.dataset.sound=cry.sound;
+      chant.style.setProperty("--silk",window.GS_CROWD.houses[stands.house].color);
+      update(chant.firstElementChild,cry.voice);
+      update(chant.lastElementChild,cry.line);
+    }
     if (!active || !rally) return;
-    if (!chant.hidden) update(chant,rally.shout);
     if (bout) {
       update($("stand-crew"),bout.crowd.name+(bout.pleased?"  ✓":""));
       update($("stand-goal"),bout.pleased ? bout.crowd.prize : bout.crowd.goal);

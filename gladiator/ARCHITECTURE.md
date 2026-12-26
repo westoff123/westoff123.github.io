@@ -50,6 +50,16 @@ On a win, `recordBout` saves the payout, the story result and the next Favor dra
 
 Death in the Endless Arena ends the current career, including on wave one. Choosing to retire a prisoner resets their climb and personal relationships without recording a death or awarding Legend. Both paths preserve the district and its current Seat holders.
 
+### The Living Crowd
+
+`crowd.js` reads the active arena, the current fighter’s wins, Fans, equipped Glory name, reputation, weapon and relevant public history. The five earned Glory names still use their original requirements. A new prisoner starts anonymous. Riot Run and Exhibition use no career history.
+
+At death, the Yard Wall keeps a short `tribute` from the fighter’s own Seat decisions or Legend record. The Brotherhood journal records it too. Older entries can still draw from attributed decisions and matching Hall records. The crowd never infers a prisoner’s decisions from campaign totals.
+
+`stands` belongs to the current bout. Events compete for one caption and sound per simulation step, then share a cooldown. The audience uses simulation time and consumes no combat randomness. Inactivity can draw boos without extra Hype loss or enemy speed changes. Contextual challenges use the existing timed dare and its single reward. The vote reads `verdict.bloodPercent` after scripted outcomes, with a separate display for player choices.
+
+Live sandbox checkpoints keep crowd reactions, cooldowns and dares. An older checkpoint gets a quiet start. The Pause menu stores crowd volume and reduced motion in `gs-crowd-options` outside the campaign. Sandbox preferences use the sandbox prefix. SFX mute silences the crowd independently of music.
+
 ### Favors of Rome
 
 `favors.js` defines six patrons, 36 powers and six automatic pairs. `run.favors` holds chosen IDs. `run.favorOffer` holds up to three unclaimed IDs. Both default to empty arrays for older careers. The first draw comes with freedom, then each career victory up to and including the Executioner. The last duel goes directly to the crown decisions. `pendingVarro` keeps the handoff intact if the player reloads during the Executioner reward.

@@ -4,7 +4,7 @@
   "use strict";
   const art = window.GS_ASSETS;
   if (!art?.desktop) return;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = n => Math.max(0,Math.min(1,n));
   const ease = n => { const x=clamp(n); return x*x*(3-2*x); };
   const pulse = n => n<=0 || n>=1 ? 0 : Math.sin(Math.PI*n);
@@ -425,5 +425,5 @@
     g.restore();
   }
 
-  window.GS_MOTION={reset,tick,pose,ground,sparks,attack,strike,impact,drop,bodyFor};
+  window.GS_MOTION={ setReducedMotion(value) { still=!!value; },reset,tick,pose,ground,sparks,attack,strike,impact,drop,bodyFor};
 })();

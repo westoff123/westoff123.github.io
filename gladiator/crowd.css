@@ -1,0 +1,52 @@
+/* One voice at a time. Follow the actual boss bar, including wrapped names. */
+#fight-label { position:relative }
+#fight-label #chant:not([hidden]) {
+  display:flex; align-items:center; gap:10px; width:max-content; max-width:94%;
+  position:absolute; top:max(100%, min(8.5vw,15vh)); left:50%; transform:translateX(-50%);
+  padding:5px 10px; color:var(--silk); border-inline:2px solid;
+  background:linear-gradient(100deg,#13090bea,#09070afa 66%,#16070cee);
+  box-shadow:0 2px 0 #0905089c; text-shadow:none;
+}
+#chant b { text-transform:uppercase; white-space:nowrap; font:bold clamp(10px,.85vw,15px)/1.2 monospace; letter-spacing:.07em }
+#fight-label #chant span {
+  margin:0; color:#fff0cc; font:italic bold clamp(13px,1.13vw,20px)/1.25 Georgia,serif;
+  letter-spacing:normal; text-wrap:balance; overflow-wrap:anywhere;
+}
+#fight-label #chant[data-sound="chant"] span {
+  text-transform:uppercase; color:var(--silk); font:normal clamp(17px,1.48vw,27px)/1.1 var(--display);
+  letter-spacing:.06em;
+}
+#fight-label #chant[data-sound="boo"] { color:#ffa0a3 }
+#hud:has(#chant:not([hidden])) #band-cue, .banner-on #band-cue { display:none }
+/* Share the caption line while Frenzy is running, even for a long boss title. */
+#hud:has(#chant:not([hidden])) #frenzy-tag { display:none }
+#app[data-frenzy="1"] #chant b { display:none }
+#app[data-frenzy="1"] #chant::before {
+  content:"Frenzy"; color:#120810; background:var(--acid); padding:2px 6px;
+  text-transform:uppercase; font:normal clamp(13px,1.2vw,18px)/1.15 var(--display);
+}
+#voices:not([hidden]) {
+  display:flex; align-items:center; justify-content:center; gap:.8em;
+  color:#ff6280; font:bold clamp(11px,1vw,17px)/1.25 monospace;
+  text-transform:uppercase; letter-spacing:.06em; margin-top:.45em;
+}
+#voices i {
+  flex:1; height:5px; max-width:240px; min-width:56px;
+  background:linear-gradient(90deg,#ff375b var(--blood),#60ebd3 var(--blood));
+}
+#voices[data-vote="mercy"], #voices[data-vote="split"] b:last-child { color:#60ebd3 }
+#voices[data-vote="choice"] b:last-child { color:#ffdf83 }
+#voices[data-vote="choice"] i { background:linear-gradient(90deg,#ff375b,transparent,#ffdf83); height:2px }
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.low-motion) #voices[data-vote="split"] b { animation:call-out .38s ease-out alternate }
+  body:not(.low-motion) #voices[data-vote="split"] b:last-child { animation-delay:.26s }
+  @keyframes call-out { 45% { transform:scale(1.14); color:white } }
+}
+#panel-pause .crowd-options {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 12px;
+  margin:10px 0 14px; color:#ffe8c5; font:bold 13px/1.5 monospace;
+}
+.crowd-options label { display:flex; align-items:center; gap:5px; cursor:pointer }
+.crowd-options input { accent-color:#ffbd60; cursor:pointer }
+.crowd-options output { color:#ffce70; min-width:4ch }
+body.low-motion :is(#hud,#banner,.verdict,.crowd-options) * { animation:none!important; transition:none!important }

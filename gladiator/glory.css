@@ -166,13 +166,6 @@
   #salute kbd {color:#0d0709;background:#ffe580;padding:0 5px;font-weight:bold}
   #salute.waiting {color:#e4c7d8}
   #salute.waiting kbd {background:#e4c7d8}
-  #chant {
-    display:block;position:absolute;left:50%;transform:translateX(-50%) rotate(-3deg);
-    top:18%;padding:3px 16px;background:#130711ef;color:#ff60a3;text-shadow:2px 2px #130711;
-    font:normal clamp(17px,1.85vw,34px)/1.2 var(--display);text-transform:uppercase;text-align:center;
-    max-width:51%;overflow-wrap:anywhere;
-  }
-  #app[data-frenzy="1"] #chant,.banner-on #chant {display:none}
   #banner[data-verdict] {
     min-width:clamp(308px,30vw,490px);
     border:0;border-bottom:4px solid var(--call);
@@ -203,7 +196,7 @@
 @keyframes clock-vote {from{transform:scaleX(0)}}
 @media (prefers-reduced-motion:no-preference) {
   #btn-exhibition {transition:transform .16s}
-  .match-title,.tavern-art,.versus,.trophy,#chant,.match-score {animation:entrance .2s ease-out}
+  .match-title,.tavern-art,.versus,.trophy,.match-score {animation:entrance .2s ease-out}
 }
 @media (max-width:1030px),(max-height:640px) {
   .match-side {padding:15px}

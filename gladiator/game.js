@@ -5,6 +5,7 @@
 
   const Riot = window.GS_RIOT;
   const RiotUI = window.GS_RIOT_UI;
+  const Crowd = window.GS_CROWD;
   const Glory = window.GS_GLORY;
   const GloryUI = window.GS_GLORY_UI;
   const Favors = window.GS_FAVORS;
@@ -165,7 +166,45 @@
   const ctx = buf.getContext("2d", { alpha: false });
   const screenCtx = fx ? null : screen.getContext("2d");
 
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduceMotion = motionPreference.matches;
+  function bindCrowdOptions() {
+    // Accessibility preferences are local to this browser, outside campaign
+    // snapshots. The sandbox always gets a separate copy.
+    const key = (window.__RWB_DEV_ACTIVE__ ? window.__RWB_DEV_PREFIX__ : "")+"gs-crowd-options";
+    const volume = $("crowd-volume"), reduced = $("reduce-motion");
+    reduced.checked = motionPreference.matches;
+    let customMotion = false;
+    try {
+      const prefs = JSON.parse(localStorage.getItem(key));
+      if (Number.isFinite(prefs?.volume)) volume.value = prefs.volume;
+      if (typeof prefs?.reduced === "boolean") {
+        reduced.checked = prefs.reduced;
+        customMotion = true;
+      }
+    } catch { /* Private storage or old preferences. */ }
+    function apply() {
+      $("crowd-level").value = volume.value==="0" ? "off" : volume.value+"%";
+      window.GS_AUDIO?.setCrowdVolume(volume.valueAsNumber/100);
+      reduceMotion = reduced.checked;
+      fx?.setReducedMotion(reduceMotion);
+      motion?.setReducedMotion(reduceMotion);
+      document.body.classList.toggle("low-motion",reduceMotion);
+    }
+    function change(e) {
+      if (e.target===reduced) customMotion=true;
+      apply();
+      try {
+        localStorage.setItem(key, JSON.stringify({volume:volume.valueAsNumber, reduced:customMotion?reduceMotion:undefined}));
+      } catch { /* Remains usable this session. */ }
+    }
+    volume.addEventListener("input",change);
+    reduced.addEventListener("change",change);
+    motionPreference.addEventListener("change",()=>{
+      if (!customMotion) { reduced.checked=motionPreference.matches; apply(); }
+    });
+    apply();
+  }
 
   let mode = "title";
   let hallFromDeath = false;
@@ -245,8 +284,7 @@
 
   let floorCanvas = null;
   let crowdMood = 0; /* -1 boo … 1 roar, for visuals */
-  let stallT = 0;
-  let lastFightActionT = 0;
+  let stands = null;
   let throwArcs = [];
   const crowd = [];
   /* Dense tiered stands — push back rows first so front rows paint over them */
@@ -701,18 +739,9 @@
     const before = hype;
     hype = Math.min(100, hype + amount * mul);
     crowdMood = Math.min(1, crowdMood + Math.max(0.08, amount * 0.02));
-    lastFightActionT = time;
-    stallT = 0;
-    if (window.GS_AUDIO) window.GS_AUDIO.setCrowd(hype / 100);
     if (hype >= 100 && before < 100) triggerFrenzy();
-    else if (hype >= 70 && before < 70) {
-      sfx("crowd", 0.55);
-      if (window.GS_AUDIO && window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.7);
-    }
-    if (reason === "parry" || reason === "crit" || reason === "kill") {
+    if (reason === "parry" || reason === "crit" || reason === "kill")
       crowdReact(reason === "kill" ? 0.85 : 0.55);
-      if (window.GS_AUDIO && window.GS_AUDIO.gasp) window.GS_AUDIO.gasp(reason === "crit" ? 0.8 : reason === "kill" ? 0.9 : 0.55);
-    }
     if (hype >= 45 && time - giftT > 7.5) maybeDropGift();
   }
 
@@ -721,7 +750,6 @@
     if (mode !== "fight" && mode !== "intro") return 0;
     const took = Math.min(hype, Math.max(0, amount | 0));
     hype = Math.max(0, hype - took);
-    if (window.GS_AUDIO) window.GS_AUDIO.setCrowd(hype / 100);
     return took;
   }
 
@@ -737,8 +765,7 @@
     e.thinkGap = Math.max(0.1, (e.thinkGap || 0.28) * 0.72);
     floater(e.x, e.y - 40, "SHOWBOAT!", "#d4b45a");
     if (took > 0) floater(player.x, player.y - 28, "-" + took + " HYPE", "#9a9088");
-    sfx("crowd", 0.7);
-    if (window.GS_AUDIO && window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.55);
+    Crowd.action(stands,"steal");
     crowdReact(0.45);
     bump(0.04, 0.25);
   }
@@ -748,8 +775,7 @@
     addHype(16, "steal");
     floater(e.x, e.y - 38, "STOLEN!", "#ffe14a");
     floater(player.x, player.y - 26, "+HYPE", "#ffe14a");
-    sfx("crowd", 0.65);
-    if (window.GS_AUDIO && window.GS_AUDIO.gasp) window.GS_AUDIO.gasp(0.7);
+    Crowd.action(stands,"steal");
     staggerEnemy(e, 0.95);
     bump(0.06, 0.35, e.x - player.x, e.y - player.y);
   }
@@ -761,6 +787,56 @@
     floater(player.x, player.y - 30, "SAND!", "#c4a078");
     sfx("sandkick");
     bump(0.035, 0.2);
+  }
+
+  function audience() {
+    const story = (act===1 || mainCareer()) && window.GS_STORY;
+    return Crowd.begin({
+      act,venue,card:currentCard(),run:riot || exhibition ? null : run,riot:!!riot,
+      round:riot ? riot.round : act===1 ? fightIndex : run?.endlessWave || 0,
+      style:player.weaponProfile?.id || "gladius",tone:player.reputation,
+      st:story && story.getState(),legend:meta,rivals:window.GS_STORY_DATA?.RIVALS,
+      cold:mainCareer() && story.crowdCold(),
+      bloodGames:mainCareer() && story.arenaAct()==="IV" && story.bloodGamesActive(),
+    });
+  }
+
+  function respond(cry) {
+    if (!cry) return;
+    const big = cry.sound==="roar" || cry.sound==="chant";
+    if (cry.sound==="boo") crowdMood=-.6;
+    else if (cry.sound!=="murmur") crowdReact(big ? .8 : .24);
+    if (big && rally) rally.chant=1.65;
+    if (big && !reduceMotion && cry.key!=="finish" && shake<.18) bump(0,.18);
+    window.GS_AUDIO?.react(cry.sound,cry.priority/7,stands.chant===2);
+  }
+
+  function updateAudience(step) {
+    if (!stands || !enemy || spectator) return;
+    // A fresh wave or a second fighter is still a threat. Don't declare
+    // the whole encounter nearly over on the first knockout.
+    const foe = waveQueue?.length ? 1 :
+      (enemy.hp+(partner?.hp||0))/(enemy.hpMax+(partner?.hpMax||0));
+    respond(Crowd.tick(stands,step,player.hp/player.hpMax,foe,hype));
+  }
+
+  function debate(finish) {
+    const voices=$("voices"), odds=verdict.bloodPercent;
+    const left=voices.firstElementChild, right=voices.lastElementChild;
+    voices.hidden=false;
+    voices.style.setProperty("--blood",odds+"%");
+    voices.dataset.vote=verdict.act4Fate?"choice":odds===0?"mercy":odds===100?"blood":"split";
+    left.textContent=odds ? "“Blood!”" : "“Let them live!”";
+    right.textContent=verdict.act4Fate ? "Your call" : odds===100 ? "Thumbs down" :
+      odds===0 ? "Thumbs up" : "“Mercy!”";
+    if (verdict.won && verdict.storyRival==="drusus" && !verdict.act4Fate && odds===100) {
+      // The golden boy is the one forced kill the public begs us to reverse.
+      left.textContent="“Spare him!”";
+      right.textContent="Blood sealed";
+    }
+    if (finish && verdict.won && (stands.comeback || comboHits>=4))
+      $("banner-kicker").textContent+=" · "+finish.line;
+    if (odds>0 && odds<100) window.GS_AUDIO?.debate(odds);
   }
 
   function crowdReact(amount, dur) {
@@ -794,14 +870,9 @@
     timeScale = bossy ? 0.32 : 0.4;
     if (window.GS_AUDIO && window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("finisher");
     if (hype >= 70 || bossy) {
-      floater(fallen.x, fallen.y - 40, "THE PIT ROARS", "#ffe14a");
-      sfx("crowd", 1);
-      if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
       awardCrowdGold(bossy ? 18 + Math.floor(hype / 10) : 8 + Math.floor(hype / 20));
       maybeDropGift();
       if (hype >= 80) maybeDropGift();
-    } else {
-      sfx("crowd", 0.7);
     }
     worldFlash = Math.max(worldFlash, 0.85);
     bump(0.08, 0.55);
@@ -814,7 +885,7 @@
     floater(player.x, player.y - 34, "FRENZY", "#ff3db8");
     showBanner("Arena Frenzy", "The crowd owns you", "Faster. Meaner. Louder.", 1.2);
     sfx("frenzy");
-    if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
+    Crowd.action(stands,"frenzy");
     syncMusicFightState();
     bump(0.1, 0.7);
     if (hasPower("rush")) player.hp = Math.min(player.hpMax,player.hp + 24);
@@ -924,7 +995,7 @@
   function resetArenaFx() {
     motion?.reset();
     joltAge = 1;
-    bout = rally = null;
+    stands = bout = rally = null;
     dare = null;
     arenaEvent = null;
     hazardClock = 2.1;
@@ -941,14 +1012,13 @@
     verdict = null;
     frenzyT = 0;
     crowdMood = 0;
-    stallT = 0;
-    lastFightActionT = time;
     comboHits = 0;
     comboT = 0;
     giftT = time;
     specialCd = 0;
     slowMoT = 0;
     timeScale = 1;
+    update._lastCrowd=0;
     if (window.GS_AUDIO) window.GS_AUDIO.setCrowd(0);
   }
 
@@ -1177,6 +1247,7 @@
       }
       crowdReward(fallen, false);
     }
+    Crowd.action(stands,"fall");
     if (fallen === partner) {
       corpses.push(fallen);
       partner = null;
@@ -1203,6 +1274,7 @@
       settleSpectator("hero");
       return;
     }
+    if (dare?.event==="survive") meetDare("survive");
     if (act === 1) {
       banked += [8, 12, 14, 40][fightIndex] || 0;
       if (fightIndex === FIGHTS.length - 1) gateOpen = true;
@@ -1221,20 +1293,17 @@
 
   // A salute costs a short window of vulnerability. Hits interrupt it through
   // the normal hurt state. Only a completed salute pays Hype.
-  function sing(amount) {
-    const name = run ? Glory.title(run.glory) || run.name : prisonerName;
-    rally.shout = amount ? name + "!  " + name + "!" : "The stands erupt!";
-    rally.chant = 1.65;
-    if (amount) addHype(amount,"salute");
+  function sing(amount,event="salute") {
+    addHype(amount,"salute");
+    Crowd.action(stands,event);
     crowdReact(0.65);
-    sfx("crowd", 0.8);
   }
 
   function playToStands(action) {
     if (!bout || mode !== "fight") return;
     if (!Glory.react(bout,action,comboHits)) return;
     maybeDropGift(bout.crowd.gift);
-    sing(10);
+    sing(10,"gift");
     announce(bout.crowd.name + " throw a gift. " + bout.crowd.prize);
   }
 
@@ -1372,7 +1441,10 @@
     const who = window.GS_STORY.getState().champions[rid] || (window.GS_STORY.listRivals && window.GS_STORY.listRivals().find((r) => r.id === rid)) || { name: rid };
     $("rival-fate-kicker").textContent = "Act "+window.GS_STORY.arenaAct()+" · Crowd demands blood";
     $("rival-fate-title").textContent = (who.name || rid) + " · Your call";
-    $("rival-fate-odds").textContent = "Thumbs down. Rome wants a choice — both paths pay.";
+    $("rival-fate-odds").textContent = stands?.comeback
+      ? "“They nearly killed you!”  ·  “And you’re still standing. Spare them!”"
+      : stands?.seed%2 ? "“Take the bounty!”  ·  “Let them walk away!”"
+        : "“Finish it!”  ·  “They’ve bled enough!”";
     $("rival-fate-blurb").textContent =
       (copyKill && copyKill.choiceBlurb ? ("Kill: " + copyKill.choiceBlurb + " ") : "Kill: purse, roar, fallen. ") +
       (copySpare && copySpare.choiceBlurb ? ("Spare: " + copySpare.choiceBlurb) : "Spare: a different kind of power.");
@@ -1441,6 +1513,8 @@
       }
     }
     const wave = run && run.endless ? run.endlessWave + 1 : 0;
+    const finish=Crowd.finish(stands,won,comboHits,hype);
+    respond(finish);
     const deciding = (won && card && card.storyRival === "drusus")
       ? "The stands beg… you do not."
       : (won && fateChoice)
@@ -1460,7 +1534,8 @@
       verdictT = 0.55;
       hidePrompt();
       const subject = card.title + " down";
-      showBanner(subject, deciding, "Crowd demands blood", verdictT);
+      showBanner(subject, deciding, "", verdictT);
+      debate(finish);
       announce(subject + ". " + deciding);
       syncMusicScene(false);
       /* Open choice UI after the short banner — handled in revealVerdict. */
@@ -1473,6 +1548,7 @@
     hidePrompt();
     const subject = won ? (wave ? "Wave " + wave + " cleared" : card.title + " down") : "You fell";
     showBanner(subject, deciding, verdict.odds, verdictT);
+    debate(finish);
     announce(subject + ". " + deciding + " " + verdict.odds);
     syncMusicScene(false);
 
@@ -1519,7 +1595,7 @@
     if (!card || !card.storyRival || !window.GS_STORY || !window.GS_STORY.rivalVictoryLine) return "";
     const row = window.GS_STORY.rivalVictoryLine(card.storyRival);
     if (!row || !row.line) return "";
-    showBanner(row.kicker || row.name, "“" + row.line + "”", row.sub || "They stand over you.", 2.1);
+    // Keep the vote visible. The taunt has its own toast and result line.
     floater(ARENA.cx, 52, (row.name || "RIVAL").toUpperCase(), "#ffe14a");
     if (window.GS_STORY.showToast) {
       window.GS_STORY.showToast(row.name || "Rival", "“" + row.line + "”", {
@@ -1582,7 +1658,6 @@
       result = "The stands realize you beat Rome's rigged house. Nix leads the roar.";
       floater(ARENA.cx, 48, "NUCLEAR", "#ff2d4a");
       crowdReact(1);
-      sfx("roar");
     } else if (currentCard() && currentCard().act5Bout === "varro") {
       call = lastCrown() ? "The last Crown falls!" : "The First Legend falls!";
       result = "“I hope you're stronger than I was.”";
@@ -1745,7 +1820,6 @@
     sfx("hurt");
     bump(dmg >= 18 ? 0.07 : 0.05, dmg >= 18 ? 0.55 : 0.32,player.x-srcX,player.y-srcY);
     if (dmg >= 14 || player.hp / player.hpMax < 0.34) {
-      if (window.GS_AUDIO) window.GS_AUDIO.gasp(0.55 + Math.min(0.35, dmg / 40));
       crowdReact(0.55, 0.28);
     }
     const save = player.favor && Favors.rescue(player);
@@ -1764,6 +1838,7 @@
   function perfectEffect(e, staggerTime) {
     motion?.impact(e,player,"parry",1.15);
     player.perfects += 1;
+    Crowd.action(stands,"parry");
     playToStands("parry");
     if (bout?.title === "iron") player.hp = Math.min(player.hpMax,player.hp+4);
     stats.perfects += 1;
@@ -1820,6 +1895,7 @@
         // overlapping strikes. A whiff outside the hit area earns nothing.
         if (!player.evadePaid && !spectator) {
           player.evadePaid = true;
+          Crowd.action(stands,"evade");
           if (player.favor?.slip) specialCd = 0;
           if (player.favor?.bait) player.counterT = counterDuration();
           const refund = hasPower("flash") ? 4 : 8;
@@ -1855,6 +1931,7 @@
     if (hit.dirty && blocking) {
       const dmg = perfect ? (hit.perfectChip ?? 6) : (hit.chip ?? 11);
       player.blockHits += 1;
+      Crowd.action(stands,"block");
       if (perfect) sfx("perfect");
       else sfx("block");
       applySnare(hit, true, perfect);
@@ -1870,6 +1947,7 @@
       const stamCost = perfect ? 0 : blockCost(hit.blockStam ?? 8);
       player.stam = Math.max(0, player.stam - stamCost);
       player.blockHits += 1;
+      if (!perfect) Crowd.action(stands,"block");
       if (perfect) {
         if (spectator) pitCall("block");
         if (chip) hurtPlayer(chip, e.x, e.y, 0.08, 24);
@@ -1978,6 +2056,7 @@
     comboT = comboWindow();
     if (riot) riot.peak = Math.max(riot.peak, comboHits);
     if (hasPower("red") && !skid) player.hp = Math.min(player.hpMax,player.hp+3);
+    Crowd.action(stands,"hit",comboHits);
     playToStands("hit");
     if (opts.special) {
       playToStands("specialHit");
@@ -2184,6 +2263,7 @@
     player.repeatDodge=player.dodgeDir!=null && Math.abs(angDiff(player.dodgeDir,dir))<.55;
     player.dodgeDir = dir;
     player.evadePaid = false;
+    Crowd.action(stands,"roll");
     if (player.favor?.fang) player.favor.fangT = 1 + DODGE.dur;
     if (player.favor?.shadow) player.favor.roll = (player.favor.roll || 0) + 1;
     player.facing = dir;
@@ -2192,7 +2272,6 @@
     player.iFrames = DODGE.iframes + (frenzyT > 0 ? 0.06 : 0);
     player.trail = [];
     sandBurst(player.x, player.y, 5);
-    lastFightActionT = time;
     sfx("dodge");
   }
 
@@ -2205,7 +2284,6 @@
     if (pending?.move === "block") pending = null;
     player.action = "block";
     player.stamDelay = STAM.delay;
-    lastFightActionT = time;
   }
 
   function beginAttack() {
@@ -2216,6 +2294,7 @@
     player.stamDelay = STAM.delay;
     player.repeatedTool=player.lastTool==="attack";
     player.lastTool="attack";
+    Crowd.action(stands,"swing");
     player.action = "attack";
     player.actionT = 0;
     player.attackHit = false;
@@ -2226,7 +2305,6 @@
     if (pending?.move === "attack") pending = null;
     if (motion) motion.attack(player);
     else addSwingArc(player.x, player.y, player.facing, ap.range || ATTACK.range, ap.arc || ATTACK.arc);
-    lastFightActionT = time;
     sfx("swing");
   }
 
@@ -2603,16 +2681,14 @@
         e.hitstun = Math.max(e.hitstun, buckle ? .6 : .35);
         e.pattern = null;
         e.thinkT = 0.4;
-        sfx("crowd");
+        Crowd.action(stands,"steal");
       } else {
         const stolen = Math.min(28, Math.max(12, Math.round(hype * 0.35)));
         hype = Math.max(0, hype - stolen);
         e.speedBoostT = Math.max(e.speedBoostT || 0, 3.2);
         floater(e.x, e.y - 36, "HYPE STOLEN", "#ff2d4a");
         floater(ARENA.cx, 48, e.previousCrown?"CROWN":"VAR-RO", "#ffe14a");
-        crowdBoo(0.4);
-        sfx("crowd");
-        if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.55);
+        Crowd.action(stands,"turn");
       }
     }
     if (ph && ph.showboatFinish) finishShowboat(e);
@@ -3343,15 +3419,23 @@
       if (gift==="steel" && request[0]==="special") request=DARES[1];
       if (bout.choice===Glory.deals.nerve && request[0]==="special") request=DARES[2];
     }
+    stands = audience();
+    if ((mainCareer() && run.wins>=3) || riot) {
+      request = Crowd.dare(request,{round:riot ? riot.round : run.wins,
+        weapon:player.weaponProfile, stamina:player.stamMax, gift:bout?.crowd.gift,
+        nerve:bout?.choice===Glory.deals.nerve,wounded:player.hp<=player.hpMax*.32,foeHp:enemy.hpMax});
+    }
     const [event, label, goal] = request;
     dare = { event, label, goal, count:0, left:12, won:false };
   }
 
   function meetDare(event) {
+    if (event==="special") Crowd.action(stands,"signature");
     if (!dare || dare.won || dare.left <= 0 || dare.event !== event || !player.alive) return;
     dare.count = event === "combo" ? comboHits : dare.count + 1;
     if (dare.count < dare.goal) return;
     dare.won = true;
+    Crowd.action(stands,"dare");
     player.hp = Math.min(player.hpMax, player.hp + 8);
     addHype(15, "dare");
     floater(player.x, player.y - 36, "DARE WON", "#8cffc9");
@@ -3364,11 +3448,12 @@
     setHidden(el, !dare || (mode !== "intro" && mode !== "fight"));
     if (!el.hidden) {
       const count = dare.event === "combo" ? comboHits : dare.count;
+      const remaining = dare.event==="survive" ? dare.left-6 : dare.left;
       const label = dare.won ? "Dare won · +8 HP +15 Hype" : dare.left <= 0 ? "Dare expired" :
-        "Dare · " + dare.label + (dare.goal > 1 ? " " + count + "/" + dare.goal : "") + " · " + Math.ceil(dare.left) + "s";
+        "Dare · " + dare.label + (dare.goal > 1 ? " " + count + "/" + dare.goal : "") + " · " + Math.ceil(remaining) + "s";
       setText($("dare-text"), label);
       setAttr(el, "data-status", dare.won ? "won" : dare.left <= 0 ? "expired" : "open");
-      el.lastElementChild.style.transform = "scaleX(" + (dare.won ? 1 : Math.max(0,dare.left / 12)) + ")";
+      el.lastElementChild.style.transform = "scaleX(" + (dare.won ? 1 : Math.max(0,remaining / (dare.event==="survive"?6:12))) + ")";
     }
     const tag = $("score-tag");
     setHidden(tag, !(mode === "fight" && (riot || comboHits >= 2)));
@@ -3415,7 +3500,7 @@
     bump(0.14, 1.0);
     sfx("horn");
     if (window.GS_AUDIO) {
-      if (window.GS_AUDIO.roar) window.GS_AUDIO.roar(0.8);
+      window.GS_AUDIO.gasp(.8);
       if (window.GS_AUDIO.impactDuck) window.GS_AUDIO.impactDuck("finisher");
     }
     showBanner(
@@ -3495,9 +3580,13 @@
     floater(ARENA.cx, 44, e.previousCrown?"CROWN":"VAR-RO", "#ffe14a");
     floater(ARENA.cx, 58, "PHASE 2", "#ff2d4a");
     announce((e.previousCrown||"Varro. The First Legend")+". Phase two.");
-    sfx("roar");
-    sfx("crowd");
-    if (window.GS_AUDIO && window.GS_AUDIO.roar) window.GS_AUDIO.roar(1);
+    if (stands) {
+      stands.close=stands.behind=stands.comeback=false;
+      stands.current=stands.pending=null;
+      stands.chant=0;
+      stands.lastAt=stands.time;
+    }
+    sfx("crowd",1);
     bump(0.12, 0.9);
     worldFlash = 0.55;
     lessonI = 0;
@@ -3683,6 +3772,7 @@
   }
 
   function showBanner(kicker, title, sub, dur) {
+    $("voices").hidden = true;
     $("banner-kicker").textContent = kicker || "";
     $("banner-title").textContent = title || "";
     $("banner-sub").textContent = sub || "";
@@ -3929,7 +4019,6 @@
 
   function beginEndlessWave() {
     verdict = null;
-    lastFightActionT = time;
     const card = window.GS_CAREER.endlessCard(run.endlessWave | 0);
     venue = card.venue;
     buildHazards(venue);
@@ -4116,7 +4205,7 @@
       sub="“"+(script.lines.entrance[fate]||script.lines.entrance.killed)+"”";
     }
     if (f.storyRival === "drusus") {
-      sub = "They will beg for him. You will not spare him. " + sub;
+      sub = "The golden boy takes the sand. Listen to them. " + sub;
     }
     if (f.act5Bout === "executioner") {
       sub = deskName()+"’s last proxy. Rigged sand. " + sub;
@@ -4137,7 +4226,7 @@
     announce(f.kicker + ". " + f.title + ".");
     if (!riot && !exhibition && window.GS_STORY?.crowdCold()) {
       floater(ARENA.cx, 44, "COLD STANDS", "#9a9088");
-      crowdBoo(0.35);
+      crowdMood=-.35;
     }
     if (f.act5Bout === "executioner") {
       const perks = act5RivalPerks();
@@ -4192,8 +4281,7 @@
       );
       floater(ARENA.cx, 44, "HOUSE BEATEN", "#ff2d4a");
       crowdReact(1);
-      sfx("roar");
-      sfx("crowd");
+      sfx("crowd",1);
       /* Heal a notch before the real final. */
       if (player) {
         player.hp = Math.min(player.hpMax, Math.max(player.hp, Math.round(player.hpMax * 0.72)));
@@ -4381,12 +4469,15 @@
       meta.endlessBest = endlessWave;
       window.GS_CAREER.save(meta);
     }
+    const record = run ? Glory.summary(run) : null;
+    const state = window.GS_STORY?.getState();
+    const tribute = Crowd.deed(state,state?.prisonerNumber,window.GS_STORY_DATA?.RIVALS) || Crowd.tribute(record);
     window.GS_CAREER.bank(meta, {
       name: prisonerName || (run && run.name) || "A prisoner",
       fate: where + (run?.titles ? " after " + Glory.count(run.titles,"title") : ""),
       points: pts,
       fame: run ? run.fame : 0,
-      record: run ? Glory.summary(run) : null,
+      record,
     });
     meta = window.GS_CAREER.load();
     let summary = null;
@@ -4401,7 +4492,7 @@
           killedBy: foe ? foe.title : "the sand",
           storyRival: foe && foe.storyRival ? foe.storyRival : null,
           killerRivalId: foe && foe.storyRival ? foe.storyRival : null,
-          legendPts: pts,
+          legendPts: pts, tribute,
           tag: null,
           tone: window.GS_STORY.dominantTone ? window.GS_STORY.dominantTone() : null,
         });
@@ -4778,22 +4869,6 @@
       if (frenzyT <= 0) hype = Math.max(0, hype - 35);
     } else if (mode === "fight") {
       hype = Math.max(0, hype - dt * (player.favor?.chant ? 1.6 : 3.2));
-      /* Stall / passive play: crowd turns on you */
-      if (time - lastFightActionT > 4.5) {
-        stallT += dt;
-        if (stallT > 2.8) {
-          stallT = 0;
-          hype = Math.max(0, hype - 8);
-          crowdBoo(0.45);
-          /* Embolden living foes slightly — pressure, not a control change */
-          livingFoes().forEach((e) => {
-            e.thinkT = Math.min(e.thinkT, 0.08);
-            e.speedBoostT = Math.max(e.speedBoostT || 0, 2.2);
-          });
-        }
-      } else {
-        stallT = Math.max(0, stallT - dt * 0.5);
-      }
     }
     crowdMood *= Math.exp(-0.35 * dt);
     if (comboT > 0 && (mode === "fight" || mode === "intro")) {
@@ -4814,17 +4889,13 @@
     }
     if (window.GS_AUDIO) {
       const fightOn = mode === "fight" || mode === "victory" || mode === "intro";
-      const targetCrowd = (hype / 100) * (fightOn ? 1 : 0.15);
-      if (update._lastCrowd == null || Math.abs(update._lastCrowd - targetCrowd) > 0.03) {
+      const house = stands && Crowd.houses[stands.house];
+      const tension = stands?.tense && !stands.ended;
+      const targetCrowd = fightOn ? Math.min(1,(house?.noise || 0) + hype/125 +
+        (tension ? .18 : 0) + (stands?.champion ? .12 : 0)) : 0;
+      if (update._lastCrowd == null || Math.abs(update._lastCrowd - targetCrowd) > 0.02) {
         update._lastCrowd = targetCrowd;
         window.GS_AUDIO.setCrowd(targetCrowd);
-      }
-      /* Rhythmic stomp/chant as hype climbs (SFX layer; music engine also stomps on-beat) */
-      if (fightOn && hype >= 50 && frenzyT <= 0) {
-        if (!update._stompT || time - update._stompT > (hype >= 80 ? 0.55 : 0.9)) {
-          update._stompT = time;
-          if (window.GS_AUDIO.stomp) window.GS_AUDIO.stomp(0.25 + hype / 200);
-        }
       }
     }
     updateParticles(motion && (mode==="judging" || mode==="victory") ? dt : step);
@@ -4870,7 +4941,6 @@
     if (enemy?.waitingForAttack) {
       // Practice stays safe until a strike actually starts. A tap during a
       // roll, a held shield or an empty stamina bar cannot release the foe.
-      lastFightActionT = time;
       stepPlayer(inp,step);
       separate();
       const opening = player.action === "attack" || player.action === "special";
@@ -4884,6 +4954,7 @@
         fightTime = 0;
         hideBanner();
       } else if (opening) refreshLesson();
+      if (mode==="fight" && stands?.time<2.5 && !opening) updateAudience(step);
       return;
     }
     if (mode === "intro") {
@@ -4914,7 +4985,10 @@
 
     fightTime += step;
     if (riot) riot.time += step;
-    if (dare && !dare.won) dare.left -= step;
+    if (dare && !dare.won) {
+      dare.left -= step;
+      if (dare.event==="survive" && dare.left<=6) meetDare("survive");
+    }
     if (bannerT > 0) {
       bannerT -= step;
       if (bannerT <= 0) hideBanner();
@@ -4930,6 +5004,7 @@
     if (mode === "fight" && (riot || run?.fire || enemy?.kind === "vesper")) updateArenaEvent(step);
     if (mode !== "fight") return;
     collectGifts(step);
+    updateAudience(step);
     checkLesson();
     if (spectator && player && enemy && player.alive && enemy.alive) {
       const hRatio = player.hpMax ? player.hp / player.hpMax : 1;
@@ -5935,6 +6010,13 @@
   function drawArenaCrowdOverlay(g) {
     const hypeN = hype / 100;
     const frenzy = frenzyT > 0;
+    const voting=mode==="judging" && verdict;
+    const live = mode==="fight" || mode==="intro" || voting || mode==="victory";
+    if (fx && stands && live) {
+      const vote = voting && !verdict.act4Fate ? verdict.bloodPercent :
+        verdict && (mode==="victory" || verdict._fatePicked) ? (verdict.blood ? 100 : 0) : null;
+      fx.spectators(g,crowd,stands,time,hype,vote,Crowd.houses[stands.house].color);
+    }
     const verdictColor = verdict && mode === "victory"
       ? (verdict.blood ? "rgba(255,32,50," : "rgba(46,240,224,") : null;
     /* Soft torch glows over the painted upper stands — no chunky silhouette bars */
@@ -5946,7 +6028,7 @@
     ];
     torches.forEach((t, i) => {
       const glow = verdictColor || (i % 2 === 0 ? "rgba(46,240,224," : "rgba(255,61,184,");
-      const a = (verdictColor ? 0.85 : 0.14 + hypeN * 0.22 + (frenzy ? 0.16 : 0)) * (0.65 + 0.35 * Math.sin(time * 7.5 + i * 0.9));
+      const a = (verdictColor ? 0.85 : 0.14 + hypeN * 0.22 + (frenzy ? 0.16 : 0)) * (0.65 + 0.35 * Math.sin((reduceMotion ? 0 : time) * 7.5 + i * 0.9));
       const r = 11 + hypeN * 6 + (frenzy ? 4 : 0);
       const rad = g.createRadialGradient(t.x, t.y, 1, t.x, t.y, r);
       rad.addColorStop(0, glow + a.toFixed(2) + ")");
@@ -5958,7 +6040,7 @@
     });
     /* Hype rim-light / vignette pulse along the upper stands */
     if (hypeN > 0.15 || frenzy) {
-      const pulse = (0.04 + hypeN * 0.1) * (0.7 + 0.3 * Math.sin(time * (frenzy ? 14 : 5)));
+      const pulse = (0.04 + hypeN * 0.1) * (0.7 + 0.3 * Math.sin((reduceMotion ? 0 : time) * (frenzy ? 14 : 5)));
       const band = g.createLinearGradient(0, 0, 0, 36);
       band.addColorStop(0, frenzy
         ? ("rgba(255,61,184," + (pulse + 0.08).toFixed(2) + ")")
@@ -6080,7 +6162,7 @@
       fx.background(g,painted,ARENA);
       drawArenaCrowdOverlay(g);
       fx.atmosphere(g,scene,time,hype,frenzyT > 0);
-      if (rally?.chant) fx.ovation(g,rally.chant,bout?.crowd.color || "#ff3378");
+      if (rally?.chant && stands && mode==="fight") fx.ovation(g,rally.chant,Crowd.houses[stands.house].color);
       if (frenzyT > 0) fx.boundary(g,ARENA,true);
     } else if (arenaBg) {
       g.imageSmoothingEnabled = true;
@@ -6481,7 +6563,7 @@
     setAttr(app, "data-mode", mode);
     syncSpectatorHud();
     updateDareHud();
-    GloryUI.stands(mode,rally,bout,player,fightTime,hype,dare);
+    GloryUI.stands(mode,rally,bout,player,fightTime,hype,dare,stands);
     setText($("hp-num"), "HP " + Math.ceil(player.hp));
     const stamina = String(Math.floor(player.stam));
     setText($("st-num"), "ST " + stamina);
@@ -6626,6 +6708,7 @@
   }
 
   function bind() {
+    bindCrowdOptions();
     syncDesktopGate();
     matchMedia("(hover: hover) and (pointer: fine)").addEventListener("change", syncDesktopGate);
     window.addEventListener("pointerdown", () => {
@@ -6634,7 +6717,7 @@
 
     window.addEventListener("keydown", (e) => {
       if (favorUI.isOpen()) return;
-      if (e.target.tagName === "INPUT") return;
+      if (e.target.tagName === "INPUT" && !(mode==="paused" && e.code==="Escape")) return;
       if (window.GS_STORY && window.GS_STORY.isOpen()) {
         const surface=$("story-overlay").dataset.open;
         if (surface==="barracks" || surface==="ledger") {
@@ -7079,7 +7162,7 @@
         enemy, partner, corpses, riot, exhibition, spectator,
         bout, rally: bout ? null : rally, dare, arenaEvent, hazardClock, hazards,
         waveIndex, waveQueue, gifts, giftT, throwArcs, frenzyT, hype, comboHits, comboT,
-        specialCd, slowMoT, timeScale, hitstop, crowdMood, stallT, lastFightActionT,
+        specialCd, slowMoT, timeScale, hitstop, crowdMood, stands,
         lessonI, hitsAtLesson, emptyT,
         banner: !$("banner").hidden && bannerT > 0
           ? { kicker: $("banner-kicker").textContent, title: $("banner-title").textContent,
@@ -7092,6 +7175,9 @@
           !Object.hasOwn(KINDS,s.enemy.kind) || !s.stats ||
           ![s.time,s.fightTime,s.player.hp,s.player.stam,s.enemy.hp].every(Number.isFinite) ||
           ![s.hazards,s.corpses,s.gifts,s.throwArcs,s.player.swings,s.player.trail].every(Array.isArray)) return false;
+      if (s.stands && (!Object.hasOwn(Crowd.houses,s.stands.house) ||
+          !Number.isFinite(s.stands.time) || !s.stands.counts || typeof s.stands.counts!=="object" ||
+          !s.stands.cooldown || typeof s.stands.cooldown!=="object")) return false;
       if (s.act === 1) return !s.run && FIGHTS[s.fightIndex]?.kind === s.enemy.kind;
       if (s.act !== 2 || !s.run?.glory || !s.run.ranks || !s.run.beaten) return false;
       const practice = s.riot || s.exhibition;
@@ -7116,7 +7202,7 @@
         venue, gateOpen, player, enemy, partner, corpses, riot, exhibition, spectator,
         bout, rally, dare, arenaEvent, hazardClock, hazards, waveIndex, waveQueue, gifts,
         giftT, throwArcs, frenzyT, hype, comboHits, comboT, specialCd, slowMoT, timeScale,
-        hitstop, crowdMood, stallT, lastFightActionT, lessonI, hitsAtLesson, emptyT } = s);
+        hitstop, crowdMood, stands, lessonI, hitsAtLesson, emptyT } = s);
       mode = s.phase;
       if (riot) {
         // Pre-armory checkpoints have a four-weapon deck and no salute timer.
@@ -7141,6 +7227,12 @@
         rally = bout;
       }
       if (spectator) ensureSpectatorHud();
+      else if (!stands) {
+        // Pre-crowd checkpoints resume quietly, preserving the original dare.
+        stands = audience();
+        stands.arrival="";
+        stands.lastAt=stands.time=fightTime;
+      }
       window.GS_STORY.setRun(riot || exhibition ? null : run);
       hideOverlay();
       if (s.banner) showBanner(s.banner.kicker, s.banner.title, s.banner.sub, s.banner.left);
@@ -7225,6 +7317,8 @@
         }
         player.weaponLook=next.weaponLook;
         player.weaponProfile=next.style;
+        if (stands) stands.style=next.style.id;
+        if (dare?.event==="special" && dare.label!=="Land a special") dare.label="Land "+next.style.specialName;
         player.attackProf=player.swingFoe=null;
         player.evadeT=player.flowT=0;
         if (player.action==="attack" || player.action==="special") player.action="none";
