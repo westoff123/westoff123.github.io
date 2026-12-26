@@ -96,49 +96,14 @@ button:focus-visible,a:focus-visible {outline:3px solid white;outline-offset:3px
 #overlay[data-panel=riot] {
   background:linear-gradient(0deg,#06030aab,#0e06099c),url(assets/eclipse.webp) center / cover;
 }
-#panel-riot {
-  width:min(940px,96vw);
-  padding:clamp(16px,3vw,42px);
-  border:1px solid #ff478780;
-  box-shadow:0 10px 65px #000;
-  background:linear-gradient(145deg,#24121de8,#100a10fc 57%);
-  color:var(--paper);
-}
-#panel-riot::before {width:80px;background:var(--pink);top:0}
-#panel-riot h2,#panel-guide h2,#panel-replace h2 {
+#panel-guide h2,#panel-replace h2 {
   font:normal clamp(34px,4.8vw,64px)/1.16 var(--display);
   letter-spacing:0;
   transform:skew(-5deg) rotate(-1.4deg);
   margin:4px auto 14px;
 }
-#panel-riot[data-view=blood] h2 {color:var(--pink)}
-#panel-riot[data-view=mercy] h2,#panel-guide b {color:var(--cyan)}
-#panel-riot[data-view=champion] h2 {color:var(--acid)}
-#panel-riot .eyebrow {font:bold 12px monospace;color:var(--acid);border:none;background:none}
-#riot-copy,#panel-guide p {font:500 15px/1.4 Arial,sans-serif;color:var(--paper)}
-#riot-track {display:flex;justify-content:center;gap:6px;margin:20px 0}
-#riot-track span {
-  color:#d4c7cd;flex:1;padding:9px 3px;
-  border-bottom:3px solid #5c5056;font:bold 12px/1.3 monospace;
-}
-#riot-track .current {border-color:var(--pink);color:#ff71a8}
-#riot-track .cleared {border-color:var(--acid);color:var(--acid)}
-#riot-choices {display:flex;justify-content:center;gap:14px;margin:24px 0}
-#riot-choices button {
-  color:var(--paper);border:1px solid #52434e;
-  border-top:4px solid var(--accent);
-  background:linear-gradient(150deg,#231922,#110d12);
-  flex:1;max-width:300px;
-  display:flex;flex-direction:column;align-items:center;
-  padding:22px 10px;cursor:pointer;
-}
-#riot-choices button:hover,#riot-choices button:focus-visible {background:#342231;border-color:var(--accent);transform:translateY(-4px)}
-#riot-choices svg {fill:var(--accent);width:50px;height:50px;filter:drop-shadow(3px 4px #090408);margin-bottom:14px}
-#riot-choices b {font:normal clamp(19px,2vw,26px) var(--display);text-transform:uppercase;transform:skew(-4deg)}
-#riot-choices span {font:bold 14px/1.36 Arial,sans-serif;margin:9px 0 0;color:var(--accent)}
-#riot-choices small {font:13px/1.3 Arial,sans-serif;margin-top:4px;color:#ded0d5}
-#riot-build {font:bold 13px/1.6 monospace;color:var(--paper);white-space:pre-line}
-#btn-riot-back {border:none;text-decoration:underline;text-underline-offset:4px;background:none;box-shadow:none;color:#f6e7ed;margin-top:0}
+#panel-guide b {color:var(--cyan)}
+#panel-guide p {font:500 15px/1.4 Arial,sans-serif;color:var(--paper)}
 #dare,#score-tag {
   position:absolute;right:8px;top:64px;
   padding:7px 9px;background:#09070aeb;
@@ -163,6 +128,6 @@ button:focus-visible,a:focus-visible {outline:3px solid white;outline-offset:3px
 #panel-pause p,#panel-replace p,.panel.verdict p {color:#deced5}
 @media (prefers-reduced-motion:no-preference) {
   .mode-list button,#riot-choices button {transition:transform .14s ease}
-  #panel-title .mast,#riot-choices {animation:entrance .28s ease-out}
+  #panel-title .mast {animation:entrance .28s ease-out}
   @keyframes entrance {from {opacity:0;transform:translateY(9px)}}
 }

@@ -15,7 +15,7 @@ function arena() {
       removeItem: k => storage.delete(k),
     },
   });
-  for (const file of ["glory.js", "armory.js","career.js", "riot.js"]) {
+  for (const file of ["glory.js","armory.js","favors.js","career.js","riot.js"]) {
     const source = fs.readFileSync(path.join(__dirname, "../gladiator", file), "utf8");
     vm.runInContext(source, context, { filename: file });
   }
@@ -113,8 +113,9 @@ test("every season has a route to the crown and defenses keep the fighter", () =
   }
 });
 
-test("each UTC day has a repeatable five-bout lineup and twelve distinct powers", () => {
+test("each UTC day has five repeatable bouts, twelve distinct perks and twelve distinct favors", () => {
   const { riot } = arena();
+  const offered = new Set();
   for (let day=0;day<365;day++) {
     const date = new Date(Date.UTC(2026,0,day+1)).toISOString().slice(0,10);
     const a = riot.daily(date);
@@ -122,7 +123,59 @@ test("each UTC day has a repeatable five-bout lineup and twelve distinct powers"
     assert.equal(new Set(a.cards.map(f=>f.id)).size,5);
     assert.equal(a.cards[4].id,"vesper");
     assert.equal(new Set(a.deck.map(p=>p[0])).size,12);
+    assert.equal(new Set(a.favorDeck).size,12);
+    assert.ok(a.cards.every(card=>!card.storyRival));
+    const run=riot.start(a,"arena");
+    for (let round=1;round<=4;round++) {
+      a.round=round;
+      const {perks,favors}=riot.draft(a);
+      assert.equal(perks.length,3);
+      assert.equal(favors.length,3);
+      favors.forEach(id=>offered.add(id));
+      assert.equal(riot.choose(a,run,"unknown"),false);
+      assert.ok(riot.choose(a,run,round%2 ? favors[0] : perks[0][0]));
+      assert.equal(riot.choose(a,run,favors[1]),false);
+    }
+    assert.equal(run.favors.length,2);
+    assert.equal(a.perks.length,2);
   }
+  assert.equal(offered.size,36);
+});
+
+test("Riot borrows all weapons and refits. Test builds never write progress or scores",()=>{
+  const {riot,forge,career,storage,run}=arena();
+  career.saveRun(run);
+  const before=[...storage];
+  assert.equal(riot.weapons.length,21);
+  for (const w of riot.weapons) {
+    for (const refit of Object.keys(forge.refits)) {
+      const state=riot.daily("2026-12-26");
+      const f=riot.start(state,w.id,{gold:150,round:3,refit,favors:["brand","brand","wave","no"]});
+      const p=career.combatMods(f,null).style;
+      assert.deepEqual([p.weaponId,p.refit,state.round,state.hp,state.testing],[w.id,refit,3,100,true]);
+      assert.deepEqual([...f.favors],["brand","wave"]);
+      assert.ok(f.locker.weapon.includes(w.id));
+      assert.equal(riot.choose(state,f,riot.draft(state).favors[0]),false);
+    }
+  }
+  assert.equal(riot.start(riot.daily(),"unknown"),null);
+  assert.deepEqual([...storage],before);
+});
+
+test("Riot pays Felix bonuses only on wins and repeats use the original purse",()=>{
+  const {riot}=arena();
+  const state=riot.daily();
+  const test=riot.start(state,"thread",{round:2,refit:"light",gold:80,favors:["tip","wager","loaded"]});
+  const stats={dealt:93,taken:34,biggest:25};
+  assert.equal(riot.settle(state,test,false,true,stats,8),0);
+  assert.equal(test.gold,80);
+  assert.equal(riot.settle(state,test,true,true,stats,9),36);
+  assert.equal(test.gold,156);
+  const again=riot.testBuild(state,test,true);
+  assert.deepEqual([again.round,again.gold,again.weapon,again.refit],[2,80,"thread","light"]);
+  assert.equal(again.previous.biggest,25);
+  assert.equal(riot.settle(state,test,true,false,stats,9),12);
+  assert.equal(test.gold,208);
 });
 
 test("Tavern offers lock once per bout, survive reloads and pay only on a qualifying win", () => {

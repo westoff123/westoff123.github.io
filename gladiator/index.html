@@ -8,12 +8,13 @@
 <title>Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ff2d4a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3Cpath fill='%23ffe14a' d='M3 3h1v1H3zm9 2h1v1h-1zM2 12h2v1H2z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=new-prisoner">
-<link rel="stylesheet" href="eclipse.css?v=desktop">
+<link rel="stylesheet" href="eclipse.css?v=riot2">
 <link rel="stylesheet" href="season.css?v=arms1">
-<link rel="stylesheet" href="desktop.css?v=flow1">
+<link rel="stylesheet" href="desktop.css?v=riot2">
 <link rel="stylesheet" href="glory.css?v=desktop">
 <link rel="stylesheet" href="district.css?v=bronze1">
 <link rel="stylesheet" href="favors.css?v=favors1">
+<link rel="stylesheet" href="riot.css?v=riot2">
 </head>
 <body>
 <div id="desktop-gate" hidden>
@@ -132,18 +133,30 @@
       <p><b>Career</b> · Win four pit fights for freedom. Prisoners always get Blood. In town, click a sign or walk to a shop and stop. Press E to visit mid-stride. Open Fighter to choose talents. Take an Under Fire bout for a bigger purse. Mercy saves you with 25 HP. Win the crown and defend it next season.</p>
       <p><b>Blood &amp; Glory</b> · Try an exhibition without risking your save. In career, take a deal at the Tavern before a bout. A rival spared by the crowd can challenge you again. Check Rivals for the counter they learned. Equip a hard-earned name at Home.</p>
       <p><b>The stands</b> · Chain three hits at the harbor, parry once or dodge twice on the marble, or land a special at the eclipse. Earn a gift and 10 Hype. Even at 100 Hype, Blood is 60% likely outside the pit.</p>
-      <p><b>Riot Run</b> · Fight five bouts. Pick a new power after each win. Mercy lets you retry the round. Your career stays safe.</p>
+      <p><b>Riot Run</b> · Choose any weapon and fight the five daily bouts. After each of the first four wins, take one favor or perk. Wins pay 40 denarii for this attempt. Felix’s extra denarii also earn points. Mercy lets you retry.</p>
+      <p><b>Test a build</b> · Pick a starting bout, weapon, refit and any combination of favors. Pause to review them or edit and retry. Tests leave daily records and your career untouched.</p>
       <button type="button" class="primary" id="btn-guide-back">Back</button>
     </section>
 
     <section class="panel" id="panel-riot" hidden>
-      <p class="eyebrow" id="riot-tag"></p>
-      <h2 id="riot-title"></h2>
+      <header>
+        <div><p class="eyebrow" id="riot-tag"></p><h2 id="riot-title"></h2></div>
+        <div id="riot-modes"></div>
+      </header>
       <p id="riot-copy"></p>
       <div id="riot-track"></div>
-      <div id="riot-choices"></div>
-      <p id="riot-build"></p>
-      <button type="button" class="secondary" id="btn-riot-back">Title</button>
+      <div id="riot-body">
+        <div id="riot-options">
+          <div id="riot-tools"></div>
+          <div id="riot-choices"></div>
+        </div>
+        <aside id="riot-preview"></aside>
+      </div>
+      <footer>
+        <button type="button" id="btn-riot-back">Title</button>
+        <div id="riot-build"></div>
+        <div id="riot-actions"></div>
+      </footer>
     </section>
     <section class="panel" id="panel-replace" hidden>
       <p class="eyebrow">New prisoner</p><h2>Retire this fighter?</h2>
@@ -239,16 +252,17 @@
 <script src="glory.js?v=arms1"></script>
 <script src="armory.js?v=arms1"></script>
 <script src="favors.js?v=favors1"></script>
-<script src="favors-ui.js?v=favors1"></script>
+<script src="favors-ui.js?v=riot2"></script>
 <script src="career.js?v=favors1"></script>
-<script src="glory-ui.js?v=flow1"></script>
-<script src="riot.js?v=arms1"></script>
+<script src="glory-ui.js?v=riot2"></script>
+<script src="riot.js?v=riot2"></script>
+<script src="riot-ui.js?v=riot2"></script>
 <script src="seats.js?v=hall1"></script>
 <script src="brotherhood.js?v=sandbox2"></script>
 <script src="story-data.js?v=arms1"></script>
 <script src="district.js?v=arms1"></script>
 <script src="story.js?v=arms1"></script>
 <script src="betting.js?v=hall1"></script>
-<script src="game.js?v=favors1"></script>
+<script src="game.js?v=riot2"></script>
 </body>
 </html>

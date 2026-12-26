@@ -184,7 +184,7 @@
       menu.append(b);
     });
     const weapons=node("div","match-weapons");
-    for(const [key,name] of window.GS_RIOT.weapons) {
+    for(const [key,name] of window.GS_RIOT.exhibitionWeapons) {
       const b=select("steel",key,key===state.weapon);
       b.append(image(C.WEAPONS[key].style+"0"),node("span",null,name));
       weapons.append(b);
@@ -230,7 +230,7 @@
     const busy=player.action==="salute";
     salute.classList.toggle("waiting",!!rally.saluteCd);
     update(salute.lastElementChild,busy?"Exposed…":rally.saluteCd?"Salute "+Math.ceil(rally.saluteCd)+"s":
-      "Salute  +"+(bout?.title==="star"?35:20)+" Hype");
+      "Salute  +"+((bout?.title==="star"?35:20)+(player.favor?.toast?8:0))+" Hype");
   }
 
   window.GS_GLORY_UI = {booked,tavern,rivals,trophies,record,hall,exhibition,stands};

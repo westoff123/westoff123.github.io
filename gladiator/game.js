@@ -4,6 +4,7 @@
   "use strict";
 
   const Riot = window.GS_RIOT;
+  const RiotUI = window.GS_RIOT_UI;
   const Glory = window.GS_GLORY;
   const GloryUI = window.GS_GLORY_UI;
   const Favors = window.GS_FAVORS;
@@ -1287,7 +1288,7 @@
     if (!exhibition || mode !== "codex" || $("panel-exhibition").hidden) return;
     const {pick,steel,play} = button.dataset;
     if (pick != null && exhibition.cards[pick]) exhibition.selected = Number(pick);
-    if (steel && Riot.weapons.some(([key])=>key===steel)) exhibition.weapon = steel;
+    if (steel && Riot.exhibitionWeapons.some(([key])=>key===steel)) exhibition.weapon = steel;
     if (play == null) return GloryUI.exhibition(exhibition);
     const f = exhibition.cards[exhibition.selected];
     act = 2;
@@ -1452,7 +1453,7 @@
     /* Rival fights 1–4: crowd mercy / clinic. Fight 5 Drusus: mandatory kill.
        Act IV rematch: player Spare/Kill choice when the crowd demands blood. */
     let fateChoice = false;
-    if (won && card && card.storyRival) {
+    if (won && !riot && card && card.storyRival) {
       const drususAlive = !(window.GS_STORY && window.GS_STORY.outcomeStatus &&
         (function () { try { return window.GS_STORY.outcomeStatus("drusus") !== "unresolved"; } catch (e) { return false; } })());
       if (card.storyRival === "drusus" && drususAlive) {
@@ -1565,6 +1566,7 @@
       return;
     }
     if (!won && !exhibition && riot) {
+      Riot.settle(riot,run,false,false,stats,fightTime);
       if (blood) riotMenu("blood");
       else {
         riot.hp = 45;
@@ -1597,9 +1599,11 @@
     if (exhibition) {
       result = (won ? "Victory" : "Defeat") + " · " + Math.ceil(fightTime) + "s · Best chain ×" + bout.peak;
     } else if (riot) {
-      const points = Riot.award(riot,blood,player.hp,hype,fightTime,dare.won);
-      result = "+" + points + " points" + (blood ? " · Blood streak ×" + riot.streak : " · Mercy") +
-        (riot.round < 4 ? " · +" + (blood ? 16 : 34) + " HP" : "");
+      const extra = Riot.settle(riot,run,true,dare.won,stats,fightTime);
+      const points = Riot.award(riot,blood,player.hp,hype,fightTime,dare.won,extra);
+      result = (riot.testing ? "Test · " + Math.round(stats.dealt) + " damage" : "+" + points + " points") +
+        " · +" + (40+extra) + " denarii" +
+        (riot.round < 4 ? " · +" + Math.min(player.hpMax-Math.ceil(player.hp),blood ? 16 : 34) + " HP" : "");
     } else if (act === 1) {
       result = gateOpen ? "The Pit Boss falls. You are free." : "No mercy in the pit. You advance.";
     } else if (currentCard() && currentCard().act5Bout === "executioner") {
@@ -1997,6 +2001,7 @@
     e.hp -= dmg;
     e.flash = 1;
     stats.dealt += dmg;
+    if (riot) stats.biggest = Math.max(stats.biggest || 0,dmg);
     player.hitsLanded += 1;
     comboHits += 1;
     comboT = comboWindow();
@@ -2117,6 +2122,7 @@
       if (damage) {
         e.hp -= damage;
         stats.dealt += damage;
+        if (riot) stats.biggest = Math.max(stats.biggest || 0,damage);
         e.flash = 1;
         floater(e.x,e.y-24,String(damage),color);
         burst(e.x,e.y-8,color,9,34);
@@ -2166,7 +2172,7 @@
   function blockCost(cost) { return freeActions() ? 0 : player.favor?.brace ? cost / 2 : cost; }
   function dodgeCost() {
     if (freeActions()) return 0;
-    return hasPower("flash") ? DODGE.stam / 2 : DODGE.stam - (player.favor?.step ? 5 : 0);
+    return (hasPower("flash") ? DODGE.stam / 2 : DODGE.stam) - (player.favor?.step ? 5 : 0);
   }
   function specialCost(ap) {
     return freeActions() ? 0 : Math.max(0,(ap.specialStam || 28) - (player.favor?.tongs ? 6 : 0));
@@ -3281,21 +3287,32 @@
       (name === "counter" && ranks.iron >= 3) || (name === "fever" && ranks.idol >= 3);
   }
 
-  function riotMenu(view) {
+  function riotMenu(view,build) {
     mode = "codex";
     hideBanner();
     hidePrompt();
     showOverlay("riot");
-    Riot.panel(riot, view, view === "blood" || view === "mercy" ? verdict.odds : "");
+    RiotUI.panel(riot,view,run,view === "blood" || view === "mercy" ? verdict.odds : "",build);
     announce($("riot-title").textContent + ". " + $("riot-copy").textContent);
     if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(false);
     syncMusicScene(false);
   }
 
-  function openRiot() {
+  function openRiot(build = null) {
     leaveHubChrome();
+    releaseControls();
     riot = Riot.daily();
-    riotMenu("weapon");
+    riotMenu("weapon",build);
+  }
+
+  function startRiot(weapon,test) {
+    const fighter = Riot.start(riot,weapon,test);
+    if (!fighter) return;
+    act = 2;
+    run = fighter;
+    player = makePlayer();
+    run.currentId = riot.cards[riot.round].id;
+    beginCareerFight();
   }
 
   function riotChoice(id) {
@@ -3303,19 +3320,19 @@
     const view = $("panel-riot").dataset.view;
     if (id === "replay") return openRiot();
     if (view === "weapon") {
-      if (!Riot.weapons.some(w => w[0] === id)) return;
-      stats = { dealt:0, taken:0, perfects:0, cleared:0 };
-      act = 2;
-      run = window.GS_CAREER.createRun({name:"Riot",hp:100,gold:0});
-      run.weapon = id;
-      player = makePlayer();
-      riot.hp = 100;
-    } else if (view === "draft") {
-      const picks = riot.deck.slice(3 * (riot.round - 1), 3 * riot.round);
-      if (!picks.some(perk => perk[0] === id)) return;
-      riot.perks.push(id);
-      if (id === "surge") riot.hp = Math.min(130, riot.hp + 40);
-    } else if (view !== "mercy" || id !== "retry") return;
+      const test = id === "test" && RiotUI.selection();
+      return startRiot(test ? test.weapon : id,test);
+    }
+    if (id === "review") return reviewFavors();
+    if (id === "edit") return openRiot(Riot.testBuild(riot,run,true));
+    if (riot.testing && id === "repeat") {
+      const test = Riot.testBuild(riot,run,true);
+      riot = Riot.daily(riot.day);
+      return startRiot(test.weapon,test);
+    }
+    if (view === "draft") {
+      if (!Riot.choose(riot,run,id)) return;
+    } else if (!(view === "mercy" && id === "retry") && !(view === "result" && id === "next")) return;
     run.hp = riot.hp;
     run.currentId = riot.cards[riot.round].id;
     beginCareerFight();
@@ -3333,8 +3350,8 @@
   function finishRiotBout() {
     riot.round += 1;
     riot.hp = Math.min(player.hpMax, Math.ceil(player.hp) + 16 + (verdict.blood ? 0 : 18));
-    if (riot.round < riot.cards.length) Riot.records(riot.day, riot.score);
-    riotMenu(riot.round === riot.cards.length ? "champion" : "draft");
+    if (!riot.testing) riot.record = Riot.records(riot.day, riot.score);
+    riotMenu(riot.round === riot.cards.length ? "champion" : riot.testing ? "result" : "draft");
   }
 
   // One request per bout. Failed dares have no penalty beyond the missed reward.
@@ -3387,7 +3404,8 @@
     const tag = $("score-tag");
     setHidden(tag, !(mode === "fight" && (riot || comboHits >= 2)));
     if (!tag.hidden) {
-      setText(tag, (riot ? riot.score + " PTS    " : "") + (comboHits >= 2 ? "×" + comboHits + " Combo" : ""));
+      const score = riot?.testing ? "TEST · " + Math.round(stats.dealt) + " DMG" : riot ? riot.score + " PTS" : "";
+      setText(tag, score + (comboHits >= 2 ? "    ×" + comboHits + " Combo" : ""));
       tag.style.setProperty("--chain",comboHits >= 2 ? (comboT/comboWindow()).toFixed(3) : "0");
     }
   }
@@ -3900,9 +3918,10 @@
   }
 
   function reviewFavors() {
-    if (!mainCareer() || !["hub","paused"].includes(mode) || window.GS_STORY?.isOpen()) return;
+    if (!run || window.GS_STORY?.isOpen()) return;
+    if (riot ? !["paused","codex"].includes(mode) : !mainCareer() || !["hub","paused"].includes(mode)) return;
     releaseControls();
-    favorUI.open(run);
+    favorUI.open(run,null,!!riot);
   }
 
   function enterCareerFromPit() {
@@ -4032,7 +4051,11 @@
     applyCareerCombat(player);
     resetArenaFx();
     if (hasPower("fever")) hype = 50;
-    if (!riot) {
+    if (riot) {
+      stats = {dealt:0,taken:0,perfects:0,cleared:0,biggest:0};
+      // Allow salutes (including Raise a Cup) without creating a career bout.
+      rally = {chant:0,saluteCd:0,salutes:0};
+    } else {
       bout = rally = Glory.begin(run,f);
       const choice = bout.choice;
       hype += choice?.hype || 0;
@@ -4042,7 +4065,7 @@
       player.stam = player.stamMax;
     }
     if (!riot && !exhibition) hype=clamp(hype+district.prepare(player,window.GS_STORY.getState()),0,100);
-    if (mainCareer()) hype = Math.min(100,hype + Favors.begin(player,run));
+    if (riot || mainCareer()) hype = Math.min(100,hype + Favors.begin(player,run));
     if (riot || f.kind === "vesper") hazards = [];
     else buildHazards(venue);
     waveQueue = null;
@@ -4480,17 +4503,15 @@
     releaseControls();
     pausedFrom = mode;
     mode = "paused";
-    $("btn-pause-favors").hidden = !mainCareer();
+    $("btn-pause-favors").hidden = !riot && !mainCareer();
     $("btn-pause-favors").textContent = "Favors · " + (run?.favors?.length || 0);
     $("career-rule").hidden = !!riot || !!exhibition;
     $("riot-rule").hidden = !riot && !exhibition;
     if (exhibition) $("riot-rule").textContent = "Exhibition · Your career and Legend are safe.";
     $("btn-exit").hidden = !riot && !exhibition && act === 2 && pausedFrom !== "hub";
     $("btn-exit").textContent = riot ? "End Riot Run" : "Title";
-    $("btn-restart").textContent = exhibition ? "Choose opponent" : riot ? "New Riot Run" : "Restart run";
-    if (riot) $("riot-rule").textContent = "Riot Run · " + riot.score + " points. " +
-      Riot.hazards[currentCard().hazard] + " Mercy gives you a rematch with 45 HP. " +
-      riot.deck.filter(x => hasPower(x[0])).map(x=>x[1] + " — " + x[2]).join(" ");
+    $("btn-restart").textContent = exhibition ? "Choose opponent" : riot?.testing ? "Edit & retry" : riot ? "New Riot Run" : "Restart run";
+    if (riot) $("riot-rule").textContent = RiotUI.pauseText(riot,run,stats,fightTime);
     showOverlay("pause");
     if (window.GS_AUDIO && window.GS_AUDIO.setPaused) window.GS_AUDIO.setPaused(true);
   }
@@ -4515,7 +4536,7 @@
     hideBanner();
     hidePrompt();
     const record = Riot.records(new Date().toISOString().slice(0,10));
-    $("riot-best").textContent = record.today ? "Today’s best · " + record.today + " pts" : "5 bouts · Pick your weapon";
+    $("riot-best").textContent = record.today ? "Best " + record.today + " pts · Test builds" : "Daily card · Test builds";
     mode = "title";
     act = 1;
     run = null;
@@ -6812,10 +6833,10 @@
     $("btn-start").addEventListener("click", newPrisoner);
     $("btn-continue").addEventListener("click",continueVerdict);
     $("btn-guide").addEventListener("click", () => openCodex("guide"));
-    $("btn-riot").addEventListener("click", openRiot);
+    $("btn-riot").addEventListener("click", () => openRiot());
     $("btn-replace").addEventListener("click", startRun);
     ["btn-keep","btn-guide-back","btn-riot-back","btn-exit"].forEach(id => $(id).addEventListener("click",bootTitle));
-    $("riot-choices").addEventListener("click", e => {
+    $("panel-riot").addEventListener("click", e => {
       const button = e.target.closest("[data-choice]");
       if (button) riotChoice(button.dataset.choice);
     });
@@ -6824,7 +6845,7 @@
     $("btn-restart").addEventListener("click", () => {
       if (spectator) { finishSpectator(); return; }
       if (exhibition) exhibitionMenu();
-      else if (riot) openRiot();
+      else if (riot) openRiot(riot.testing ? Riot.testBuild(riot,run,false) : null);
       else newPrisoner();
     });
     $("btn-town").addEventListener("click", returnToTown);
@@ -6949,6 +6970,7 @@
     setMusicMuted(musicMuted);
     bootTitle();
     if (location.hash === "#exhibition" && desktopCapable()) openExhibition();
+    if (location.hash === "#riot-test" && desktopCapable()) openRiot({});
     layout();
     last = performance.now();
     requestAnimationFrame(frame);
@@ -7165,6 +7187,12 @@
         giftT, throwArcs, frenzyT, hype, comboHits, comboT, specialCd, slowMoT, timeScale,
         hitstop, crowdMood, stallT, lastFightActionT, lessonI, hitsAtLesson, emptyT } = s);
       mode = s.phase;
+      if (riot) {
+        // Pre-armory checkpoints have a four-weapon deck and no salute timer.
+        riot.favorDeck ??= Riot.daily(riot.day).favorDeck;
+        rally ??= {chant:0,saluteCd:0,salutes:0};
+        for (const card of riot.cards) card.storyRival = null;
+      }
       if (run && !spectator) {
         window.GS_CAREER.normalizeArms(run);
         Favors.normalize(run);

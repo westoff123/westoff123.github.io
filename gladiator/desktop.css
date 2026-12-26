@@ -131,12 +131,6 @@ canvas.portrait {cursor:inherit;background:none;pointer-events:none;object-fit:c
   body:not(.hub-on) #banner:not([data-verdict]) h2 {font-size:clamp(24px,2.3vw,42px)}
   #banner .sub {font:normal 14px/1.4 Arial,sans-serif}
   #banner #banner-kicker {color:var(--acid);font:bold 12px monospace;letter-spacing:.12em}
-  #riot-choices button:has(.portrait) {
-    padding:12px 8px 16px;
-    background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 60%),#160e15;
-  }
-  #riot-choices .portrait {width:96%;height:clamp(85px,17vh,200px);margin-bottom:9px;filter:drop-shadow(1px 4px 3px #000)}
-  #riot-choices button:has(.portrait):hover {box-shadow:0 3px 0 var(--accent)}
 }
 
 @media (min-width:1000px) and (min-height:560px) {

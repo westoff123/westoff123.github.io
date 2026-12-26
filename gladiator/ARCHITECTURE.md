@@ -48,9 +48,15 @@ Resets on death via `beginNewPrisonerSeason`.
 
 `favors.js` defines six patrons, 36 powers and six automatic pairs. `run.favors` holds chosen IDs. `run.favorOffer` holds up to three unclaimed IDs. Both default to empty arrays for older careers. The first draw comes with freedom, then each career victory up to and including the Executioner. The last duel goes directly to the crown decisions. `pendingVarro` keeps the handoff intact if the player reloads during the Executioner reward.
 
-The game saves each draw alongside the victory payout. A draw excludes owned powers and offers different patrons while possible. Per-power weights for Common, Rare, Epic and Legendary are 10/6/3/1 for the first five draws and 7/6/4/2 afterward. The last two draws can offer fewer than three cards. Collecting all 36 ends the draws.
+The game saves each career draw alongside the victory payout. A draw excludes owned powers and offers different patrons while possible. Per-power weights for Common, Rare, Epic and Legendary are 10/6/3/1 for the first five draws and 7/6/4/2 afterward. The last two draws can offer fewer than three cards. Collecting all 36 ends the draws.
 
-`favors-ui.js` shows the draw and collection. `game.js` builds `player.favor` at the start of main career bouts only. Charges and timers ride with the fighter and enemy in live sandbox checkpoints. Burn, shockwave and knife damage use the same knockout and phase transitions as weapon damage without triggering another weapon hit.
+`favors-ui.js` shows the draw and collection. `game.js` builds `player.favor` at the start of career and Riot Run bouts. Charges and timers ride with the fighter and enemy in live sandbox checkpoints. Burn, shockwave and knife damage use the same knockout and phase transitions as weapon damage without triggering another weapon hit.
+
+### Riot Run
+
+- `riot.js` uses the same weapon profiles and favors as a career. Every attempt starts with a disposable fighter, independent of story progress, Legend and the Smith. Exhibition retains its four original weapons.
+- The daily UTC seed picks five bouts and shuffles the twelve original perks before drawing twelve distinct favors. Each intermission offers three favors and three perks. Choose one. A win pays 40 temporary denarii. Gate Money and Side Bet add denarii and matching bonus points. Daily records use `rwb-riot-v1`.
+- `#riot-test` opens Test a build. Choose any starting bout, weapon, refit and combination of favors. Tests skip the draft and record writes. Continuing carries remaining HP plus recovery and the earned purse. Repeating or editing restarts the selected bout at full health with its opening purse. The results compare the previous test against the same opponent. Only sandbox checkpoints serialize the fight.
 
 ---
 

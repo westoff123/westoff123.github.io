@@ -4,7 +4,7 @@
   "use strict";
   const F = window.GS_FAVORS;
   const dialog = document.getElementById("favors");
-  let run, choose, view;
+  let run, choose, view, riot;
 
   function node(tag, cls, text) {
     const el = document.createElement(tag);
@@ -81,7 +81,7 @@
     } else {
       const owned = view === "held";
       const list = owned ? run.favors.map(id => F.powers[id]) : Object.values(F.powers);
-      if (!list.length) body.append(node("p","favor-empty","Win a career bout to claim your first favor."));
+      if (!list.length) body.append(node("p","favor-empty",riot ? "No favors equipped for this attempt." : "Win a career bout to claim your first favor."));
       for (const p of list) {
         const row = node("article");
         row.dataset.rank = p.rank;
@@ -104,7 +104,8 @@
     heading.id = "favor-heading";
     heading.append("Favors ",node("em",null,"of Rome"));
     const head = node("header");
-    const intro = draft ? (run.wins ? "Victory   /   Choose one" : "Freedom   /   Choose one") : "Career   /   " + run.name;
+    const intro = draft ? (run.wins ? "Victory   /   Choose one" : "Freedom   /   Choose one") :
+      riot ? "Riot Run   /   This attempt" : "Career   /   " + run.name;
     head.append(node("div","favor-eyebrow",intro),heading);
     // Don't autofocus the first card. A held verdict-skip key must not pick it.
     heading.tabIndex = -1;
@@ -124,7 +125,8 @@
       cards.append(...run.favorOffer.map(card));
       dialog.append(cards,nav);
     } else {
-      head.append(node("p",null,"Win career bouts to choose another favor. Pairs activate when you hold both favors."));
+      head.append(node("p",null,(riot ? "These favors last for this attempt. " : "Win career bouts to choose another favor. ") +
+        "Pairs activate when you hold both favors."));
       nav.append(button("favor-back",choose ? "Back to choices" : "Close",back));
       dialog.append(nav,book());
     }
@@ -132,7 +134,8 @@
     if (draft) heading.focus();
     else nav.querySelector('[aria-pressed="true"]').focus();
   }
-  function open(career, commit) {
+  function open(career, commit, inRiot = false) {
+    riot = inRiot;
     run = career;
     choose = commit;
     show(choose ? "offer" : run.favors.length ? "held" : "all");

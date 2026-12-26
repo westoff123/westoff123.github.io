@@ -1,0 +1,180 @@
+/* The daily card and test bench share a five-stop track. */
+#overlay[data-panel=riot] {padding:10px}
+#panel-riot {
+  --rule:#503441;--sub:#d1bcc4;--steel:#7ce7ef;--pad:clamp(14px,2.6vh,30px);
+  --row:clamp(46px,7.1vh,67px);
+  background:linear-gradient(145deg,#30151ff7,#130d14fa 52%,#160b13fc);
+  border:1px solid #91465e;border-top:4px solid var(--pink);box-shadow:0 12px 60px #000c;
+  width:min(1170px,96vw);max-height:96dvh;padding:var(--pad) clamp(18px,2.3vw,36px);
+  text-align:left;color:var(--paper);font:500 15px/1.3 "Fredoka",Arial,sans-serif;
+  scrollbar-color:#b85f7f #160b13;
+}
+#panel-riot::before {display:none}
+#panel-riot button {
+  cursor:pointer;border:1px solid var(--rule);color:var(--paper);background:#21141e;
+  padding:9px 13px;font:600 15px/1.2 "Fredoka",Arial,sans-serif;
+}
+#panel-riot button:hover {background:#3a2330;border-color:#fe9dc6}
+#panel-riot button[aria-pressed=true] {background:#382331;border-color:var(--pink);color:#ffa9cc}
+#panel-riot :is(header,footer),#riot-modes,#riot-actions,#riot-tools,#riot-build,.riot-purse,.riot-refits {
+  display:flex;align-items:center;gap:9px;
+}
+#panel-riot :is(header,footer) {justify-content:space-between}
+#panel-riot #riot-tag,#panel-riot .riot-label,#panel-riot .riot-special,.riot-winnings,.riot-link {
+  margin:0;border:0;background:none;color:var(--acid);padding:0;
+  font:bold 13px/1.15 "Share Tech Mono",monospace;text-transform:uppercase;letter-spacing:.11em;
+}
+#panel-riot #riot-tag {transform:none}
+#panel-riot h2,#panel-riot h3 {
+  margin:4px 0 0;font:normal clamp(34px,5.7vh,56px)/1.14 var(--display);text-transform:uppercase;
+  color:var(--paper);letter-spacing:.01em;transform:skew(-5deg);text-shadow:2px 3px #11040c;
+}
+#panel-riot[data-view=blood] h2 {color:var(--pink)}
+#panel-riot[data-view=mercy] h2 {color:var(--cyan)}
+#panel-riot[data-view=champion] h2 {color:var(--acid)}
+#panel-riot #riot-modes button,#panel-riot .riot-primary {
+  text-transform:uppercase;font:normal 19px/1.15 var(--display);letter-spacing:.025em;
+  padding:11px 26px;transform:skew(-4deg);
+}
+#panel-riot #riot-modes button {border-color:#9b667b}
+#panel-riot #riot-modes button[aria-pressed=true],#panel-riot .riot-primary {background:var(--acid);border-color:var(--acid);color:#18100e}
+#panel-riot #riot-modes button[data-pick=test]:not([aria-pressed=true]) {color:#ff85b6;border-color:var(--pink)}
+#panel-riot .riot-primary:hover {background:white}
+#panel-riot #riot-copy {margin:7px 0 0;font:500 15px/1.26 "Fredoka",Arial,sans-serif;color:#eddae2}
+#riot-track {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;
+  gap:6px;margin:clamp(8px,1.5vh,18px) 0 clamp(12px,2.1vh,24px);
+}
+#panel-riot #riot-track > * {
+  display:flex;align-items:center;text-align:left;gap:9px;background:#130c12bb;min-height:37px;
+  padding:5px 8px;border:1px solid transparent;border-bottom:3px solid #5a434e;
+  color:var(--sub);font:600 14px/1.08 "Fredoka",Arial,sans-serif;
+}
+#riot-track b {font:bold 16px "Share Tech Mono",monospace;color:#e3bac6}
+#panel-riot #riot-track .current {border-color:#b63866;border-bottom-color:var(--pink);background:#44172e;color:white}
+#riot-track .current b {color:#ff82b5}
+#panel-riot #riot-track button:hover {border-color:var(--pink)}
+#panel-riot #riot-track .cleared {border-bottom-color:var(--acid)}
+#riot-track .cleared b {color:var(--acid)}
+#riot-body {display:grid;grid-template-columns:minmax(0,1fr) minmax(263px,28%);gap:clamp(14px,1.6vw,24px)}
+#riot-preview:empty,#riot-tools:empty,#riot-actions:empty {display:none}
+#riot-tools {margin:0 0 10px;gap:6px}
+#panel-riot #riot-tools button,.riot-refits button {padding:7px 11px;font-size:14px}
+#panel-riot #riot-tools .riot-all {margin-left:auto;color:var(--acid)}
+#panel-riot #riot-tools .riot-clear {color:var(--sub)}
+#riot-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#panel-riot .riot-weapon {
+  display:flex;align-items:center;text-align:left;gap:9px;height:var(--row);min-width:0;
+  border-left:3px solid var(--steel);padding:3px 6px;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--steel) 11%,#120d13),#21151de6 70%);
+}
+#panel-riot .riot-weapon:is(:hover,:focus-visible,[aria-pressed=true]) {
+  background:color-mix(in srgb,var(--steel) 17%,#160b13);color:white;border-color:var(--steel);
+}
+#panel-riot .riot-weapon[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--steel)}
+.riot-weapon .portrait {width:23%;height:100%;object-fit:contain;filter:drop-shadow(1px 3px 2px #000)}
+.riot-weapon b {display:block;font-size:clamp(14px,1.3vw,17px);line-height:1.04;font-weight:600}
+.riot-weapon small {display:block;color:var(--steel);font:normal clamp(11px,1vw,14px)/1.15 "Share Tech Mono",monospace;margin-top:4px}
+#riot-preview {
+  border:1px solid var(--rule);padding:clamp(12px,1.3vw,21px);position:relative;
+  background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--steel) 17%,transparent),transparent 53%),#100a10;
+  display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;min-width:0;
+}
+#riot-preview .portrait {height:clamp(101px,19vh,190px);width:100%;object-fit:contain;filter:drop-shadow(1px 4px 4px black)}
+#panel-riot h3 {font-size:clamp(22px,2.1vw,30px);margin:0}
+.riot-metrics {display:flex;gap:4px}
+.riot-metrics div {padding:8px 1px;flex:1;background:#ffffff09;border-top:1px solid #c19ead55}
+.riot-metrics strong {font:normal 21px/1.25 var(--display);display:block}
+.riot-metrics small {font:normal 12px "Share Tech Mono",monospace;text-transform:uppercase;color:#d5bfc8}
+#panel-riot .riot-special {color:var(--steel);letter-spacing:.02em;font-size:14px}
+#panel-riot #riot-preview p {font:500 14px/1.25 "Fredoka",Arial,sans-serif;color:#e3d4d7;margin:0}
+.riot-refits {gap:4px;margin-top:auto}
+#panel-riot .riot-refits button {flex:1;padding:6px 4px;font-size:14px}
+#panel-riot #riot-preview .riot-fit-info {color:var(--sub);font-size:13px}
+#panel-riot[data-tab=favors] #riot-choices,#panel-riot[data-tab=pairs] #riot-choices {grid-template-columns:1fr 1fr;gap:8px}
+.riot-patrons {grid-column:1/-1;display:flex;gap:6px}
+#panel-riot .riot-patrons button {
+  display:flex;align-items:center;flex:1;gap:7px;padding:0 6px 0 0;font-size:15px;
+}
+.riot-patrons img,.riot-faces img,.riot-power small img {width:36px;height:40px;object-fit:cover}
+#panel-riot .riot-power {
+  position:relative;text-align:left;padding:12px 15px;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;background:#21161f;gap:4px;border-top:2px solid var(--rank);
+  min-height:clamp(97px,14.3vh,139px);--rank:#f5d9b0;
+}
+#panel-riot .riot-power[data-rank="1"] {--rank:#77dce8}
+#panel-riot .riot-power[data-rank="2"] {--rank:#d5a1ff}
+#panel-riot .riot-power[data-rank="3"] {--rank:#ffcc54}
+#panel-riot .riot-power[aria-pressed=true] {background:#352b18;border-color:var(--acid);color:white}
+#panel-riot .riot-power[aria-pressed=true]::after {content:"✓";position:absolute;right:10px;top:7px;font-weight:bold;color:var(--acid)}
+#panel-riot .riot-power:hover {background:#432334;border-color:var(--rank)}
+.riot-power b {font:normal clamp(19px,1.65vw,24px)/1.15 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.riot-power small {font:bold 12px "Share Tech Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--rank)}
+.riot-power span {font:500 clamp(14px,1.15vw,16px)/1.22 "Fredoka",Arial,sans-serif;color:#f1dfe6}
+#panel-riot .riot-pair {--rank:#ffd65a;min-height:clamp(112px,16vh,146px);padding-left:80px}
+.riot-faces {position:absolute;top:50%;transform:translateY(-50%);left:12px;display:flex}
+.riot-faces img {width:37px;height:54px}
+.riot-faces img+img {margin:22px 0 0 -16px;box-shadow:-2px -2px #1b0c15}
+#panel-riot:not([data-tab=weapons]) #riot-preview {justify-content:flex-start;text-align:left;--steel:#fdbd65}
+.riot-equipped {flex:1;overflow:auto;max-height:clamp(210px,37vh,360px);scrollbar-color:#a76281 #150e13}
+#panel-riot .riot-remove {display:block;text-align:left;border:0;border-bottom:1px solid var(--rule);padding:7px 10px;width:100%}
+.riot-link {display:block;padding:5px 0;text-transform:none;letter-spacing:0;font:600 14px/1.2 "Fredoka",Arial,sans-serif;color:var(--acid)}
+#panel-riot footer {border-top:1px solid var(--rule);margin-top:clamp(11px,2vh,22px);padding-top:clamp(10px,1.65vh,20px)}
+#panel-riot #btn-riot-back {color:var(--sub);background:none;border:none;text-decoration:underline;text-underline-offset:4px;padding:7px}
+#panel-riot #btn-riot-back:hover {color:white}
+#riot-build {flex:1;justify-content:center;color:#e6ced7;font:normal 14px/1.27 "Share Tech Mono",monospace}
+#riot-gold {background:#130c12;color:#ffdc85;font:bold 16px "Share Tech Mono",monospace;padding:5px 8px;width:82px;border:1px solid #916949}
+.riot-purse span {color:#f4c183}
+#panel-riot:not([data-view=weapon]) #riot-body {display:block}
+#panel-riot[data-view=draft] .riot-power {min-height:126px;padding:17px;justify-content:flex-start}
+#panel-riot[data-view=draft] .riot-power small {display:flex;align-items:center;gap:10px}
+#panel-riot[data-view=draft] .riot-perk {--rank:#ff85b6}
+#panel-riot:not([data-view=weapon]) #riot-build {justify-content:space-around;padding:0 10px}
+.riot-loadout b,.riot-winnings {color:#ffcf81;font-size:15px}
+.riot-loadout span,.riot-winnings small {color:var(--sub);display:block;font-size:13px;letter-spacing:0;text-transform:none;margin-top:3px}
+#panel-riot:not([data-view=weapon],[data-view=draft]) #riot-choices {
+  display:block;background:#0d090e99;padding:clamp(14px,3.4vh,38px);text-align:center
+}
+#panel-riot:not([data-view=weapon],[data-view=draft]) .riot-metrics {gap:9px;margin-top:16px}
+#panel-riot:not([data-view=weapon],[data-view=draft]) .riot-metrics strong {font-size:34px}
+#panel-riot #riot-choices p {margin:13px auto 0;color:#e5c9d6}
+#riot-choices .riot-metrics + .riot-label {display:block;margin-top:18px;color:var(--sub)}
+#riot-choices .riot-metrics ~ .riot-metrics {color:var(--sub)}
+@media(max-height:760px) {
+  #panel-riot {--pad:13px;--row:clamp(42px,6.8vh,52px)}
+  #riot-track {margin:7px 0 10px}
+  #panel-riot #riot-track > * {min-height:33px}
+  #panel-riot footer {margin-top:10px;padding-top:9px}
+  #panel-riot #riot-modes button,#panel-riot .riot-primary {font-size:17px;padding:9px 19px}
+  #riot-preview {padding:10px;gap:7px}
+  #riot-preview .portrait {height:14vh}
+  #panel-riot .riot-power {padding:8px 12px}
+  #panel-riot .riot-pair {padding-left:75px}
+  #panel-riot .riot-weapon {gap:5px}
+  .riot-weapon small {margin-top:1px}
+}
+@media(max-height:650px) {
+  #panel-riot {--row:40px;--pad:10px}
+  #panel-riot #riot-title {font-size:29px}
+  #panel-riot #riot-track > * {min-height:26px;padding-block:2px}
+  #panel-riot #riot-copy {margin-top:3px;font-size:14px}
+  #panel-riot footer {position:sticky;bottom:-10px;background:#180e16f7;z-index:2;padding-bottom:6px}
+  #riot-tools {margin-bottom:6px}
+  #riot-choices {gap:4px}
+  #riot-preview .portrait {height:72px}
+}
+@media(max-width:1000px) {
+  #riot-body {grid-template-columns:minmax(0,1fr) 240px;gap:10px}
+  #panel-riot .riot-weapon .portrait {display:none}
+  #panel-riot .riot-patrons img {display:none}
+  #panel-riot .riot-patrons button {padding:6px;justify-content:center}
+  #panel-riot footer {flex-wrap:wrap}
+}
+@media(max-width:820px) {
+  #riot-body {display:block}
+  #riot-preview {margin-top:10px}
+  #riot-tools,#riot-modes,#riot-actions {flex-wrap:wrap}
+  #riot-track span {font-size:12px}
+  #panel-riot .riot-pair {padding-left:12px}
+  .riot-faces {display:none}
+}
