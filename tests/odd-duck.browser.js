@@ -1,0 +1,222 @@
+// CHROMIUM_PATH=/path/to/chromium node --test tests/odd-duck.browser.js
+// By default all traffic is local. ODD_DUCK_LIVE_ROOMS=1 uses a disposable
+// live room. ODD_DUCK_LIVE_SITE=1 also tests the published Pages frontend.
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const {chromium}=require("playwright");
+const {roomStore,website}=require("./odd-duck-db.js");
+const liveSite=!!process.env.ODD_DUCK_LIVE_SITE;
+const liveAPI=liveSite || !!process.env.ODD_DUCK_LIVE_ROOMS;
+const game=website+"/odd-duck/";
+const errors=[];
+const onScreen=(p,key)=>p.waitForSelector('body[data-screen="'+key+'"]');
+const idle=p=>p.waitForSelector("#app:not([aria-busy])");
+async function tap(p,selector) {
+  await idle(p);
+  // Allow the handoff guard to elapse.
+  await p.waitForTimeout(285);
+  await p.locator(selector).first().tap();
+  await idle(p);
+}
+const act=(p,key)=>tap(p,'[data-do="'+key+'"]');
+const all=(pages,fn)=>Promise.all(pages.map(fn));
+const shot=async(p,label)=>{
+  if(process.env.DUCK_SHOTS) await p.screenshot({path:path.join(process.env.DUCK_SHOTS,label+".png"),fullPage:true});
+};
+const names=["Muffin","Socks","Beans"];
+async function checkDeal(pages) {
+  const cards=await all(pages,async p=>{
+    await onScreen(p,"deal");
+    await act(p,"flip");
+    await p.waitForSelector(".secret");
+    return await p.locator(".odd").count()?null:await p.innerText(".secret h1");
+  });
+  assert.equal(cards.filter(x=>!x).length,1);
+  assert.equal(new Set(cards.filter(Boolean)).size,1);
+  return {word:cards.find(Boolean),odd:cards.indexOf(null)};
+}
+
+test("Odd Duck on phones",async t=>{
+  const browser=await chromium.launch({
+    executablePath:process.env.CHROMIUM_PATH,
+    ...(liveAPI && process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{})
+  });
+  t.after(()=>browser.close());
+  const store=liveAPI?null:await roomStore(t);
+  async function phone(width=390) {
+    const p=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
+    p.setDefaultTimeout(liveAPI?20000:7500);
+    p.on("pageerror",e=>errors.push(e.message));
+    p.on("console",msg=>{if(msg.type()==="error")console.error(msg.text())});
+    p.on("requestfailed",req=>console.error(new URL(req.url()).pathname,req.failure().errorText));
+    await p.route("**/*",async route=>{
+      const req=route.request(),url=new URL(req.url());
+      if (url.origin===website) {
+        if (liveSite) return route.continue();
+        return route.fulfill({path:path.join(__dirname,"..",url.pathname,url.pathname.endsWith("/")?"index.html":"")});
+      }
+      if(url.pathname==="/api/room") {
+        if (liveAPI) return route.continue();
+        const r=await store.send(JSON.parse(req.postData()),req.headers().origin);
+        return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
+      }
+      return route.abort();
+    });
+    return p;
+  }
+  await t.test("site has both games and one phone hides cards and ballots between hands",async()=>{
+    const p=await phone(320);
+    try {
+      await p.goto(website+"/");
+      assert.equal(await p.getAttribute(".cover a.play","href"),"gladiator/");
+      await p.tap(".party-shortcut");
+      await onScreen(p,"home");
+      await act(p,"help");
+      await p.tap("#popup [data-do=dismiss]");
+      await act(p,"pass");
+      await act(p,"add");
+      await act(p,"delete");
+      for (let i=0;i<3;i++) await p.locator(".name-field input").nth(i).fill(names[i]);
+      await p.check("[name=silly]");
+      await tap(p,"[type=submit]");
+      const cards=[];
+      for(let i=0;i<3;i++) {
+        assert.equal(await p.innerText("h1"),"Pass to "+names[i]);
+        assert.equal(await p.locator(".secret").count(),0);
+        await act(p,"flip");
+        const heading=await p.innerText(".secret h1");
+        if (i===0) {
+          await p.reload();
+          await onScreen(p,"deal");
+          assert.equal(await p.locator(".secret").count(),0);
+          await act(p,"flip");
+          assert.equal(await p.innerText(".secret h1"),heading);
+        }
+        cards.push(await p.locator(".odd").count()?null:heading);
+        await act(p,"ready");
+      }
+      assert.equal(cards.filter(x=>!x).length,1);
+      assert.equal(new Set(cards.filter(Boolean)).size,1);
+      await onScreen(p,"clue");
+      assert.match(await p.innerText("h1"),/goes first!/);
+      assert.ok(await p.innerText(".twist"));
+      for (let i=0;i<3;i++) await act(p,"next");
+      for (let i=0;i<3;i++) {
+        await onScreen(p,"vote");
+        assert.equal(await p.innerText("h1"),"Pass to "+names[i]);
+        assert.equal(await p.locator(".ballot").count(),0);
+        await act(p,"hand");
+        await tap(p,'[data-do=pick][data-id="'+((i+1)%3+1)+'"]');
+        await act(p,"vote");
+      }
+      assert.match(await p.innerText("main"),/tie lets the imposter escape/);
+      await act(p,"start");
+      await onScreen(p,"deal");
+      assert.equal(await p.locator(".secret").count(),0);
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
+      await act(p,"manage");
+      await act(p,"abort");
+      await act(p,"reset");
+      await tap(p,"[type=submit]");
+      await onScreen(p,"deal");
+      const saved=await p.evaluate(()=>JSON.parse(sessionStorage.getItem("odd-duck:pass")));
+      assert.equal(saved.round,3);
+      assert.equal(Object.values(saved.scores).reduce((x,y)=>x+y),2);
+    } finally {await p.close()}
+  });
+  await t.test("three phones join by code and link, rejoin, take turns, vote, steal and replay",async()=>{
+    const pages=await Promise.all([phone(390),phone(360),phone(412)]);
+    const [host,a,b]=pages;
+    try {
+      await host.goto(game);
+      await act(host,"create");
+      await host.fill("[name=player]",names[0]);
+      await tap(host,"[type=submit]");
+      assert.equal(await host.locator(".form-error").count(),0,await host.innerText("main"));
+      await onScreen(host,"lobby");
+      const code=await host.innerText(".pin");
+      assert.match(code,/^[A-Z]{5}$/);
+      assert.equal(host.url(),game+"?room="+code);
+      await act(host,"invite");
+      await host.waitForSelector("#qr[width]");
+      await shot(host,"invite");
+      await host.tap("#popup [data-do=dismiss]");
+      // Two rapid changes before the first save request returns.
+      await host.evaluate(()=>{
+        document.querySelector('[name=silly]').click();
+        document.querySelector('[name=steal]').click();
+      });
+      await idle(host);
+      await host.selectOption("select","chaos");
+      await idle(host);
+      await a.goto(game);
+      await act(a,"join");
+      await a.fill("#room-code",code.toLowerCase());
+      await b.goto(host.url());
+      assert.equal(await b.inputValue("#room-code"),code);
+      for(const [i,p] of [a,b].entries()){
+        await p.fill("[name=player]",names[i+1]);
+        await tap(p,"[type=submit]");
+        await onScreen(p,"lobby");
+        assert.match(await p.innerText(".guest-settings"),/Pure chaos.*Silly rules.*Last quack/);
+      }
+      await host.waitForSelector("[data-do=start]:enabled");
+      await shot(host,"lobby");
+      await act(host,"start");
+      const {odd,word}=await checkDeal(pages);
+      await shot(pages[odd],"imposter");
+      await b.reload();
+      await onScreen(b,"deal");
+      assert.equal(await b.locator(".secret").count(),0);
+      await act(b,"flip");
+      assert.equal(await b.innerText(".secret h1"),odd===2?"You’re the imposter!":word);
+      await all(pages,p=>act(p,"ready"));
+      await all(pages,p=>onScreen(p,"clue"));
+      const orders=await all(pages,p=>p.innerText(".order"));
+      assert.equal(new Set(orders).size,1);
+      await shot(host,"clue");
+      for(let turn=0;turn<3;turn++){
+        await all(pages,p=>p.getByText("Clue "+(turn+1)+" of 3",{exact:true}).waitFor());
+        const speaker=await host.innerText("h1");
+        if (!turn) assert.match(speaker,/goes first!/);
+        const i=names.findIndex(n=>speaker.startsWith(n+" "));
+        assert.ok(i>=0);
+        await act(pages[i],"next");
+      }
+      await all(pages,async(p,i)=>{
+        await onScreen(p,"vote");
+        assert.equal(await p.locator(".option").count(),2);
+        const target=i===odd?(odd+1)%3:odd;
+        await tap(p,'[data-do=pick][data-id="'+(target+1)+'"]');
+        await act(p,"vote");
+      });
+      await all(pages,p=>onScreen(p,"guess"));
+      for(const [i,p] of pages.entries()) assert.equal(await p.locator(".option").count(),i===odd?6:0);
+      await pages[odd].getByText(word,{exact:true}).tap();
+      await act(pages[odd],"guess");
+      await all(pages,p=>onScreen(p,"result"));
+      await shot(host,"result");
+      const scores=await all(pages,p=>p.innerText("table"));
+      assert.equal(new Set(scores).size,1);
+      assert.match(await host.innerText("main"),/correct guess stole the win/);
+      await act(host,"start");
+      const second=await checkDeal(pages);
+      assert.notEqual(second.word,word);
+      await act(host,"manage");
+      await act(host,"abort");
+      await act(host,"reset");
+      for (const p of [b,a,host]) {
+        await onScreen(p,"lobby");
+        await act(p,"manage");
+        await act(p,"leave");
+        await act(p,"exit");
+        await onScreen(p,"home");
+      }
+      assert.deepEqual(errors,[]);
+    } catch(e) {
+      for (const p of pages) console.error((await p.innerText("body")).slice(0,480));
+      throw e;
+    } finally {await all(pages,p=>p.close())}
+  });
+});

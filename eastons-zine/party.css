@@ -1,0 +1,74 @@
+.duck-link{color:#80deff}
+.party-shortcut{display:none}
+.party{
+  color:#10293b;position:relative;isolation:isolate;overflow:hidden;
+  background:url(../odd-duck/clouds.svg) center 20% / max(850px,100%) 64% no-repeat,linear-gradient(#70dbff,#bcf5ff 84%);
+  border-bottom:5px solid var(--ink)
+}
+.party::before,.party::after{content:"";position:absolute;inset:0;z-index:-1}
+.party::before{
+  background:repeating-conic-gradient(from -5deg at 74% 57%,#fff3 0deg 10deg,transparent 10.3deg 21deg);
+  mask-image:radial-gradient(ellipse at 75% 56%,black,transparent 65%)
+}
+.party::after{
+  top:74%;background:url(../odd-duck/wave.svg) center top/640px 42px repeat-x,
+    url(../odd-duck/glints.svg) center 20px/740px auto repeat-x,
+    linear-gradient(transparent 40px,#31c5ee 40px,#23b7ed)
+}
+.party .wrap{display:grid;grid-template-columns:48% 52%;align-items:center;padding:clamp(36px,3.8vw,60px) 0}
+.party h2{margin:12px 0 17px;transform:rotate(-3deg)}
+.party h2 img,.pond-flock{width:100%;display:block;height:auto}
+.party h2 img{max-width:480px}
+.party p{font-weight:600;max-width:44ch;text-wrap:pretty}
+.party .play:before{background:#ffda3c}
+.party .play:after{background:var(--ink)}
+.party .play:hover:before{background:var(--lime)}
+.pond-flock{position:relative;top:6%}
+@media(min-width:801px) and (max-width:1110px){
+  .party .platform{font-size:10px}
+  .party .actions{gap:12px}
+  .party .tag{font-size:12px}
+  .pond-flock{top:13%}
+  .party:after{top:70%}
+  .top nav{gap:1.9vw}
+}
+@media(max-width:800px){
+  .party-shortcut{display:flex;align-items:center;gap:8px;justify-content:center;background:#80deff;color:var(--ink);font:14px var(--bold);padding:9px;text-transform:uppercase}
+  .party-shortcut span{font:700 12px var(--mono);padding-left:9px;border-left:2px solid var(--ink)}
+  .party .wrap{display:flex;flex-direction:column;gap:20px;text-align:center}
+  .party .actions,.party .tag{justify-content:center}
+  .party h2 img,.party p{margin:auto}
+  .party .actions{gap:19px}
+  .party .platform{font-size:11px;text-align:left}
+  .party .tag{font-size:clamp(10px,3vw,14px);gap:6px}
+  .party .tag:before{width:26px}
+  .party::after{top:auto;height:18vw;max-height:100px}
+  .pond-flock{width:min(100%,420px)}
+}
+@media(max-width:486px){
+  .party .actions{flex-direction:column}
+  .party .play{width:100%}
+  .party .platform{font-size:12px;text-align:center}
+  .party::after{height:24vw}
+}
+
+/* Keep the original game controls and the new game link in reach on phones. */
+.cover .actions{flex-wrap:wrap;gap:18px 14px}
+.cover .platform{flex-basis:100%;font-size:11px;gap:8px}
+.cover .platform svg{width:32px;height:18px}
+.cover .comic-ghost{text-align:center}
+@media(max-width:1150px){
+  .cover .actions{display:grid;grid-template-columns:1fr 1fr}
+  .cover .platform{grid-column:1/-1}
+  .cover .comic-ghost{padding:10px;font-size:14px}
+  .cover .play{padding:17px 9px;gap:8px}
+}
+@media(min-width:801px) and (max-width:1090px){
+  .top nav{gap:1.5vw}
+  .top .brand{font-size:2.2vw}
+  .top nav a{font-size:1.25vw;white-space:nowrap}
+}
+@media(max-width:365px){
+  .cover .play{font-size:14px}
+  .cover .comic-ghost{font-size:13px}
+}
