@@ -1,4 +1,4 @@
-/* Rome Wants Blood · First Edition Sunday comic
+/* Rome Wants Blood · Sunday comics (#1–#2)
    Extends zine.css palette/fonts. Paths relative to eastons-zine/. */
 
 .comic-body{overflow-x:clip}
@@ -64,6 +64,15 @@
 .comic-actions .ghost:hover,.comic-ghost:hover{background:var(--paper);color:var(--ink)}
 .comic-actions .play{transform:rotate(-1.5deg)}
 
+.strip-jump{
+  display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:22px;
+  font:700 13px/1.35 var(--mono);letter-spacing:.06em;text-transform:uppercase;
+}
+.strip-jump a{
+  color:var(--lime);text-decoration:underline;text-underline-offset:4px;
+}
+.strip-jump a:hover{color:var(--paper)}
+
 /* —— Bright Sunday paper stage —— */
 .comic-stage{
   position:relative;isolation:isolate;
@@ -82,6 +91,14 @@
   opacity:.55;
 }
 .strip-frame{max-width:960px}
+.strip-block{
+  scroll-margin-top:18px;
+}
+.strip-block + .strip-block{
+  margin-top:clamp(40px,5vw,72px);
+  padding-top:clamp(28px,3.5vw,44px);
+  border-top:3px dashed #c4b8a4;
+}
 .strip-meta{
   text-align:center;margin:0 auto clamp(18px,2.4vw,28px);
   max-width:42ch;
@@ -116,6 +133,7 @@
   padding:clamp(10px,1.6vw,18px);
   transform:rotate(-.35deg);
 }
+.sunday-sheet.sheet-tilt{transform:rotate(.4deg)}
 .sunday-sheet::before{
   content:'';position:absolute;inset:4px;border:1px solid #cfc6b4;pointer-events:none;z-index:1;
 }
@@ -222,7 +240,8 @@
 @media(max-width:800px){
   .issue-strip{font-size:11px}
   .issue-strip b{font-size:12px}
-  .sunday-sheet{
+  .sunday-sheet,
+  .sunday-sheet.sheet-tilt{
     border-width:4px;
     box-shadow:5px 5px 0 #000000aa, 8px 8px 0 var(--pink);
     padding:8px;
