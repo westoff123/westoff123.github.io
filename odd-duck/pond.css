@@ -129,8 +129,15 @@ dialog .players li{min-height:48px}
 .card-back .duck{width:124px;filter:drop-shadow(0 5px 0 #10293b38)}
 .secret{background:#fff0a8}
 .secret.odd{background:#ffb6b1}
-.secret .duck{width:74px;margin-bottom:0}
+.secret .duck{width:66px;margin-bottom:0}
 .secret p{max-width:28ch}
+.category{background:#d6f4ff;display:flex;align-items:center;justify-content:center;gap:4px 9px;flex-wrap:wrap;padding:8px 14px;border-radius:16px;line-height:1.2;max-width:100%}
+.category span{font-weight:800;color:#315465;font-size:.875rem;letter-spacing:.045em;text-transform:uppercase}
+.category strong{font:1.1rem/1.2 var(--title)}
+.secret .category{background:#ffffffb8;width:100%;padding-inline:8px}
+.sheet>.category{margin:0 auto 16px;width:fit-content}
+.random-pick{color:#18634b}
+[data-screen=clue] .eyebrow{font-size:.875rem;letter-spacing:.055em}
 .order{display:flex;gap:6px;list-style:none;justify-content:center;flex-wrap:wrap;margin:18px 0 0}
 .order li{display:flex;align-items:center;gap:4px;min-width:0;background:#e8f2f3;padding:6px 10px;border-radius:20px;font-size:.93rem;font-weight:700}
 .order .done{color:#457071}
@@ -166,6 +173,10 @@ td:last-child{font:1.1rem var(--title)}
   .meta{font-size:.98rem}
 }
 @media(max-width:359px){
+  [data-screen=clue] .eyebrow{letter-spacing:0}
+  .secret{padding:14px 10px;gap:10px}
+  .secret .duck{width:52px}
+  .secret h1{font-size:1.55rem}
   header{padding-inline:10px}
   .brand{font-size:.96rem}
   header .small{padding:5px 9px}

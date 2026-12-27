@@ -2,7 +2,7 @@ const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const {roomStore,website}=require("./odd-duck-db.js");
 const {act,addPlayer,card,newGame,view}=require("../odd-duck/game.mjs");
-const {words,twists}=require("../odd-duck/words.mjs");
+const {decks,words,twists}=require("../odd-duck/words.mjs");
 const {seatKey}=require("../odd-duck/room.mjs");
 
 function flock(n=3) {
@@ -12,22 +12,30 @@ function flock(n=3) {
   return {g,ids,move};
 }
 test("unique packs, no repeated cards until a pack runs out, one imposter and a new first speaker",()=>{
-  assert.equal(new Set(Object.values(words).flat()).size,240);
+  assert.equal(new Set(Object.values(words).flat().map(w=>w.toLowerCase())).size,240);
+  assert.equal(Object.keys(words).length,16);
+  assert.deepEqual(Object.keys(decks),["mix",...Object.keys(words)]);
+  assert.ok(words.groups.includes("A Murder of Crows"));
+  assert.ok(words.animals.includes("Jumbo Shrimp"));
+  assert.ok(words.emotions.includes("Melancholy"));
+  assert.ok(words.fantasy.includes("Unicorn"));
   assert.equal(new Set(twists).size,16);
   const {g,ids,move}=flock(12);
   assert.throws(()=>addPlayer(g,"Extra duck"),/12/);
   for (const deck of Object.keys(words)) {
-    assert.equal(words[deck].length,40);
+    assert.equal(words[deck].length,15);
     move(g.host,"settings",{deck,silly:true,steal:false});
     const seen=new Set();
-    for(let i=0;i<40;i++) {
+    for(let i=0;i<words[deck].length;i++) {
       const {first,twist}=g;
       move(g.host,"start");
       const cards=ids.map(id=>card(g,id));
       assert.equal(cards.filter(c=>c.imposter).length,1);
-      assert.deepEqual(cards.find(c=>c.imposter),{imposter:true});
+      assert.deepEqual(cards.find(c=>c.imposter),{imposter:true,category:decks[deck]});
+      assert.ok(cards.every(c=>c.category===decks[deck]));
       assert.equal(cards.filter(c=>c.word===g.play.word).length,11);
       assert.deepEqual(new Set(g.play.order),new Set(ids));
+      assert.equal(g.first,g.play.order[0]);
       assert.notEqual(first,g.first);
       assert.notEqual(twist,g.twist);
       seen.add(g.play.word);
@@ -35,6 +43,69 @@ test("unique packs, no repeated cards until a pack runs out, one imposter and a 
     }
     assert.deepEqual(seen,new Set(words[deck]));
   }
+});
+test("all categories reveals the correct hint and offers six matching choices for every word",()=>{
+  const {g,ids,move}=flock();
+  move(g.host,"settings",{deck:"mix",silly:false,steal:true});
+  const seen=new Set();
+  for(let i=0;i<240;i++) {
+    move(g.host,"start");
+    const {word,imposter,order,deck}=g.play;
+    assert.ok(words[deck].includes(word));
+    seen.add(word);
+    for (const id of ids) {
+      const before=view(g,id);
+      assert.equal(before.order,undefined);
+      assert.equal(before.word,undefined);
+      assert.equal(before.category,decks[deck]);
+      assert.equal(card(g,id).category,decks[deck]);
+      move(id,"ready");
+    }
+    for (const [turn,id] of order.entries()) move(id,"next",{turn});
+    for (const id of ids) move(id,"vote",{target:id===imposter?ids.find(x=>x!==id):imposter});
+    const {choices,category}=view(g,imposter);
+    assert.equal(category,decks[deck]);
+    assert.equal(new Set(choices).size,6);
+    assert.ok(choices.includes(word) && choices.every(w=>words[deck].includes(w)));
+    move(imposter,"guess",{target:word});
+    assert.equal(view(g,g.host).category,category);
+  }
+  assert.equal(seen.size,240);
+});
+test("all seats can start including the imposter, and a rejoin cannot change the order",t=>{
+  let value=0;
+  t.mock.method(crypto,"getRandomValues",array=>array.fill(value));
+  for(const n of [3,6,12]) {
+    const firsts=new Set();
+    for(let i=0;i<n;i++) {
+      const {g,ids,move}=flock(n);
+      value=Math.floor((i+0.5)*2**32/n);
+      move(g.host,"start");
+      firsts.add(g.first);
+      assert.equal(g.first,g.play.imposter);
+      for(const id of ids) move(id,"ready");
+      for(const id of ids) assert.deepEqual(view(structuredClone(g),id).order,g.play.order);
+    }
+    assert.equal(firsts.size,n);
+  }
+});
+test("an in-progress round with a retired pack can finish, then deal from the new categories",()=>{
+  const {g,ids,move}=flock();
+  g.options={deck:"chaos",silly:false,steal:true};
+  g.phase="deal";
+  g.round=2;
+  g.play={word:"Haunted toaster",imposter:"2",order:ids,turn:0,ready:[],votes:{}};
+  assert.equal(card(g,"1").word,"Haunted toaster");
+  assert.equal(card(g,"2").word,undefined);
+  for(const id of ids) move(id,"ready");
+  for(const [turn,id] of ids.entries()) move(id,"next",{turn});
+  for(const id of ids) move(id,"vote",{target:id==="2"?"1":"2"});
+  assert.ok(view(g,"2").choices.includes("Haunted toaster"));
+  move("2","guess",{target:"Haunted toaster"});
+  move("1","start");
+  assert.equal(g.scores["2"],2);
+  assert.equal(g.options.deck,"mix");
+  assert.ok(words[g.play.deck].includes(g.play.word));
 });
 test("host controls, nicknames, stale moves, clue turns, locked ballots and scoring",()=>{
   const {g,ids,move}=flock(2);
@@ -126,6 +197,12 @@ test("independent seats, simultaneous joins, secret cards, blind ballots and con
   const imp=cards.findIndex(x=>x.card.imposter);
   assert.notEqual(imp,-1);
   const word=cards.find(x=>!x.card.imposter).card.word;
+  const category=decks[Object.keys(words).find(key=>words[key].includes(word))];
+  assert.ok(category);
+  for(const reply of cards) {
+    assert.equal(reply.card.category,category);
+    assert.equal(reply.state.category,category);
+  }
   assert.equal(cards.filter(x=>x.card.word===word).length,5);
   assert.equal(JSON.stringify(cards[imp]).includes(word),false);
   const checkPrivate=data=>{

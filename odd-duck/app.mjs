@@ -1,5 +1,5 @@
-import {act,addPlayer,card,cleanName,defaults,limit,newGame,view} from "./game.mjs";
-import {decks} from "./words.mjs";
+import {act,addPlayer,card,cleanName,defaults,limit,newGame,view} from "./game.mjs?v=categories";
+import {allWords,decks,words} from "./words.mjs?v=categories";
 import {read,write,request,seatKey} from "./room.mjs";
 
 const app=document.querySelector("#app");
@@ -47,8 +47,8 @@ function howTo() {
   dialog("help","How to play",`
     <ol class="rules">
       <li><strong>Gather your flock.</strong> Get 3–12 players together. Start a room and share the code, or pass one phone.</li>
-      <li><strong>Peek in private.</strong> Everyone gets the same word except one imposter. Hide your screen when you’re ready.</li>
-      <li><strong>Give one clue aloud.</strong> Follow the order on your phone. Hint at the word without saying it. The imposter bluffs.</li>
+      <li><strong>Peek in private.</strong> Everyone sees the category. The flock also gets a secret word or phrase. The imposter uses the category to bluff.</li>
+      <li><strong>Give one clue aloud.</strong> When everyone’s ready, the game names a random first speaker. Take turns giving one-word clues without saying the answer.</li>
       <li><strong>Discuss and vote.</strong> Pick the duck you suspect. The most votes catches the imposter. A tie or a wrong pick lets them escape.</li>
     </ol>
     <p>The flock earns 1 point each for a catch. An escaping imposter gets 2. Turn on <b>Last quack</b> for one chance to steal the win by guessing the word.</p>
@@ -94,7 +94,7 @@ function optionsPanel(values,editable=true) {
     ["steal","Last quack","A caught imposter gets one guess to steal the win."]];
   if (!editable) return `<p class="guest-settings">${decks[values.deck]}${settings.filter(([id])=>values[id]).map(([,title])=>" · "+title).join("")}</p>`;
   return `<fieldset class="settings"><legend>Game options</legend>
-    <label class="deck">Word pack<select name="deck">${Object.entries(decks).map(([id,label])=>`<option value="${id}" ${values.deck===id?"selected":""}>${label} · ${id==="mix"?240:40}</option>`).join("")}</select></label>
+    <label class="deck">Category<select name="deck">${Object.entries(decks).map(([id,label])=>`<option value="${id}" ${values.deck===id?"selected":""}>${label} · ${(words[id] ?? allWords).length}</option>`).join("")}</select></label>
     ${settings.map(([id,title,desc])=>`<label class="switch-row"><span><b>${title}</b><small>${desc}</small></span><input type="checkbox" name="${id}" ${values[id]?"checked":""}></label>`).join("")}
   </fieldset>`;
 }
@@ -153,31 +153,44 @@ function lobby() {
 function hiddenCard() {
   const ready=state.ready.length;
   if (!local && state.ready.includes(state.me)) {
-    return `${duck}<h1>Card hidden</h1><p>Keep it to yourself. The first speaker will appear when everyone’s ready.</p>
+    return `${duck}<h1>Card hidden</h1><p>Everyone will see who goes first when all the cards are hidden.</p>
       <p class="count">${ready} of ${state.players.length} ready</p>
       ${button(icon("eye")+"Peek again","peek","plain")}`;
   }
-  if (privateCard) return `${secret(privateCard)}${button(local?"Hide & pass":"Hide & ready","ready")}`;
+  if (privateCard) {
+    const label=local ? (ready+1===state.players.length?"Hide & see who starts":"Hide & pass") : "Hide & ready";
+    return secret(privateCard)+button(label,"ready");
+  }
   return `<h1>${local?"Pass to "+name(state.me):"Your secret card"}</h1>
     <p>${local?"Only "+name(state.me)+" should look.":"Keep your screen to yourself."}</p>
     <button data-do="flip" class="card-back">${duck}<span>Tap to reveal</span></button>
     <p class="count">${ready} of ${state.players.length} ready</p>`;
 }
 
+function categoryTag(label) {
+  return label ? `<div class="category"><span>Category</span><strong>${esc(label)}</strong></div>` : "";
+}
+
 function secret(data) {
   return `<div class="secret ${data.imposter?"odd":""}">
     <p class="eyebrow">For ${name(state.me)} only</p>
-    ${duck}<h1>${data.imposter?"You’re the imposter!":esc(data.word)}</h1>
-    <p>${data.imposter?"You get no word. Listen, bluff and blend in.":"This is the word. Hint at it without saying it."}</p>
+    ${duck}${categoryTag(data.category)}
+    <h1>${data.imposter?"You’re the imposter!":esc(data.word)}</h1>
+    <p>${data.imposter?"Bluff with a clue that fits the category.":"Keep this secret. Hint at it with just one word."}</p>
   </div>`;
+}
+
+function speakerLine() {
+  const speaker=state.players.find(p=>p.id===state.order[state.turn]);
+  return speaker.name+(state.turn===0?" goes first!":" is up!");
 }
 
 function clue() {
   const who=state.order[state.turn],first=state.turn===0,yours=!local && who===state.me;
   const speaker=state.players.find(p=>p.id===who);
-  return `<p class="eyebrow">Clue ${state.turn+1} of ${state.order.length}</p>
+  return `<p class="eyebrow">${first?'<span class="random-pick">Random pick · </span>':""}<span>Clue ${state.turn+1} of ${state.order.length}</span></p>
     ${avatar(speaker,true)}
-    <h1>${name(who)}${first?" goes first!":" is up!"}</h1>
+    <h1>${esc(speakerLine())}</h1>
     <p>${yours?"That’s you! ":""}Give a one-word clue out loud.</p>
     ${state.twist?`<div class="twist"><b>Silly rule</b> ${esc(state.twist)}</div>`:""}
     <ol class="order">${state.order.map((id,i)=>`<li class="${i===state.turn?"now":i<state.turn?"done":""}">${i<state.turn?icon("check"):i+1} ${name(id)}</li>`).join("")}</ol>
@@ -245,6 +258,7 @@ function render() {
       ${button(icon("group")+(local?"Players":credentials.code),"manage","plain")}
     </div>
     ${takeover?button("Host offline · Take over","takeover","small"):""}
+    ${state.phase==="deal"?"":categoryTag(state.category)}
     ${body}
   </section>`);
   if (modal==="manage") manage();
@@ -527,9 +541,8 @@ async function handle(btn) {
     case "skip": return confirmAction("Skip "+name(state.order[state.turn])+"?","The next player will get the turn.","Skip turn","next");
     case "next": hideModal();return move("next",{turn:state.turn});
     case "announce": {
-      const player=state.players.find(p=>p.id===state.order[state.turn]);
       speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance(player.name+(state.turn===0?" goes first!":" is up!")));
+      speechSynthesis.speak(new SpeechSynthesisUtterance(speakerLine()));
       return;
     }
     case "hand": handed=true;render();return;

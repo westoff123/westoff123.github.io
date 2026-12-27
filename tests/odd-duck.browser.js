@@ -6,6 +6,7 @@ const assert=require("node:assert/strict");
 const path=require("node:path");
 const {chromium}=require("playwright");
 const {roomStore,website}=require("./odd-duck-db.js");
+const {words,decks}=require("../odd-duck/words.mjs");
 const liveSite=!!process.env.ODD_DUCK_LIVE_SITE;
 const liveAPI=liveSite || !!process.env.ODD_DUCK_LIVE_ROOMS;
 const game=website+"/odd-duck/";
@@ -30,11 +31,26 @@ async function checkDeal(pages) {
     await onScreen(p,"deal");
     await act(p,"flip");
     await p.waitForSelector(".secret");
+    assert.equal(await p.innerText(".secret .category strong"),decks.groups);
     return await p.locator(".odd").count()?null:await p.innerText(".secret h1");
   });
   assert.equal(cards.filter(x=>!x).length,1);
   assert.equal(new Set(cards.filter(Boolean)).size,1);
+  assert.ok(words.groups.includes(cards.find(Boolean)));
+  assert.ok(!(await pages[cards.indexOf(null)].innerText("body")).includes(cards.find(Boolean)));
   return {word:cards.find(Boolean),odd:cards.indexOf(null)};
+}
+
+async function firstSpeaker(pages) {
+  const names=await all(pages,async p=>{
+    await onScreen(p,"clue");
+    const first=await p.innerText(".order li:first-child");
+    const line=await p.innerText("h1");
+    assert.equal(line,first.slice(2)+" goes first!");
+    return line;
+  });
+  assert.equal(new Set(names).size,1);
+  return names[0];
 }
 
 test("Odd Duck on phones",async t=>{
@@ -78,14 +94,20 @@ test("Odd Duck on phones",async t=>{
       await act(p,"add");
       await act(p,"delete");
       for (let i=0;i<3;i++) await p.locator(".name-field input").nth(i).fill(names[i]);
+      assert.equal(await p.locator("select option").count(),17);
+      assert.equal(await p.inputValue("select"),"mix");
       await p.check("[name=silly]");
       await tap(p,"[type=submit]");
       const cards=[];
+      let category;
       for(let i=0;i<3;i++) {
         assert.equal(await p.innerText("h1"),"Pass to "+names[i]);
         assert.equal(await p.locator(".secret").count(),0);
         await act(p,"flip");
         const heading=await p.innerText(".secret h1");
+        category ??= await p.innerText(".category strong");
+        assert.equal(await p.innerText(".category strong"),category);
+        if (!await p.locator(".odd").count()) assert.ok(words[Object.keys(decks).find(k=>decks[k]===category)].includes(heading));
         if (i===0) {
           await p.reload();
           await onScreen(p,"deal");
@@ -98,8 +120,11 @@ test("Odd Duck on phones",async t=>{
       }
       assert.equal(cards.filter(x=>!x).length,1);
       assert.equal(new Set(cards.filter(Boolean)).size,1);
-      await onScreen(p,"clue");
-      assert.match(await p.innerText("h1"),/goes first!/);
+      const first=await firstSpeaker([p]);
+      assert.equal(await p.innerText(".category strong"),category);
+      await p.evaluate(()=>{window.speechSynthesis.speak=msg=>{window.spoken=msg.text}});
+      await act(p,"announce");
+      assert.equal(await p.evaluate(()=>window.spoken),first);
       assert.ok(await p.innerText(".twist"));
       for (let i=0;i<3;i++) await act(p,"next");
       for (let i=0;i<3;i++) {
@@ -148,7 +173,7 @@ test("Odd Duck on phones",async t=>{
         document.querySelector('[name=steal]').click();
       });
       await idle(host);
-      await host.selectOption("select","chaos");
+      await host.selectOption("select","groups");
       await idle(host);
       await a.goto(game);
       await act(a,"join");
@@ -159,23 +184,29 @@ test("Odd Duck on phones",async t=>{
         await p.fill("[name=player]",names[i+1]);
         await tap(p,"[type=submit]");
         await onScreen(p,"lobby");
-        assert.match(await p.innerText(".guest-settings"),/Pure chaos.*Silly rules.*Last quack/);
+        assert.match(await p.innerText(".guest-settings"),/Groups of Animals.*Silly rules.*Last quack/);
       }
       await host.waitForSelector("[data-do=start]:enabled");
       await shot(host,"lobby");
       await act(host,"start");
       const {odd,word}=await checkDeal(pages);
       await shot(pages[odd],"imposter");
+      await shot(pages[(odd+1)%3],"word");
       await b.reload();
       await onScreen(b,"deal");
       assert.equal(await b.locator(".secret").count(),0);
       await act(b,"flip");
       assert.equal(await b.innerText(".secret h1"),odd===2?"You’re the imposter!":word);
       await all(pages,p=>act(p,"ready"));
-      await all(pages,p=>onScreen(p,"clue"));
+      const first=await firstSpeaker(pages);
+      await all(pages,async p=>assert.equal(await p.innerText(".category strong"),decks.groups));
       const orders=await all(pages,p=>p.innerText(".order"));
       assert.equal(new Set(orders).size,1);
       await shot(host,"clue");
+      await act(pages[odd],"peek");
+      assert.equal(await pages[odd].innerText("#popup .category strong"),decks.groups);
+      assert.ok(!(await pages[odd].innerText("#popup")).includes(word));
+      await pages[odd].tap("#popup [data-do=dismiss]");
       for(let turn=0;turn<3;turn++){
         await all(pages,p=>p.getByText("Clue "+(turn+1)+" of 3",{exact:true}).waitFor());
         const speaker=await host.innerText("h1");
@@ -193,6 +224,8 @@ test("Odd Duck on phones",async t=>{
       });
       await all(pages,p=>onScreen(p,"guess"));
       for(const [i,p] of pages.entries()) assert.equal(await p.locator(".option").count(),i===odd?6:0);
+      for(const s of await pages[odd].locator(".option").allTextContents()) assert.ok(words.groups.includes(s));
+      await shot(pages[odd],"last-quack");
       await pages[odd].getByText(word,{exact:true}).tap();
       await act(pages[odd],"guess");
       await all(pages,p=>onScreen(p,"result"));
@@ -203,6 +236,8 @@ test("Odd Duck on phones",async t=>{
       await act(host,"start");
       const second=await checkDeal(pages);
       assert.notEqual(second.word,word);
+      await all(pages,p=>act(p,"ready"));
+      assert.notEqual(await firstSpeaker(pages),first);
       await act(host,"manage");
       await act(host,"abort");
       await act(host,"reset");

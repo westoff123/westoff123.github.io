@@ -1,4 +1,4 @@
-import {decks, words, twists} from "./words.mjs";
+import {allWords, decks, words, twists} from "./words.mjs?v=categories";
 
 export const limit = 12;
 export const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -55,10 +55,19 @@ function reset(game) {
   delete game.play;
 }
 
+// Older rooms and pass-around tabs may still have a dealt word from the
+// original packs. Keep their round intact until the next deal.
+const retired={everyday:"Everyday things",chaos:"Pure chaos",drama:"Awkward moments"};
+function category(game) {
+  const id=game.play.deck ?? game.options.deck;
+  return decks[id] ?? retired[id] ?? decks.mix;
+}
+
 function deal(game) {
   const ids=game.players.map(p=>p.id);
   check(ids.length>=3,"You need at least three players.");
-  const pool=game.options.deck==="mix" ? Object.values(words).flat() : words[game.options.deck];
+  if (!Object.hasOwn(decks,game.options.deck)) game.options.deck="mix";
+  const pool=words[game.options.deck] ?? allWords;
   const used=new Set(game.used);
   const available=pool.filter(w=>!used.has(w));
   if (!available.length) {
@@ -68,14 +77,17 @@ function deal(game) {
   }
   const word=available[pick(available.length)];
   game.used.push(word);
-  const order=shuffled(ids);
-  if (order[0]===game.first) order.push(order.shift());
-  game.first=order[0];
+  const deck=Object.keys(words).find(id=>words[id].includes(word));
+  // Choose once per round, independently of the hidden role. Everyone
+  // except the last starter has an equal chance, including the imposter.
+  const eligible=ids.filter(id=>id!==game.first);
+  game.first=eligible[pick(eligible.length)];
+  const order=[game.first,...shuffled(ids.filter(id=>id!==game.first))];
   const styles=twists.filter(t=>t!==game.twist);
   game.twist=game.options.silly ? styles[pick(styles.length)] : "";
   game.round++;
   game.phase="deal";
-  game.play={word,imposter:ids[pick(ids.length)],ready:[],order,turn:0,votes:{}};
+  game.play={deck,word,imposter:ids[pick(ids.length)],ready:[],order,turn:0,votes:{}};
 }
 
 function finish(game,escaped,reason) {
@@ -100,7 +112,7 @@ function tally(game) {
   if (suspects.length>1) return finish(game,true,"tie");
   if (suspects[0]!==play.imposter) return finish(game,true,"wrong");
   if (!game.options.steal) return finish(game,false,"caught");
-  const deck=Object.values(words).find(d=>d.includes(play.word));
+  const deck=words[play.deck ?? game.options.deck] ?? allWords;
   const decoys=shuffled(deck.filter(w=>w!==play.word)).slice(0,5);
   play.choices=shuffled([...decoys,play.word]);
   game.phase="guess";
@@ -119,7 +131,7 @@ export function act(game,id,action) {
   switch (type) {
     case "settings":
       check(phase==="lobby","Choose settings in the lobby.");
-      check(Object.hasOwn(decks,action.deck) && typeof action.silly==="boolean" &&
+      check(typeof action.deck==="string" && Object.hasOwn(decks,action.deck) && typeof action.silly==="boolean" &&
         typeof action.steal==="boolean","Check your game options.",400);
       game.options={deck:action.deck,silly:action.silly,steal:action.steal};
       return;
@@ -167,7 +179,8 @@ export function act(game,id,action) {
 
 export function card(game,id) {
   check(["deal","clue"].includes(game.phase) && game.players.some(p=>p.id===id),"That card is closed.");
-  return id===game.play.imposter ? {imposter:true} : {imposter:false,word:game.play.word};
+  const hint=category(game);
+  return id===game.play.imposter ? {imposter:true,category:hint} : {imposter:false,category:hint,word:game.play.word};
 }
 
 // Explicit projection. No other player's role, secret word, individual ballot,
@@ -175,6 +188,8 @@ export function card(game,id) {
 export function view(game,id) {
   const {phase,play}=game;
   const state={phase,me:id,host:game.host,round:game.round,options:game.options,players:game.players,scores:game.scores};
+  if (!Object.hasOwn(decks,state.options.deck)) state.options={...state.options,deck:"mix"};
+  if (play) state.category=category(game);
   if (phase==="deal") state.ready=play.ready;
   if (phase==="clue") Object.assign(state,{turn:play.turn,order:play.order,twist:game.twist});
   if (phase==="vote") Object.assign(state,{voted:!!play.votes[id],votes:Object.keys(play.votes).length});

@@ -1,76 +1,111 @@
-// Each deck has 40 distinct prompts. A room works through a deck before it repeats.
+// The category is public. Only the flock gets the chosen word.
 export const decks = {
-  mix: "Lucky dip",
-  everyday: "Easy does it",
-  animals: "Animal antics",
-  food: "Snack attack",
-  jobs: "Questionable jobs",
-  chaos: "Pure chaos",
-  drama: "Awkward moments"
+  mix: "All categories",
+  animals: "Animals",
+  habits: "Bad Habits",
+  body: "Body Parts",
+  dances: "Dance Moves",
+  emotions: "Emotions",
+  fantasy: "Fantasy",
+  fashion: "Fashion",
+  food: "Food",
+  gadgets: "Gadgets",
+  groups: "Groups of Animals",
+  hair: "Hairstyles",
+  mythology: "Mythology",
+  jobs: "Occupations",
+  oxymorons: "Oxymorons",
+  sports: "Sports",
+  powers: "Superpowers"
 };
 
 export const words = {
-  everyday: [
-    "Roller coaster", "Marshmallow", "Penguin", "Bubble bath", "Pizza delivery",
-    "Dinosaur", "Karaoke", "Pirate", "Tornado", "Water slide",
-    "Snowman", "Treasure chest", "Whiskers", "Popcorn", "Jellyfish",
-    "Tuba", "Croissant", "Superhero", "Hammock", "Wig",
-    "Unicorn", "Sunscreen", "Tooth fairy", "Pillow fight", "Campfire",
-    "Fireworks", "Bowling", "Bouncy castle", "Lighthouse", "Sunglasses",
-    "Tickle fight", "Ballet", "Bow tie", "Moonwalk", "Pogo stick",
-    "Sneeze", "Pancakes", "Clown car", "Surfboard", "Trampoline"
-  ],
   animals: [
-    "Disco pigeon", "Emotional support shrimp", "Beaver dentist", "Bald porcupine", "Drama llama",
-    "Tiny horse", "Screaming goat", "Raccoon in a suit", "Judgmental cat", "Corgi butt",
-    "Octopus hug", "Duck with a job", "Hairless hamster", "Giraffe in heels", "Penguin parade",
-    "Skunk perfume", "Breakdancing crab", "Ghost chicken", "Grandpa shark", "Fancy rat",
-    "Snail race", "Goose attack", "Cowboy frog", "Angry goldfish", "Sleepwalking sloth",
-    "Whale sneeze", "Sumo squirrel", "Deep-fried butterfly", "Therapy donkey", "Poodle in a purse",
-    "Vampire mosquito", "Magician’s rabbit", "Hot tub walrus", "Capybara spa", "Karate flamingo",
-    "Dog wedding", "Moose on a train", "Guinea pig wig", "Billionaire badger", "Bodybuilder worm"
+    "Jumbo Shrimp", "Naked Mole Rat", "Blobfish", "Blue-Footed Booby", "Platypus",
+    "Goblin Shark", "Honey Badger", "Sea Cucumber", "Wombat", "Pufferfish",
+    "Dung Beetle", "Pistol Shrimp", "Axolotl", "Proboscis Monkey", "Fainting Goat"
+  ],
+  habits: [
+    "Double Dipping", "Nail Biting", "Reclining on a Plane", "Oversharing", "Doomscrolling",
+    "Knuckle Cracking", "Eavesdropping", "Licking the Spoon", "Hitting Snooze", "Backseat Driving",
+    "Nose Picking", "Talking During Movies", "Blanket Hogging", "Humblebragging", "Reply All"
+  ],
+  body: [
+    "Funny Bone", "Love Handles", "Adam’s Apple", "Belly Button", "Wisdom Tooth",
+    "Pinky Toe", "Butt Cheek", "Kneecap", "Earlobe", "Hangnail",
+    "Unibrow", "Armpit", "Double Chin", "Uvula", "Tailbone"
+  ],
+  dances: [
+    "The Worm", "The Chicken Dance", "The Robot", "The Sprinkler", "The Floss",
+    "The Running Man", "Jazz Hands", "The Shopping Cart", "The Twist", "The Dab",
+    "The Electric Slide", "Twerking", "The Hokey Pokey", "The Lawnmower", "The Macarena"
+  ],
+  emotions: [
+    "Melancholy", "Hangry", "Secondhand Embarrassment", "Jealousy", "Road Rage",
+    "Butterflies", "Stage Fright", "Nostalgia", "Guilt", "Petty Satisfaction",
+    "Panic", "Relief", "Homesickness", "Smugness", "Puppy Love"
+  ],
+  fantasy: [
+    "Unicorn", "Goblin", "Magic Carpet", "Troll", "Talking Mirror",
+    "Wizard", "Dragon Egg", "Ogre", "Love Potion", "Magic Wand",
+    "Fairy Godmother", "Cursed Sword", "Mermaid", "Witch’s Broom", "Werewolf"
+  ],
+  fashion: [
+    "Jorts", "Fanny Pack", "Socks With Sandals", "Clip-On Tie", "Skinny Jeans",
+    "Crochet Bikini", "Cowboy Hat", "Platform Shoes", "Cargo Shorts", "Tube Top",
+    "Hawaiian Shirt", "Turtleneck", "Bucket Hat", "Velour Tracksuit", "Light-Up Sneakers"
   ],
   food: [
-    "Emergency spaghetti", "Pocket cheese", "Gas station sushi", "Grandma’s meatloaf", "Pickle juice",
-    "Naked burrito", "Garlic breath", "Gummy bear", "Spicy milk", "Mystery meat",
-    "Dancing hot dog", "Chocolate fountain", "Bacon perfume", "Cereal for dinner", "Sad salad",
-    "Taco truck", "Forbidden ketchup", "Birthday soup", "Deep-fried butter", "Soggy nachos",
-    "Cheese volcano", "Pineapple pizza", "Leftover fries", "Noodle moustache", "Hot sauce dare",
-    "Stale doughnut", "Jelly bean", "Banana split", "Cursed cupcake", "Mayonnaise cake",
-    "Frozen peas", "Sugar rush", "Onion ring", "Giant pretzel", "Melting ice cream",
-    "Fancy water", "Fish stick", "Candy teeth", "Grilled cheese", "Breakfast taco"
+    "Boneless Wings", "Deviled Eggs", "Funeral Potatoes", "Pigs in a Blanket", "Hot Dog",
+    "Ants on a Log", "Fortune Cookie", "Spam", "Walking Taco", "String Cheese",
+    "Giant Turkey Leg", "Corn Dog", "Poutine", "Root Beer Float", "Toad in the Hole"
+  ],
+  gadgets: [
+    "Selfie Stick", "Nose Hair Trimmer", "Robot Vacuum", "Shake Weight", "Whoopee Cushion",
+    "Clap Switch", "Bidet", "Electric Fly Swatter", "Fidget Spinner", "Voice Changer",
+    "Laser Pointer", "Milk Frother", "Back Scratcher", "Mini Fan", "Label Maker"
+  ],
+  groups: [
+    "A Murder of Crows", "A Business of Ferrets", "A Parliament of Owls",
+    "A Flamboyance of Flamingos", "A Crash of Rhinos", "A Tower of Giraffes",
+    "A Bloat of Hippos", "A Mischief of Rats", "A Shiver of Sharks",
+    "A Conspiracy of Lemurs", "A Prickle of Porcupines", "A Waddle of Penguins",
+    "A Skulk of Foxes", "A Smack of Jellyfish", "A Pandemonium of Parrots"
+  ],
+  hair: [
+    "Mullet", "Bowl Cut", "Comb-Over", "Man Bun", "Mohawk",
+    "Rat Tail", "Frosted Tips", "Pigtails", "Beehive", "Perm",
+    "Buzz Cut", "Messy Bun", "Side Ponytail", "Curtain Bangs", "Liberty Spikes"
+  ],
+  mythology: [
+    "Tooth Fairy", "Medusa", "Bigfoot", "Cupid", "Minotaur",
+    "Loch Ness Monster", "Kraken", "Cyclops", "Sphinx", "Grim Reaper",
+    "Achilles’ Heel", "Pandora’s Box", "Trojan Horse", "King Midas", "Cerberus"
   ],
   jobs: [
-    "Professional napper", "Sock detective", "Banana bodyguard", "Goose lawyer", "Mall ninja",
-    "Baby DJ", "Alien babysitter", "Celebrity plumber", "Clown therapist", "Worm farmer",
-    "Cloud inspector", "Pigeon trainer", "Human statue", "Ghost accountant", "Pirate dentist",
-    "Pickle salesman", "Wizard intern", "Royal foot massager", "Dinosaur vet", "Toilet critic",
-    "Pancake artist", "Yeti barber", "Mermaid lifeguard", "Cat herder", "Grandma wrestler",
-    "Vampire chef", "Professional hugger", "Squirrel mayor", "Stunt grandma", "Cheese sculptor",
-    "Dog psychic", "Hamster coach", "Bubble wrap tester", "Shark whisperer", "Pillow salesman",
-    "Zombie tour guide", "Beard stylist", "Sandcastle architect", "Unicorn mechanic", "Frog prince"
+    "Professional Cuddler", "Mall Santa", "Rodeo Clown", "Pet Food Taster", "Bouncer",
+    "Fortune Teller", "Balloon Artist", "Undercover Cop", "Paparazzo", "Party Mascot",
+    "Auctioneer", "Pro Wrestling Referee", "Lifeguard", "Ventriloquist", "Stunt Double"
   ],
-  chaos: [
-    "Haunted toaster", "Inflatable grandma", "Invisible pants", "Toilet tornado", "Spaghetti wig",
-    "Hamster limousine", "Waffle cannon", "Rubber chicken", "Disco toilet", "Emergency moustache",
-    "Cursed flip-flops", "Fart orchestra", "Competitive napping", "Pickle spaceship", "Tactical glitter",
-    "Unicycle gang", "Angry eyebrows", "Screaming pillow", "Burrito blanket", "Secret basement disco",
-    "Vampire sunscreen", "Fake belly button", "Puddle of gravy", "Exploding piñata", "Wobbly dentures",
-    "Fashionable potato", "Clown funeral", "Dragon hiccups", "Magic armpit", "Pocket tornado",
-    "Flying bathtub", "Underwear parade", "Sentient fridge", "Mullet competition", "Tiny violin",
-    "Pasta jacuzzi", "Cowboy slippers", "Moon cheese", "Spooky trombone", "Snoring skeleton"
+  oxymorons: [
+    "Deafening Silence", "Act Naturally", "Open Secret", "Original Copy", "Organized Chaos",
+    "Pretty Ugly", "Seriously Funny", "Living Dead", "Alone Together", "Clearly Confused",
+    "Exact Estimate", "Only Choice", "Same Difference", "Awfully Good", "Small Crowd"
   ],
-  drama: [
-    "Waving at a stranger", "Wet socks", "Accidental selfie", "Toilet paper shoe", "Pants rip",
-    "Forgotten birthday", "Elevator fart", "Wrong group chat", "Silent karaoke", "First date hiccups",
-    "Burnt toast", "Fake laugh", "Door marked pull", "Dad dancing", "Broken zipper",
-    "Bad haircut", "Brain freeze", "Awkward hug", "Missed high five", "Shampoo in your eyes",
-    "Snoring in class", "Last slice of pizza", "Unmuted microphone", "Wrong bathroom", "Stuck in a swing",
-    "Runaway shopping cart", "Forgotten password", "Left on read", "Fake sick day", "Stomach growl",
-    "Loud chewing", "Phone in the toilet", "Terrible sunburn", "Lost swimsuit", "Surprise exam",
-    "Cheese in your teeth", "Unwanted encore", "Surprise party", "Stepping on a toy", "Family photo"
+  sports: [
+    "Competitive Eating", "Cheese Rolling", "Curling", "Thumb Wrestling", "Pickleball",
+    "Sumo Wrestling", "Synchronized Swimming", "Beer Pong", "Dodgeball", "Speed Walking",
+    "Wife Carrying", "Underwater Hockey", "Tug of War", "Pole Vault", "Chess Boxing"
+  ],
+  powers: [
+    "Invisibility", "Mind Reading", "Teleportation", "Super Speed", "X-Ray Vision",
+    "Time Travel", "Shapeshifting", "Talking to Animals", "Super Strength", "Laser Eyes",
+    "Shrinking", "Flight", "Mind Control", "Elastic Limbs", "Breathing Underwater"
   ]
 };
+
+export const allWords=Object.values(words).flat();
+
 
 export const twists = [
   "Say your clue like a villain revealing a master plan.",
