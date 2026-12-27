@@ -1,8 +1,9 @@
-import {allWords, decks, words, twists} from "./words.mjs?v=categories";
+import {allWords, decks, words} from "./words.mjs?v=recap";
 
 export const limit = 12;
 export const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-export const defaults = {deck:"mix", silly:false, steal:false};
+export const defaults = {deck:"mix", steal:false};
+export const clueLimit = 40;
 
 export class RuleError extends Error {
   constructor(message, status=409) {
@@ -35,9 +36,16 @@ export function cleanName(name) {
   return text;
 }
 
+function cleanClue(value="") {
+  check(typeof value==="string","Enter a short clue or leave it blank.",400);
+  const clue=value.normalize("NFC").replace(/\s+/gu," ").replace(/[\p{Cc}\p{Cf}]/gu,"").trim();
+  check(clue.length<=clueLimit,`Use up to ${clueLimit} characters for your clue.`,400);
+  return clue;
+}
+
 export function newGame() {
   return {host:null,sequence:0,players:[],options:{...defaults},round:0,
-    phase:"lobby",used:[],first:null,twist:"",scores:{}};
+    phase:"lobby",used:[],first:null,scores:{}};
 }
 export function addPlayer(game,name) {
   check(game.phase==="lobby","That room is playing. Join when it returns to the lobby.");
@@ -83,8 +91,6 @@ function deal(game) {
   const eligible=ids.filter(id=>id!==game.first);
   game.first=eligible[pick(eligible.length)];
   const order=[game.first,...shuffled(ids.filter(id=>id!==game.first))];
-  const styles=twists.filter(t=>t!==game.twist);
-  game.twist=game.options.silly ? styles[pick(styles.length)] : "";
   game.round++;
   game.phase="deal";
   game.play={deck,word,imposter:ids[pick(ids.length)],ready:[],order,turn:0,votes:{}};
@@ -131,9 +137,9 @@ export function act(game,id,action) {
   switch (type) {
     case "settings":
       check(phase==="lobby","Choose settings in the lobby.");
-      check(typeof action.deck==="string" && Object.hasOwn(decks,action.deck) && typeof action.silly==="boolean" &&
+      check(typeof action.deck==="string" && Object.hasOwn(decks,action.deck) &&
         typeof action.steal==="boolean","Check your game options.",400);
-      game.options={deck:action.deck,silly:action.silly,steal:action.steal};
+      game.options={deck:action.deck,steal:action.steal};
       return;
     case "start":
       check(phase==="lobby" || phase==="result","There’s already a round running.");
@@ -157,11 +163,20 @@ export function act(game,id,action) {
       if (!play.ready.includes(id)) play.ready.push(id);
       if (play.ready.length===game.players.length) game.phase="clue";
       return;
-    case "next":
+    case "next": {
       check(phase==="clue" && play.turn===action.turn,"The next speaker is already up.");
-      check(play.order[play.turn]===id || host,"Wait for your turn.",403);
+      const speaker=play.order[play.turn];
+      check(id===speaker || host,"Wait for your turn.",403);
+      const clue=cleanClue(action.clue);
+      // Hosts may skip a turn, but only the speaker may supply its text.
+      if (clue) {
+        check(id===speaker,"Only the current speaker can enter a clue.",403);
+        play.clues ??= {};
+        play.clues[speaker]=clue;
+      }
       if (++play.turn===game.players.length) game.phase="vote";
       return;
+    }
     case "vote":
       check(phase==="vote" && member(target) && target!==id,"Choose another duck.");
       check(!play.votes[id],"Your vote is already in.");
@@ -187,17 +202,21 @@ export function card(game,id) {
 // room credentials, unused words or upcoming order can leak in a poll.
 export function view(game,id) {
   const {phase,play}=game;
-  const state={phase,me:id,host:game.host,round:game.round,options:game.options,players:game.players,scores:game.scores};
-  if (!Object.hasOwn(decks,state.options.deck)) state.options={...state.options,deck:"mix"};
+  const {deck,steal}=game.options;
+  const options={deck:Object.hasOwn(decks,deck)?deck:"mix",steal};
+  const state={phase,me:id,host:game.host,round:game.round,options,players:game.players,scores:game.scores};
   if (play) state.category=category(game);
   if (phase==="deal") state.ready=play.ready;
-  if (phase==="clue") Object.assign(state,{turn:play.turn,order:play.order,twist:game.twist});
+  if (phase==="clue") Object.assign(state,{turn:play.turn,order:play.order});
   if (phase==="vote") Object.assign(state,{voted:!!play.votes[id],votes:Object.keys(play.votes).length});
   if (phase==="guess") {
     state.imposter=play.imposter;
     if (play.imposter===id) state.choices=play.choices;
   }
-  if (phase==="result") Object.assign(state,{word:play.word,imposter:play.imposter,
-    counts:play.counts,gains:play.gains,escaped:play.escaped,reason:play.reason,guess:play.guess});
+  if (phase==="result") {
+    Object.assign(state,{word:play.word,imposter:play.imposter,
+      counts:play.counts,gains:play.gains,escaped:play.escaped,reason:play.reason,guess:play.guess});
+    if (play.clues) state.recap=play.order.map(id=>({id,clue:play.clues[id] ?? ""}));
+  }
   return state;
 }

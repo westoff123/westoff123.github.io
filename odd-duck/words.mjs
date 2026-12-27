@@ -105,23 +105,3 @@ export const words = {
 };
 
 export const allWords=Object.values(words).flat();
-
-
-export const twists = [
-  "Say your clue like a villain revealing a master plan.",
-  "Whisper your clue like the walls have ears.",
-  "Sing your clue like an opera star.",
-  "Give your clue like a sports commentator in overtime.",
-  "Say it like you just stepped on a very sharp toy.",
-  "Say your clue in your fanciest royal accent.",
-  "Deliver your clue like a very disappointed parent.",
-  "Say your clue as a question. Sound deeply confused.",
-  "Give your clue in slow motion, dramatic face included.",
-  "Speak like a robot running out of battery.",
-  "Announce your clue like it just won an award.",
-  "Give your clue while trying your best to sound innocent.",
-  "Say your clue like a spooky ghost.",
-  "Deliver your clue like a soap opera confession.",
-  "Hold an imaginary microphone and give your clue like breaking news.",
-  "Say it like you’re trying to sell it for a million dollars."
-];

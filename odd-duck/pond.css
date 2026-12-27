@@ -143,8 +143,11 @@ dialog .players li{min-height:48px}
 .order .done{color:#457071}
 .order .now{background:var(--yellow);outline:2px solid}
 .inline{margin-top:14px}
-.twist{margin-top:14px;border-radius:14px;background:#f3e5ff;text-align:left;padding:12px;font-weight:600}
-.twist b{display:block;color:#643287}
+.clue-entry{margin-top:18px;text-align:left}
+.clue-entry label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px}
+.clue-entry small{font-weight:600}
+#clue-note{display:block;margin-top:5px}
+.clue-entry+.primary{margin-top:14px}
 .ballot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;margin:20px 0 6px}
 .option{border-radius:14px;border-width:2px;box-shadow:0 3px 0 var(--ink);padding:10px;font-size:1rem;overflow-wrap:anywhere;line-height:1.25;flex-wrap:wrap}
 .option[aria-pressed=true]{background:var(--yellow);outline:2px solid var(--ink)}
@@ -153,6 +156,17 @@ dialog .players li{min-height:48px}
 .reveal div{flex:1;min-width:0}
 .reveal small,.reveal strong{display:block;line-height:1.2}
 .reveal strong{margin-top:4px}
+.recap{margin:18px 0 14px;text-align:left}
+.recap h2{margin-bottom:9px}
+.recap ol{list-style:none;display:grid;gap:5px;counter-reset:turn}
+.recap li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:9px;background:#e6f4f8;border-radius:14px;padding:9px 12px;line-height:1.2;counter-increment:turn}
+.recap li:before{content:counter(turn);font:1rem var(--title);color:#406176}
+.recap .bluff{background:#ffd4cd}
+.recap .bluff small{display:block;font-weight:700;color:#81332a;margin-top:2px}
+.recap bdi,.recap li>small{text-align:right}
+.recap bdi{font-weight:700}
+.recap bdi:before{content:"“"}
+.recap bdi:after{content:"”"}
 table{width:100%;border-collapse:collapse}
 th,td{border-bottom:1px solid #afc5cc;padding:9px 5px;font-weight:700}
 th:first-child{text-align:left}

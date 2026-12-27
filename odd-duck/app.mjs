@@ -1,5 +1,5 @@
-import {act,addPlayer,card,cleanName,defaults,limit,newGame,view} from "./game.mjs?v=categories";
-import {allWords,decks,words} from "./words.mjs?v=categories";
+import {act,addPlayer,card,cleanName,clueLimit,defaults,limit,newGame,view} from "./game.mjs?v=recap";
+import {allWords,decks,words} from "./words.mjs?v=recap";
 import {read,write,request,seatKey} from "./room.mjs";
 
 const app=document.querySelector("#app");
@@ -48,7 +48,7 @@ function howTo() {
     <ol class="rules">
       <li><strong>Gather your flock.</strong> Get 3–12 players together. Start a room and share the code, or pass one phone.</li>
       <li><strong>Peek in private.</strong> Everyone sees the category. The flock also gets a secret word or phrase. The imposter uses the category to bluff.</li>
-      <li><strong>Give one clue aloud.</strong> When everyone’s ready, the game names a random first speaker. Take turns giving one-word clues without saying the answer.</li>
+      <li><strong>Give one clue aloud.</strong> A random player goes first. Say a one-word hint without giving away the answer. Type it for the end-of-round recap if you like, then tap Ready.</li>
       <li><strong>Discuss and vote.</strong> Pick the duck you suspect. The most votes catches the imposter. A tie or a wrong pick lets them escape.</li>
     </ol>
     <p>The flock earns 1 point each for a catch. An escaping imposter gets 2. Turn on <b>Last quack</b> for one chance to steal the win by guessing the word.</p>
@@ -90,12 +90,10 @@ function home() {
 }
 
 function optionsPanel(values,editable=true) {
-  const settings=[["silly","Silly rules","Give clues in a ridiculous voice or style."],
-    ["steal","Last quack","A caught imposter gets one guess to steal the win."]];
-  if (!editable) return `<p class="guest-settings">${decks[values.deck]}${settings.filter(([id])=>values[id]).map(([,title])=>" · "+title).join("")}</p>`;
+  if (!editable) return `<p class="guest-settings">${decks[values.deck]}${values.steal?" · Last quack":""}</p>`;
   return `<fieldset class="settings"><legend>Game options</legend>
     <label class="deck">Category<select name="deck">${Object.entries(decks).map(([id,label])=>`<option value="${id}" ${values.deck===id?"selected":""}>${label} · ${(words[id] ?? allWords).length}</option>`).join("")}</select></label>
-    ${settings.map(([id,title,desc])=>`<label class="switch-row"><span><b>${title}</b><small>${desc}</small></span><input type="checkbox" name="${id}" ${values[id]?"checked":""}></label>`).join("")}
+    <label class="switch-row"><span><b>Last quack</b><small>A caught imposter gets one guess to steal the win.</small></span><input type="checkbox" name="steal" ${values.steal?"checked":""}></label>
   </fieldset>`;
 }
 
@@ -185,6 +183,16 @@ function speakerLine() {
   return speaker.name+(state.turn===0?" goes first!":" is up!");
 }
 
+function clueEntry(who) {
+  return `<div class="clue-entry">
+      <label for="clue-word">${local?name(who)+"’s clue":"Your clue"} <small>Optional</small></label>
+      <input id="clue-word" name="clue" maxlength="${clueLimit}" autocomplete="off" autocorrect="off"
+        spellcheck="false" enterkeyhint="done" placeholder="Type what you said" aria-describedby="clue-note">
+      <small id="clue-note">Leave blank or save it for the recap.</small>
+    </div>
+    ${button(state.turn+1===state.order.length?"Ready · Vote now":"Ready","next")}`;
+}
+
 function clue() {
   const who=state.order[state.turn],first=state.turn===0,yours=!local && who===state.me;
   const speaker=state.players.find(p=>p.id===who);
@@ -192,9 +200,8 @@ function clue() {
     ${avatar(speaker,true)}
     <h1>${esc(speakerLine())}</h1>
     <p>${yours?"That’s you! ":""}Give a one-word clue out loud.</p>
-    ${state.twist?`<div class="twist"><b>Silly rule</b> ${esc(state.twist)}</div>`:""}
     <ol class="order">${state.order.map((id,i)=>`<li class="${i===state.turn?"now":i<state.turn?"done":""}">${i<state.turn?icon("check"):i+1} ${name(id)}</li>`).join("")}</ol>
-    ${local || yours ? button(state.turn+1===state.order.length?"Done · Vote now":yours?"I gave my clue":"Next speaker","next"):`<p class="waiting">Waiting for ${name(who)}…</p>`}
+    ${local || yours ? clueEntry(who):`<p class="waiting">Waiting for ${name(who)}…</p>`}
     <div class="inline">
       ${!local?button(icon("eye")+"My card","peek","plain"):""}
       ${"speechSynthesis" in window?button(icon("sound")+"Announce","announce","plain"):""}
@@ -223,6 +230,20 @@ function guess() {
       ${button("Lock guess","guess","primary",pick!==null?"":"disabled")}`:`<p class="waiting">Waiting for ${who}…</p>`}`;
 }
 
+function clueRecap() {
+  if (!state.recap) return "";
+  return `<section class="recap" aria-labelledby="recap-title">
+    <h2 id="recap-title">What everyone said</h2>
+    <ol>${state.recap.map(({id,clue})=>{
+      const odd=id===state.imposter;
+      return `<li class="${odd?"bluff":""}">
+        <div><strong>${name(id)}</strong>${odd?"<small>Imposter</small>":""}</div>
+        ${clue?`<bdi>${esc(clue)}</bdi>`:"<small>No typed clue</small>"}
+      </li>`;
+    }).join("")}</ol>
+  </section>`;
+}
+
 function result() {
   const lines={tie:"A tie lets the imposter escape.",wrong:"The flock picked the wrong duck.",caught:"The flock saw through the bluff.",stolen:"A correct guess stole the win!",missed:"The last guess was wrong."};
   const rows=state.players.slice().sort((a,b)=>state.scores[b.id]-state.scores[a.id]);
@@ -231,6 +252,7 @@ function result() {
     <div class="reveal">${duck}<div><small>The imposter</small><strong>${name(state.imposter)}</strong></div>
       <div><small>The word</small><strong>${esc(state.word)}</strong></div></div>
     ${state.guess?`<p>Guess · ${esc(state.guess)}</p>`:""}
+    ${clueRecap()}
     <table><thead><tr><th>Player</th><th>Votes</th><th>Round</th><th>Total</th></tr></thead><tbody>
     ${rows.map(p=>`<tr><th>${esc(p.name)}</th><td>${state.counts[p.id]}</td><td>+${state.gains[p.id]}</td><td>${state.scores[p.id]}</td></tr>`).join("")}
     </tbody></table>
@@ -245,8 +267,20 @@ function show(next) {
     privateCard=null; pick=null; handed=false;
     frozenUntil=performance.now()+260;
   }
+  // A presence update can refresh the room while the speaker is typing.
+  // Keep the draft on this phone only, and only during the same turn.
+  const draft=!different && $("#clue-word");
+  const typing=draft && draft===document.activeElement;
   state=next;
   render();
+  if (draft) {
+    const input=$("#clue-word");
+    input.value=draft.value;
+    if (typing) {
+      input.focus({preventScroll:true});
+      input.setSelectionRange(draft.selectionStart,draft.selectionEnd);
+    }
+  }
 }
 function render() {
   if (!state) return;
@@ -271,6 +305,7 @@ function passView() {
   const g=local;
   let id=g.host;
   if (g.phase==="deal") id=g.players[g.play.ready.length].id;
+  if (g.phase==="clue") id=g.play.order[g.play.turn];
   if (g.phase==="vote") id=g.players.find(p=>!g.play.votes[p.id]).id;
   if (g.phase==="guess") id=g.play.imposter;
   session(g);
@@ -424,16 +459,21 @@ function draftNames() {
   return [...document.querySelectorAll("input[name=player]")].map(i=>i.value);
 }
 function fields() {
-  return {deck:$("select[name=deck]").value,silly:$("[name=silly]").checked,steal:$("[name=steal]").checked};
+  return {deck:$("select[name=deck]").value,steal:$("[name=steal]").checked};
 }
 
+document.addEventListener("keydown",e=>{
+  if (e.target.id!=="clue-word" || e.key!=="Enter" || e.isComposing) return;
+  e.preventDefault();
+  if (!e.repeat) app.querySelector('[data-do="next"]').click();
+});
 document.addEventListener("input",e=>{
   if (e.target.id==="room-code") e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,"");
 });
 document.addEventListener("change",e=>{
   if (!e.target.closest(".settings")) return;
   if (state) {
-    // Keep the latest selection if the host flips both switches quickly.
+    // Keep the latest selection when the host changes options quickly.
     pendingSettings=fields();
     run(async()=>{
       const start=$("[data-do=start]");
@@ -472,7 +512,6 @@ document.addEventListener("submit",e=>{
         }
         game.used=editingGame.used;
         game.round=editingGame.round;
-        game.twist=editingGame.twist;
         editingGame=null;
       }
       game.options={...options};
@@ -539,7 +578,14 @@ async function handle(btn) {
       if (!$(".round-head")) render();
       return;
     case "skip": return confirmAction("Skip "+name(state.order[state.turn])+"?","The next player will get the turn.","Skip turn","next");
-    case "next": hideModal();return move("next",{turn:state.turn});
+    case "next": {
+      hideModal();
+      const input=$("#clue-word");
+      if (input) input.readOnly=true;
+      try {await move("next",{turn:state.turn,clue:input?.value});}
+      finally {if (input) input.readOnly=false;}
+      return;
+    }
     case "announce": {
       speechSynthesis.cancel();
       speechSynthesis.speak(new SpeechSynthesisUtterance(speakerLine()));

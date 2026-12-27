@@ -96,7 +96,7 @@ test("Odd Duck on phones",async t=>{
       for (let i=0;i<3;i++) await p.locator(".name-field input").nth(i).fill(names[i]);
       assert.equal(await p.locator("select option").count(),17);
       assert.equal(await p.inputValue("select"),"mix");
-      await p.check("[name=silly]");
+      assert.equal(await p.locator("[name=silly]").count(),0);
       await tap(p,"[type=submit]");
       const cards=[];
       let category;
@@ -125,8 +125,23 @@ test("Odd Duck on phones",async t=>{
       await p.evaluate(()=>{window.speechSynthesis.speak=msg=>{window.spoken=msg.text}});
       await act(p,"announce");
       assert.equal(await p.evaluate(()=>window.spoken),first);
-      assert.ok(await p.innerText(".twist"));
-      for (let i=0;i<3;i++) await act(p,"next");
+      const speakers=[];
+      for (let i=0;i<3;i++) {
+        speakers.push((await p.innerText(".order .now")).slice(2));
+        assert.equal(await p.inputValue("#clue-word"),"");
+        assert.equal(await p.locator(".recap, .twist").count(),0);
+        assert.ok(await p.isEnabled("[data-do=next]"));
+        if (i===0) {
+          await p.fill("#clue-word","  <b>Pond</b>  ");
+          await p.press("#clue-word","Enter");
+          await idle(p);
+          await p.reload();
+          await onScreen(p,"clue");
+        } else {
+          if (i===2) await p.fill("#clue-word","Feathers");
+          await act(p,"next");
+        }
+      }
       for (let i=0;i<3;i++) {
         await onScreen(p,"vote");
         assert.equal(await p.innerText("h1"),"Pass to "+names[i]);
@@ -136,6 +151,11 @@ test("Odd Duck on phones",async t=>{
         await act(p,"vote");
       }
       assert.match(await p.innerText("main"),/tie lets the imposter escape/);
+      assert.deepEqual(await p.locator(".recap strong").allTextContents(),speakers);
+      assert.deepEqual(await p.locator(".recap bdi").allTextContents(),["<b>Pond</b>","Feathers"]);
+      assert.equal(await p.locator(".recap bdi b").count(),0);
+      assert.equal(await p.innerText(".recap li:nth-child(2)>small"),"No typed clue");
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),320);
       await act(p,"start");
       await onScreen(p,"deal");
       assert.equal(await p.locator(".secret").count(),0);
@@ -168,12 +188,13 @@ test("Odd Duck on phones",async t=>{
       await shot(host,"invite");
       await host.tap("#popup [data-do=dismiss]");
       // Two rapid changes before the first save request returns.
+      assert.equal(await host.locator("[name=silly]").count(),0);
       await host.evaluate(()=>{
-        document.querySelector('[name=silly]').click();
         document.querySelector('[name=steal]').click();
+        const menu=document.querySelector("select");
+        menu.value="groups";
+        menu.dispatchEvent(new Event("change",{bubbles:true}));
       });
-      await idle(host);
-      await host.selectOption("select","groups");
       await idle(host);
       await a.goto(game);
       await act(a,"join");
@@ -184,7 +205,7 @@ test("Odd Duck on phones",async t=>{
         await p.fill("[name=player]",names[i+1]);
         await tap(p,"[type=submit]");
         await onScreen(p,"lobby");
-        assert.match(await p.innerText(".guest-settings"),/Groups of Animals.*Silly rules.*Last quack/);
+        assert.match(await p.innerText(".guest-settings"),/Groups of Animals.*Last quack/);
       }
       await host.waitForSelector("[data-do=start]:enabled");
       await shot(host,"lobby");
@@ -207,28 +228,52 @@ test("Odd Duck on phones",async t=>{
       assert.equal(await pages[odd].innerText("#popup .category strong"),decks.groups);
       assert.ok(!(await pages[odd].innerText("#popup")).includes(word));
       await pages[odd].tap("#popup [data-do=dismiss]");
+      const speakers=[];
       for(let turn=0;turn<3;turn++){
         await all(pages,p=>p.getByText("Clue "+(turn+1)+" of 3",{exact:true}).waitFor());
         const speaker=await host.innerText("h1");
         if (!turn) assert.match(speaker,/goes first!/);
         const i=names.findIndex(n=>speaker.startsWith(n+" "));
         assert.ok(i>=0);
+        speakers.push(names[i]);
+        for(const [j,p] of pages.entries()){
+          assert.equal(await p.locator("#clue-word").count(),i===j?1:0);
+          assert.equal(await p.locator(".recap").count(),0);
+        }
+        assert.equal(await pages[i].inputValue("#clue-word"),"");
+        if (turn!==1) await pages[i].fill("#clue-word",turn===0?"Gathering":"Wild");
+        if (!turn) {
+          await shot(pages[i],"typed");
+          await act(pages[i],"peek");
+          await pages[i].tap("#popup [data-do=dismiss]");
+          assert.equal(await pages[i].inputValue("#clue-word"),"Gathering");
+        }
         await act(pages[i],"next");
       }
       await all(pages,async(p,i)=>{
         await onScreen(p,"vote");
+        assert.equal(await p.locator(".recap, #clue-word").count(),0);
         assert.equal(await p.locator(".option").count(),2);
         const target=i===odd?(odd+1)%3:odd;
         await tap(p,'[data-do=pick][data-id="'+(target+1)+'"]');
         await act(p,"vote");
       });
       await all(pages,p=>onScreen(p,"guess"));
+      assert.equal(await pages[odd].locator(".recap").count(),0);
       for(const [i,p] of pages.entries()) assert.equal(await p.locator(".option").count(),i===odd?6:0);
       for(const s of await pages[odd].locator(".option").allTextContents()) assert.ok(words.groups.includes(s));
       await shot(pages[odd],"last-quack");
       await pages[odd].getByText(word,{exact:true}).tap();
       await act(pages[odd],"guess");
       await all(pages,p=>onScreen(p,"result"));
+      await a.reload();
+      await onScreen(a,"result");
+      await all(pages,async p=>{
+        assert.deepEqual(await p.locator(".recap strong").allTextContents(),speakers);
+        assert.deepEqual(await p.locator(".recap bdi").allTextContents(),["Gathering","Wild"]);
+        assert.equal(await p.innerText(".recap li:nth-child(2)>small"),"No typed clue");
+        assert.equal(await p.innerText(".recap .bluff strong"),names[odd]);
+      });
       await shot(host,"result");
       const scores=await all(pages,p=>p.innerText("table"));
       assert.equal(new Set(scores).size,1);
@@ -236,6 +281,7 @@ test("Odd Duck on phones",async t=>{
       await act(host,"start");
       const second=await checkDeal(pages);
       assert.notEqual(second.word,word);
+      assert.equal(await host.locator(".recap").count(),0);
       await all(pages,p=>act(p,"ready"));
       assert.notEqual(await firstSpeaker(pages),first);
       await act(host,"manage");
