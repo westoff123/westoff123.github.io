@@ -6,6 +6,7 @@ const assert=require("node:assert/strict");
 const path=require("node:path");
 const {chromium}=require("playwright");
 const {roomStore,website}=require("./odd-duck-db.js");
+const {seatKey}=require("../odd-duck/room.mjs");
 const {words,decks}=require("../odd-duck/words.mjs");
 const liveSite=!!process.env.ODD_DUCK_LIVE_SITE;
 const liveAPI=liveSite || !!process.env.ODD_DUCK_LIVE_ROOMS;
@@ -60,7 +61,7 @@ test("Odd Duck on phones",async t=>{
   });
   t.after(()=>browser.close());
   const store=liveAPI?null:await roomStore(t);
-  async function phone(width=390) {
+  async function phone(width=390,dropJoin=false) {
     const p=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
     p.setDefaultTimeout(liveAPI?20000:7500);
     p.on("pageerror",e=>errors.push(e.message));
@@ -74,8 +75,15 @@ test("Odd Duck on phones",async t=>{
       }
       if(url.pathname==="/api/room") {
         if (liveAPI) return route.continue();
-        const r=await store.send(JSON.parse(req.postData()),req.headers().origin);
-        return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:await r.text()});
+        const data=JSON.parse(req.postData());
+        const r=await store.send(data,req.headers().origin);
+        if (dropJoin && data.type==="join") {
+          dropJoin=false;
+          // Room committed the join but this phone lost the response.
+          return route.fulfill({status:200,headers:Object.fromEntries(r.headers),body:""});
+        }
+        return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),
+          ...(r.status===204?{}:{body:await r.text()})});
       }
       return route.abort();
     });
@@ -170,8 +178,43 @@ test("Odd Duck on phones",async t=>{
       assert.equal(Object.values(saved.scores).reduce((x,y)=>x+y),2);
     } finally {await p.close()}
   });
+  if (!liveAPI) await t.test("host timeout and takeover keep the same clue input and selection",async()=>{
+    const p=await phone();
+    try {
+      const tokens=names.map(seatKey);
+      let code;
+      async function post(i,type,move={}) {
+        const r=await store.send({token:tokens[i],name:names[i],code,type,...move});
+        assert.equal(r.status,200);
+        return r.json();
+      }
+      code=(await post(0,"create")).code;
+      await post(1,"join");
+      await post(2,"join");
+      await post(0,"start",{phase:"lobby",round:0});
+      for (let i=0;i<3;i++) await post(i,"ready",{phase:"deal",round:1});
+      const {state}=await post(0,"sync");
+      const turn=state.order[0]===state.host?1:0;
+      if (turn) await post(0,"next",{phase:"clue",round:1,turn:0});
+      const token=tokens[state.players.findIndex(player=>player.id===state.order[turn])];
+      await p.addInitScript(seat=>localStorage.setItem("odd-duck:seat",JSON.stringify(seat)),{code,token,time:Date.now()});
+      await p.goto(game+"?room="+code);
+      await p.fill("#clue-word","Feathers");
+      const draft=await p.waitForSelector("#clue-word");
+      await draft.evaluate(el=>el.setSelectionRange(1,4));
+      const room=JSON.parse(store.db.prepare("SELECT data FROM rooms WHERE code=?").get(code).data);
+      room.seats[0].seen-=76000;
+      store.db.prepare("UPDATE rooms SET data=? WHERE code=?").run(JSON.stringify(room),code);
+      await p.evaluate(()=>window.dispatchEvent(new Event("online")));
+      await p.waitForSelector("[data-do=takeover]");
+      assert.ok(await draft.evaluate(el=>el===document.activeElement && el.selectionStart===1 && el.selectionEnd===4));
+      await act(p,"takeover");
+      assert.ok(await draft.evaluate(el=>el.isConnected && el.value==="Feathers"));
+      assert.ok(await p.isHidden("[data-do=takeover]"));
+    } finally {await p.close()}
+  });
   await t.test("three phones join by code and link, rejoin, take turns, vote, steal and replay",async()=>{
-    const pages=await Promise.all([phone(390),phone(360),phone(412)]);
+    const pages=await Promise.all([phone(390),phone(360,!liveAPI),phone(412)]);
     const [host,a,b]=pages;
     try {
       await host.goto(game);
@@ -203,6 +246,10 @@ test("Odd Duck on phones",async t=>{
       assert.equal(await b.inputValue("#room-code"),code);
       for(const [i,p] of [a,b].entries()){
         await p.fill("[name=player]",names[i+1]);
+        if (i===0 && !liveAPI) {
+          await tap(p,"[type=submit]");
+          assert.match(await p.innerText(".form-error"),/try again/);
+        }
         await tap(p,"[type=submit]");
         await onScreen(p,"lobby");
         assert.match(await p.innerText(".guest-settings"),/Groups of Animals.*Last quack/);
@@ -256,8 +303,15 @@ test("Odd Duck on phones",async t=>{
         assert.equal(await p.locator(".option").count(),2);
         const target=i===odd?(odd+1)%3:odd;
         await tap(p,'[data-do=pick][data-id="'+(target+1)+'"]');
-        await act(p,"vote");
       });
+      // Another player's vote should update the count without replacing
+      // the selected button, losing keyboard focus, or resetting the pick.
+      const choice=await b.waitForSelector('.option[aria-pressed="true"]');
+      await choice.focus();
+      await act(host,"vote");
+      await b.getByText("1 of 3 votes in",{exact:true}).waitFor();
+      assert.ok(await choice.evaluate(el=>el===document.activeElement && el.getAttribute("aria-pressed")==="true"));
+      await all([a,b],p=>act(p,"vote"));
       await all(pages,p=>onScreen(p,"guess"));
       assert.equal(await pages[odd].locator(".recap").count(),0);
       for(const [i,p] of pages.entries()) assert.equal(await p.locator(".option").count(),i===odd?6:0);

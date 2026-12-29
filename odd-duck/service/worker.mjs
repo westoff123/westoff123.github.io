@@ -1,9 +1,10 @@
-import {act,addPlayer,card,newGame,roomCode,RuleError,view} from "../game.mjs";
+import {act,addPlayer,card,limit,newGame,roomCode,RuleError,view} from "../game.mjs";
 
 const website="https://westoff123.github.io";
 const home=website+"/odd-duck/";
 const lifetime=4*60*60*1000;
 const absent=75*1000;
+const heartbeat=25*1000;
 const headers={
   "Content-Type":"application/json; charset=utf-8",
   "Access-Control-Allow-Origin": website,
@@ -15,26 +16,31 @@ const headers={
 };
 
 function response(body,status=200) {
+  if (body===null) return new Response(null,{status:204,headers});
   return new Response(JSON.stringify(body),{status,headers});
 }
-function expose(room,me,now) {
-  const state=view(room.game,me);
-  state.offline=room.seats.filter(x=>now-x.seen>=absent).map(x=>x.id);
-  return state;
+// The database revision also counts heartbeats. This version only changes
+// on a game move or a change in presence, including timeouts without writes.
+// Always authenticate the seat before comparing a client's version.
+function snapshot(room,me,now,known) {
+  const offline=room.seats.filter(x=>now-x.seen>=absent).map(x=>x.id);
+  const version=[room.version ?? 0,me,...offline].join(".");
+  if (version===known) return null;
+  return {state:{...view(room.game,me),offline,version}};
 }
 
 async function handle(db,request) {
-  const now=Date.now();
   const {type,token,code}=request;
   if (typeof token!=="string" || !/^[a-f0-9]{32}$/.test(token)) throw new RuleError("Invalid seat.",400);
   if (type==="create") {
+    const now=Date.now();
     const game=newGame(),id=addPlayer(game,request.name);
     const room={game,seats:[{id,token,seen:now}]};
     await db.prepare("DELETE FROM rooms WHERE code IN (SELECT code FROM rooms WHERE expires <= ? LIMIT 100)").bind(now).run();
     for (let i=0;i<5;i++) {
       const key=roomCode();
       const r=await db.prepare("INSERT OR IGNORE INTO rooms VALUES (?,1,?,?)").bind(key,now+lifetime,JSON.stringify(room)).run();
-      if (r.meta.changes) return {code:key,state:expose(room,id,now)};
+      if (r.meta.changes) return {code:key,...snapshot(room,id,now)};
     }
     throw new RuleError("Couldn’t open a room. Try again.",503);
   }
@@ -42,11 +48,16 @@ async function handle(db,request) {
   if (typeof code!=="string" || !/^[A-Z]{5}$/.test(code)) throw new RuleError("Enter the five letters on your host’s phone.",400);
   // Compare and swap the entire small room. Simultaneous joins and votes
   // retry against the committed revision, never last-writer-wins.
-  for (let i=0;i<8;i++) {
+  const known=type==="sync" ? request.version : undefined;
+  for (let i=0;i<limit+4;i++) {
+    // Stagger conflicting writers so a full room can ready or vote at once.
+    if (i) await new Promise(resolve=>setTimeout(resolve,4+Math.random()*Math.min(2**(i+2),100)));
+    const now=Date.now();
     const row=await db.prepare("SELECT data,revision FROM rooms WHERE code=? AND expires>?").bind(code,now).first();
     if (!row) throw new RuleError("No open room with that code. Check the letters or start a new room.",404);
     const room=JSON.parse(row.data),g=room.game;
     let seat=room.seats.find(p=>p.token===token);
+    const keepAlive=type==="sync" || (type==="join" && !!seat);
     if (type==="join" && !seat) {
       seat={id:addPlayer(g,request.name),token,seen:now};
       room.seats.push(seat);
@@ -54,10 +65,10 @@ async function handle(db,request) {
       if (!seat) throw new RuleError("That seat is no longer in this room.",403);
       if (type==="card") {
         if (g.round!==request.round) throw new RuleError("That round has ended.");
-        return {card:card(g,seat.id),state:expose(room,seat.id,now)};
+        return {card:card(g,seat.id),...snapshot(room,seat.id,now)};
       }
-      if (type==="sync" || type==="join") {
-        if (now-seat.seen<25000) return {state:expose(room,seat.id,now)};
+      if (keepAlive) {
+        if (now-seat.seen<heartbeat) return snapshot(room,seat.id,now,known);
       } else if (type==="takeover") {
         const current=room.seats.find(p=>p.id===g.host);
         if (now-current.seen<absent) throw new RuleError("The host is still online.");
@@ -68,12 +79,13 @@ async function handle(db,request) {
       }
       seat.seen=now;
     }
+    if (!keepAlive) room.version=row.revision+1;
     const write=room.seats.length ?
       db.prepare("UPDATE rooms SET revision=revision+1,expires=?,data=? WHERE code=? AND revision=?")
         .bind(now+lifetime,JSON.stringify(room),code,row.revision) :
       db.prepare("DELETE FROM rooms WHERE code=? AND revision=?").bind(code,row.revision);
     const saved=await write.run();
-    if (saved.meta.changes) return type==="leave" ? {left:true} : {state:expose(room,seat.id,now)};
+    if (saved.meta.changes) return type==="leave" ? {left:true} : snapshot(room,seat.id,now,known);
   }
   throw new RuleError("Everyone tapped at once. Try again.",503);
 }

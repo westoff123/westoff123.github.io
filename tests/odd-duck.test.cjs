@@ -223,6 +223,38 @@ async function rooms(t) {
   };
   return {post,code,tokens,db,send};
 }
+test("unchanged sync is empty, but seat, presence and move changes are visible",async t=>{
+  let now=Date.now();
+  t.mock.method(Date,"now",()=>now);
+  const {post,code,send,tokens}=await rooms(t);
+  const {state:initial}=await post(0,"sync");
+  const {state:guest}=await post(1,"join",{name:"Guest"});
+  const {state:host}=await post(0,"sync",{version:initial.version});
+  assert.notEqual(host.version,initial.version);
+  assert.notEqual(host.version,guest.version);
+  assert.equal((await post(1,"sync",{version:host.version})).state.me,guest.me);
+  const unchanged=async()=>{
+    const r=await send({type:"sync",code,token:tokens[1],version:guest.version});
+    assert.equal(r.status,204);
+    assert.equal(await r.text(),"");
+    assert.equal(r.headers.get("access-control-allow-origin"),website);
+  };
+  await unchanged();
+  for (let i=0;i<2;i++) {
+    now+=26000;
+    await post(0,"sync"); // Older clients still get complete snapshots.
+    await unchanged();
+  }
+  now+=76000;
+  const {state:away}=await post(1,"sync",{version:guest.version});
+  assert.deepEqual(away.offline,[host.me]);
+  await post(0,"sync");
+  const {state:back}=await post(1,"sync",{version:away.version});
+  assert.deepEqual(back.offline,[]);
+  await post(0,"remove",{target:guest.me,round:0,phase:"lobby"});
+  await post(1,"sync",{version:back.version},403);
+});
+
 test("independent seats, simultaneous joins, secret cards, blind ballots and concurrent scoring",async t=>{
   const {post,tokens}=await rooms(t);
   const everyone=[0,1,2,3,4,5];

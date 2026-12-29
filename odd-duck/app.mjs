@@ -1,6 +1,6 @@
 import {act,addPlayer,card,cleanName,clueLimit,defaults,limit,newGame,view} from "./game.mjs?v=recap";
 import {allWords,decks,words} from "./words.mjs?v=recap";
-import {read,write,request,seatKey} from "./room.mjs";
+import {read,write,request,seatKey,syncDelay} from "./room.mjs?v=sync";
 
 const app=document.querySelector("#app");
 const popup=document.querySelector("#popup");
@@ -21,7 +21,8 @@ const isHost=()=>!!local || state?.host===state?.me;
 const actionText=(label,disabled=false)=>`<button class="primary" type="submit" ${disabled?"disabled":""}>${label}</button>`;
 let state=null, credentials=null, local=null, privateCard=null, pick=null;
 let localNames=["","",""], options={...defaults},handed=false;
-let pollTimer,toastTimer,busy=false,epoch=0,screen="",modal="",frozenUntil=0;
+let pollTimer,activePoll,changedAt=0,saveAfter=0,retryDelay=0,pendingJoin=null;
+let toastTimer,busy=false,screen="",modal="",frozenUntil=0;
 let lastTap=null,pendingSettings=null,privacyVersion=0,editingGame=null;
 
 function notify(text) {
@@ -55,8 +56,8 @@ function howTo() {
     ${button("Got it","dismiss")}`);
 }
 
-function page(key,html) {
-  const change=key!==screen;
+function page(key,html,handoff=false) {
+  const change=key!==screen || handoff;
   screen=key;
   document.body.dataset.screen=key;
   app.innerHTML=html;
@@ -89,8 +90,12 @@ function home() {
   </section>`);
 }
 
+function optionsText(values) {
+  return decks[values.deck]+(values.steal?" · Last quack":"");
+}
+
 function optionsPanel(values,editable=true) {
-  if (!editable) return `<p class="guest-settings">${decks[values.deck]}${values.steal?" · Last quack":""}</p>`;
+  if (!editable) return `<p class="guest-settings">${optionsText(values)}</p>`;
   return `<fieldset class="settings"><legend>Game options</legend>
     <label class="deck">Category<select name="deck">${Object.entries(decks).map(([id,label])=>`<option value="${id}" ${values.deck===id?"selected":""}>${label} · ${(words[id] ?? allWords).length}</option>`).join("")}</select></label>
     <label class="switch-row"><span><b>Last quack</b><small>A caught imposter gets one guess to steal the win.</small></span><input type="checkbox" name="steal" ${values.steal?"checked":""}></label>
@@ -134,6 +139,9 @@ function playerList(manage=false) {
     ${manage && isHost() && p.id!==state.me?button(icon("close"),"remove","round",`data-id="${p.id}" aria-label="Remove ${esc(p.name)}"`):""}
   </li>`).join("")}</ul>`;
 }
+function startLabel(n) {
+  return n<3 ? "Waiting for "+(3-n)+" more" : "Start round";
+}
 function lobby() {
   const n=state.players.length;
   return `<h1>Room code</h1>
@@ -142,17 +150,22 @@ function lobby() {
       ${button(icon("share")+"Invite friends","invite","small")}
       ${button(icon("copy")+"Copy link","copy","small")}
     </div>
-    <div class="section-name"><h2>Players · ${n}/12</h2>${button("Manage","manage","plain")}</div>
+    <div class="section-name"><h2>Players · ${n}/${limit}</h2>${button("Manage","manage","plain")}</div>
     ${playerList()}
     ${optionsPanel(state.options,isHost())}
-    ${isHost()?button(n<3?`Waiting for ${3-n} more`:"Start round","start","primary",n<3?"disabled":""):`<p class="waiting">Waiting for ${name(state.host)} to start…</p>`}`;
+    ${isHost()?button(startLabel(n),"start","primary",n<3?"disabled":""):`<p class="waiting">Waiting for ${name(state.host)} to start…</p>`}`;
+}
+
+function countText() {
+  const ready=state.phase==="deal";
+  return `${ready?state.ready.length:state.votes} of ${state.players.length} ${ready?"ready":"votes in"}`;
 }
 
 function hiddenCard() {
   const ready=state.ready.length;
   if (!local && state.ready.includes(state.me)) {
     return `${duck}<h1>Card hidden</h1><p>Everyone will see who goes first when all the cards are hidden.</p>
-      <p class="count">${ready} of ${state.players.length} ready</p>
+      <p class="count" role="status">${countText()}</p>
       ${button(icon("eye")+"Peek again","peek","plain")}`;
   }
   if (privateCard) {
@@ -162,7 +175,7 @@ function hiddenCard() {
   return `<h1>${local?"Pass to "+name(state.me):"Your secret card"}</h1>
     <p>${local?"Only "+name(state.me)+" should look.":"Keep your screen to yourself."}</p>
     <button data-do="flip" class="card-back">${duck}<span>Tap to reveal</span></button>
-    <p class="count">${ready} of ${state.players.length} ready</p>`;
+    <p class="count" role="status">${countText()}</p>`;
 }
 
 function categoryTag(label) {
@@ -213,12 +226,12 @@ function vote() {
   if (local && !handed) return `${duck}<h1>Pass to ${name(state.me)}</h1>
     <p>${state.votes===0?"Discuss the clues together first. ":""}Keep your vote secret.</p>
     ${button("I’m "+name(state.me)+" · Vote","hand")}`;
-  if (state.voted) return `${duck}<h1>Vote locked!</h1><p>The flock is deciding…</p><p class="count">${state.votes} of ${state.players.length} votes in</p>`;
+  if (state.voted) return `${duck}<h1>Vote locked!</h1><p>The flock is deciding…</p><p class="count" role="status">${countText()}</p>`;
   return `<h1>Who’s bluffing?</h1>
     <p>${local?name(state.me)+", choose a suspect.":"Talk it out, then vote in private."}</p>
     <div class="ballot">${state.players.filter(p=>p.id!==state.me).map(p=>button(avatar(p)+esc(p.name),"pick","option",`data-id="${p.id}" aria-pressed="${p.id===pick}"`)).join("")}</div>
     ${button("Lock vote","vote","primary",pick?"":"disabled")}
-    <p class="count">${state.votes} of ${state.players.length} votes in</p>`;
+    <p class="count" role="status">${countText()}</p>`;
 }
 
 function guess() {
@@ -259,30 +272,65 @@ function result() {
     ${isHost()?button("Play again","start")+button(local?"Change players & rules":"Back to lobby","reset","plain"):`<p class="waiting">Waiting for ${name(state.host)}…</p>`}`;
 }
 
-function show(next) {
-  const different=state?.phase!==next.phase || state?.round!==next.round || state?.me!==next.me || state?.turn!==next.turn;
-  if (!different && JSON.stringify(next)===JSON.stringify(state)) return;
-  if (different) {
-    hideModal();
-    privateCard=null; pick=null; handed=false;
-    frozenUntil=performance.now()+260;
+// Keep native inputs, focus and the on-screen keyboard intact when other
+// players join, ready up or vote. Only a new screen needs fresh controls.
+function updateLobby(rosterChanged) {
+  if (rosterChanged) {
+    $(".section-name h2").textContent="Players · "+state.players.length+"/"+limit;
+    app.querySelector(".players").outerHTML=playerList();
   }
-  // A presence update can refresh the room while the speaker is typing.
-  // Keep the draft on this phone only, and only during the same turn.
-  const draft=!different && $("#clue-word");
-  const typing=draft && draft===document.activeElement;
-  state=next;
-  render();
-  if (draft) {
-    const input=$("#clue-word");
-    input.value=draft.value;
-    if (typing) {
-      input.focus({preventScroll:true});
-      input.setSelectionRange(draft.selectionStart,draft.selectionEnd);
-    }
+  if (!isHost()) {
+    $(".guest-settings").textContent=optionsText(state.options);
+    return;
+  }
+  const start=$("[data-do=start]");
+  start.disabled=state.players.length<3;
+  start.textContent=startLabel(state.players.length);
+  if (!pendingSettings) {
+    $("[name=deck]").value=state.options.deck;
+    $("[name=steal]").checked=state.options.steal;
   }
 }
-function render() {
+
+function controlsChanged(previous) {
+  // A host change affects available actions, except when it's our turn
+  // to speak. Keep that draft even if we take over for a missing host.
+  const speaking=state.phase==="clue" && state.order[state.turn]===state.me;
+  return (!speaking && previous.host!==state.host) ||
+    previous.voted!==state.voted ||
+    previous.ready?.includes(state.me)!==state.ready?.includes(state.me);
+}
+
+function updateRoom(previous) {
+  const rosterChanged=previous.host!==state.host ||
+    previous.players.length!==state.players.length ||
+    state.players.some((p,i)=>p.id!==previous.players[i].id) ||
+    previous.offline.join()!==state.offline.join();
+  $("[data-do=takeover]").hidden=!state.offline.includes(state.host);
+  if (state.phase==="lobby") updateLobby(rosterChanged);
+  const count=app.querySelector(".count");
+  if (count && count.textContent!==countText()) count.textContent=countText();
+  if (modal==="manage" && rosterChanged) manage();
+}
+
+function show(next) {
+  const previous=state;
+  if (next.version && next.version===previous?.version) return;
+  const handoff=!previous || previous.phase!==next.phase || previous.round!==next.round ||
+    previous.me!==next.me || previous.turn!==next.turn;
+  state=next;
+  changedAt=performance.now();
+  if (handoff) {
+    hideModal();
+    privateCard=null; pick=null; handed=false;
+    frozenUntil=changedAt+260;
+  } else if (credentials && !controlsChanged(previous) && $(".round-head")) {
+    return updateRoom(previous);
+  }
+  render(handoff);
+}
+
+function render(handoff=false) {
   if (!state) return;
   const body=({lobby,deal:hiddenCard,clue,vote,guess,result})[state.phase]();
   const takeover=state.offline?.includes(state.host);
@@ -291,10 +339,10 @@ function render() {
     <div class="round-head"><span>${info}</span>
       ${button(icon("group")+(local?"Players":credentials.code),"manage","plain")}
     </div>
-    ${takeover?button("Host offline · Take over","takeover","small"):""}
+    ${local?"":button("Host offline · Take over","takeover","small",takeover?"":"hidden")}
     ${state.phase==="deal"?"":categoryTag(state.category)}
     ${body}
-  </section>`);
+  </section>`,handoff);
   if (modal==="manage") manage();
 }
 
@@ -315,12 +363,18 @@ function passView() {
 function locationFor(code) {
   return new URL("?room="+code,location.href).href;
 }
-function stop() {
-  epoch++;
+function pauseSync() {
   clearTimeout(pollTimer);
+  activePoll?.abort();
+  activePoll=null;
+}
+
+function stop() {
+  pauseSync();
   if (credentials) write("localStorage","seat",null);
   if (local) session(null);
-  credentials=local=state=privateCard=pick=editingGame=pendingSettings=null;
+  credentials=local=state=privateCard=pick=editingGame=pendingSettings=pendingJoin=null;
+  retryDelay=saveAfter=0;
   connection.hidden=true;
   handed=false;
   hideModal();
@@ -329,68 +383,92 @@ function stop() {
 }
 
 function remember() {
-  write("localStorage","seat",{...credentials,time:Date.now()});
+  const time=Date.now();
+  if (time<saveAfter) return;
+  write("localStorage","seat",{...credentials,time});
+  saveAfter=time+60000;
 }
 
-function schedule(delay=1750) {
+function schedule(delay) {
   clearTimeout(pollTimer);
-  if (credentials && !document.hidden) pollTimer=setTimeout(refresh,delay);
+  if (credentials && !document.hidden && !busy && !activePoll) {
+    pollTimer=setTimeout(refresh,delay ?? syncDelay(state,performance.now()-changedAt));
+  }
 }
+
 async function refresh() {
-  if (!credentials || document.hidden || busy) return;
-  const cycle=++epoch;
+  if (!credentials || document.hidden || busy || activePoll) return;
+  const poll=new AbortController();
+  activePoll=poll;
   try {
-    const reply=await request(credentials,{type:"sync"});
-    if (cycle!==epoch) return;
+    const reply=await request(credentials,{type:"sync",version:state.version},poll);
+    if (poll!==activePoll) return;
     connection.hidden=true;
-    show(reply.state);
+    retryDelay=0;
+    if (reply) show(reply.state);
     remember();
-    schedule();
   } catch (err) {
-    if (cycle!==epoch) return;
-    if ([403,404].includes(err.status)) {stop(); notify(err.message);return;}
+    if (poll!==activePoll) return;
+    if ([403,404].includes(err.status)) {stop();notify(err.message);return;}
     connection.textContent="Reconnecting to the room…";
     connection.hidden=false;
-    schedule(3000);
+    retryDelay=Math.min(retryDelay*2 || 1500,10000);
+  } finally {
+    if (poll===activePoll) {
+      activePoll=null;
+      schedule(retryDelay || undefined);
+    }
   }
 }
 
 async function enter(type,code,nickname) {
-  const seat=type==="resume" ? saved() : {token:seatKey(),code};
+  // The room may have accepted a join even if its response never arrived.
+  // Reuse the same seat key when retrying that nickname in that room.
+  if (type==="join" && (pendingJoin?.code!==code || pendingJoin?.name!==nickname)) {
+    pendingJoin={token:seatKey(),code,name:nickname};
+  }
+  const seat=type==="resume" ? saved() : type==="join" ? pendingJoin : {token:seatKey()};
   if (!seat) return home();
   const reply=await request(seat,{type:type==="resume"?"sync":type,name:nickname});
-  credentials={token:seat.token,code:reply.code || code || seat.code};
+  pendingJoin=null;
+  credentials={token:seat.token,code:reply.code || seat.code};
   if (nickname) write("localStorage","name",nickname);
   remember();
   history.replaceState(null,"",locationFor(credentials.code));
   show(reply.state);
 }
+
 async function move(type,args={}) {
   const data={type,phase:state.phase,round:state.round,...args};
   if (local) {
     act(local,state.me,data);
-    passView();
-  } else {
+    return passView();
+  }
+  return run(async()=>{
     const reply=await request(credentials,data);
     if (reply.left) return stop();
     show(reply.state);
-    connection.hidden=true;
-  }
-}
-async function reveal(again) {
-  const version=privacyVersion;
-  const data=local ? card(local,state.me) :
-    (await request(credentials,{type:"card",round:state.round})).card;
-  if (document.hidden || version!==privacyVersion) return;
-  if (again) dialog("peek","Your card",secret(data)+button("Hide card","dismiss"));
-  else {privateCard=data;render();}
+  });
 }
 
+async function reveal(again) {
+  const version=privacyVersion;
+  const reply=local ? {card:card(local,state.me)} :
+    await request(credentials,{type:"card",round:state.round});
+  if (document.hidden || version!==privacyVersion) return;
+  if (reply.state) show(reply.state);
+  if (again || state.phase!=="deal" || state.ready.includes(state.me)) {
+    dialog("peek","Your card",secret(reply.card)+button("Hide card","dismiss"));
+  }
+  else {privateCard=reply.card;render();}
+}
+
+// A move supersedes a background read. Local interactions (opening help,
+// picking a suspect, etc.) leave the room's update schedule alone.
 async function run(task) {
   if (busy) return;
   busy=true;
-  epoch++;
-  clearTimeout(pollTimer);
+  pauseSync();
   app.setAttribute("aria-busy","true");
   const error=$(".form-error");
   if (error) error.textContent="";
@@ -398,9 +476,13 @@ async function run(task) {
     connection.textContent="Connecting to the room…";
     connection.hidden=false;
   },850);
-  try {await task();}
-  catch (e) {
+  let resync=false;
+  try {
+    await task();
+    retryDelay=0;
+  } catch (e) {
     if (e.status===404 && credentials) stop();
+    resync=true;
     if (error && error.isConnected) error.textContent=e.message;
     else notify(e.message);
   } finally {
@@ -408,7 +490,7 @@ async function run(task) {
     connection.hidden=true;
     busy=false;
     app.removeAttribute("aria-busy");
-    schedule();
+    schedule(resync ? 0 : undefined);
   }
 }
 
@@ -479,16 +561,17 @@ document.addEventListener("change",e=>{
       const start=$("[data-do=start]");
       start.disabled=true;
       start.textContent="Saving options…";
+      let latest;
       try {
         while (pendingSettings) {
           const changes=pendingSettings;
           pendingSettings=null;
-          const reply=await request(credentials,{type:"settings",phase:"lobby",round:state.round,...changes});
-          state=reply.state;
+          latest=await request(credentials,{type:"settings",phase:"lobby",round:state.round,...changes});
         }
       } finally {
         pendingSettings=null;
-        render();
+        if (latest) show(latest.state);
+        else updateLobby(false);
       }
     });
   } else options=fields();
@@ -533,7 +616,7 @@ async function handle(btn) {
     case "join":
     case "create":
     case "pass": return setup(action);
-    case "resume": return resume();
+    case "resume": return run(resume);
     case "home": return stop();
     case "add":
       localNames=draftNames();localNames.push("");setup("pass");
@@ -567,14 +650,13 @@ async function handle(btn) {
     }
     case "takeover":
     case "start": return move(action);
-    case "flip": return reveal(false);
-    case "peek": return reveal(true);
+    case "flip":
+    case "peek": return run(()=>reveal(action==="peek"));
     case "ready":
       privateCard=null;
       if (local) return move("ready");
       page("deal",`<section class="sheet">${duck}<h1>Card hidden</h1><p>Marking you ready…</p></section>`);
-      try {await move("ready");}
-      catch (e) {render();throw e;}
+      await move("ready");
       if (!$(".round-head")) render();
       return;
     case "skip": return confirmAction("Skip "+name(state.order[state.turn])+"?","The next player will get the turn.","Skip turn","next");
@@ -609,7 +691,7 @@ document.addEventListener("click",e=>{
   if (e.detail && lastTap && performance.now()<frozenUntil && btn.closest("main")
     && performance.now()-lastTap.at<430 && Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40) return;
   lastTap=e.detail ? {at:performance.now(),x:e.clientX,y:e.clientY} : null;
-  run(()=>handle(btn));
+  handle(btn).catch(e=>notify(e.message));
 });
 
 async function resume() {
@@ -623,6 +705,7 @@ async function resume() {
 }
 
 function conceal() {
+  pauseSync();
   privacyVersion++;
   if (modal==="peek") hideModal();
   if (privateCard || handed || pick!==null) {
@@ -632,10 +715,8 @@ function conceal() {
 }
 popup.addEventListener("cancel",e=>{e.preventDefault();hideModal();});
 document.addEventListener("visibilitychange",()=>{
-  if (document.hidden) {
-    conceal();
-    clearTimeout(pollTimer);
-  } else schedule(0);
+  if (document.hidden) conceal();
+  else schedule(0);
 });
 window.addEventListener("pagehide",conceal);
 window.addEventListener("pageshow",()=>schedule(0));
