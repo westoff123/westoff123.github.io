@@ -154,10 +154,35 @@ test("puck returns require the current player and turn, even for a miss",async t
   const miss={round:1,turn:1,miss:true};
   await assert.rejects(move(i,"shot",miss),{status:409});
   const point=await move(1-i,"shot",miss);
+  assert.equal(point.returns,1);
   assert.equal(point.shot,null);
   assert.equal(point.winner,i);
   await assert.rejects(move(1-i,"shot",miss),{status:409});
   assert.deepEqual(await move(1-i,"sync"),point);
+});
+
+test("each player gets one prop between points and none during play",async t=>{
+  const {move,start,score}=await match(t,"aim");
+  const toss=(i,item,round=1)=>move(i,"prank",{round,item});
+  await assert.rejects(toss(0,"pie"),{status:409});
+  await move(1,"join");
+  await assert.rejects(toss(1,"anything else"),{status:400});
+  await assert.rejects(toss(2,"fish"),{status:403});
+  await Promise.all([toss(0,"plunger"),toss(1,"pie")]);
+  const breakTime=await move(0,"sync");
+  assert.deepEqual(breakTime.pranks,["plunger","pie"]);
+  assert.deepEqual(await toss(0,"pie"),breakTime);
+  assert.equal((await start()).pranks,undefined);
+  await assert.rejects(toss(0,"fish"),{status:409});
+  const end=await score(1,[95,32]);
+  await Promise.all([toss(1,"fish"),move(0,"next",{round:1})]);
+  const next=await toss(0,"pie",2);
+  assert.deepEqual(next.score,end.score);
+  assert.deepEqual(next.pranks,["pie","fish"]);
+  assert.deepEqual((await toss(1,"plunger",2)).pranks,next.pranks);
+  assert.equal((await start(2)).pranks,undefined);
+  await score(2,[87,87]);
+  await assert.rejects(toss(0,"pie",1),{status:409});
 });
 
 test("Shuffle Cup replays ties, deals all six challenges and lets the host switch on rematch",async t=>{

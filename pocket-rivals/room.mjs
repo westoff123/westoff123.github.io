@@ -23,17 +23,23 @@ async function post(data,controller) {
 // carries its original round and shot number, even after a lost response.
 export function connect(initial,{change,notice,closed}) {
   const seat={code:initial.code,token:read("seat:"+initial.code)||newKey()};
-  let current,pending,poll,retry,shown,delay=0,stopped=false;
+  let current,pending,poll,retry,shown,queued,delay=0,stopped=false;
   if(initial.code) save("seat:"+initial.code,seat.token);
   const storageKey=()=>"pending:"+seat.code;
 
   function schedule(ms) {
     clearTimeout(poll);
     if(document.hidden || stopped || pending) return;
+    if(queued && !retry) {
+      const move=queued;
+      queued=null;
+      if(move.round===current.round && move.phase===current.phase) return request(move);
+    }
     poll=setTimeout(()=>request(retry || {type:"sync",revision:shown}),ms);
   }
   function cadence() {
     if(current.shot && current.shot.player!==current.me) return 210;
+    if((current.phase==="point" || current.phase==="result") && !current.pranks?.[1-current.me]) return 520;
     if(current.phase==="ready" || current.done[current.me] && current.phase==="play") return 540;
     return current.phase==="play"?2200:1100;
   }
@@ -80,7 +86,7 @@ export function connect(initial,{change,notice,closed}) {
       if(!current && move.type==="create") return close("Couldn’t open a room. Check your connection and try again.");
       notice("Connection lost. Reconnecting…");
       delay=Math.min(4500,delay*2 || 800);
-      if(move.type!=="sync") retry=move;
+      if(move.type!=="sync" && move.type!=="prank") retry=move;
       schedule(delay);
       return;
     }
@@ -113,7 +119,13 @@ export function connect(initial,{change,notice,closed}) {
   request(initial);
   return {
     act(type,extra) {
-      if(current) request({type,round:current.round,...extra});
+      if(!current) return;
+      const move={type,round:current.round,phase:current.phase,...extra};
+      // Preserve quick successive inputs in either order, without carrying
+      // an old tap across a phase change or interrupting a score or shot.
+      const sending=pending?.move.type;
+      if((sending==="prank" && type!=="prank") || (sending==="ready" && type==="prank")) queued=move;
+      else request(move);
     },
     leave() {
       shutdown();

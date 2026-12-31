@@ -1,4 +1,5 @@
-import {games} from "./games.mjs";
+import {effect} from "./effects.mjs";
+import {games} from "./games.mjs?v=splat";
 
 export const $=selector=>document.querySelector(selector);
 export const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,15 +33,7 @@ export function unlock() {
 }
 export function sound(name) {
   if(!enabled || !audio || document.hidden) return;
-  const hz={go:920,hit:620,miss:145,jump:310,bounce:280,win:760}[name] || 410;
-  const start=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-  osc.type="triangle";
-  osc.frequency.setValueAtTime(hz,start);
-  osc.frequency.exponentialRampToValueAtTime(hz*(name==="jump"||name==="win"?2:.6),start+.1);
-  gain.gain.setValueAtTime(.085,start);
-  gain.gain.exponentialRampToValueAtTime(.001,start+.13);
-  osc.connect(gain).connect(audio.destination);
-  osc.start();osc.stop(start+.14);
+  effect(audio,name);
 }
 export function updateSound(toggle=false) {
   if(toggle){enabled=!enabled;save("sound",enabled);unlock();sound("hit");}

@@ -61,6 +61,31 @@ test("Bullseye waits for both shots and locks a player's first tap",()=>{
   const {tap,tick,results}=play("aim");
   tap(0);tick(340);tap(0);
   assert.deepEqual(results,[]);
-  tap(1);tick(1);
+  tap(1);tick(300);
+  // The pie has landed and the result stays visible before the next screen.
+  assert.deepEqual(results,[]);
+  tap(1);tick(600);
   assert.deepEqual(results,[0]);
+});
+
+test("the fake cue on both phones is a false start, with a distinct sound from GO",()=>{
+  for(const me of [0,1]) {
+    const sounds=[],values=[];
+    const game=challenge("flash",{me,random:()=>0,sound:s=>sounds.push(s),finish:v=>values.push(v)});
+    for(let i=0;i<60;i++)game.tick(1/120);
+    assert.deepEqual(sounds,["bubble"]);
+    game.down(me);
+    assert.deepEqual(values,[-1]);
+  }
+});
+
+test("Bullseye awards a hit or a miss only once and can't hang on a timeout",()=>{
+  for(const shot of [true,false]){
+    const values=[],sounds=[];
+    const game=challenge("aim",{me:1,random:()=>0,sound:s=>sounds.push(s),finish:v=>values.push(v)});
+    if(shot) game.down(1);
+    for(let i=0;i<800;i++) game.tick(1/120);
+    assert.deepEqual(values,[shot?100:0]);
+    assert.deepEqual(sounds,shot?["fling","pie"]:[]);
+  }
 });

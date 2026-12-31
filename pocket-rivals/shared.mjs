@@ -1,12 +1,16 @@
-import {challenge,games,names,colors,shuffled,padCenter} from "./games.mjs";
-import {createPuck} from "./puck.mjs";
-import {createDash} from "./dash.mjs";
-import {$,surface,sound,record,runFrames,unlock,updateSound,reduced} from "./ui.mjs";
+import {challenge,games,names,colors,shuffled,padCenter} from "./games.mjs?v=splat";
+import {createPuck} from "./puck.mjs?v=splat";
+import {createDash} from "./dash.mjs?v=splat";
+import {comment} from "./banter.mjs";
+import {animateDuel,props} from "./slapstick.mjs";
+import {$,surface,sound,record,runFrames,unlock,updateSound,reduced} from "./ui.mjs?v=splat";
 
 const arena=$("#arena"),board=$("#board"),canvas=$("#field"),halves=$("#halves"),overlay=$("#overlay");
 const c=surface(canvas,640);
 const players=[0,1],fingers=new Map();
 let mode,id,deck,score,ready,game,winner,detail,beforePause,seconds,lastCount,stop;
+let round=0;
+const stage='<canvas class="mascots" width="720" height="340" aria-label="Coral and Cyan"></canvas>';
 
 function state(next) {
   arena.dataset.state=next;
@@ -48,7 +52,7 @@ function next(change) {
   game=id==="puck"?createPuck(options):id==="dash"?createDash(options):challenge(id,options);
   state("ready");
   ready=[false,false];
-  both(i=>'<div class="flag">'+names[i]+' · First to 3</div><img alt="" src="'+id+'.svg"><h2>'+games[id].name+
+  both(i=>'<div class="flag">'+names[i]+' · First to 3</div><img alt="" src="'+id+'.svg?v=splat"><h2>'+games[id].name+
     '</h2><p>'+games[id].rule+'</p><button class="primary" data-ready="'+i+'">Ready</button>');
 }
 
@@ -66,18 +70,23 @@ function countdown() {
   lastCount=0;
   seconds=1.65;
 }
-function point(who,text) {
+function point(who,text,values,bait) {
   if(arena.dataset.state!=="play") return;
   if(who>=0) score[who]++;
-  winner=who;detail=text;
+  round++;
+  winner=who;
+  detail=comment({game:id,winner,round,score,values,bait});
   state("point");
-  seconds=1.45;
+  seconds=2.2;
   sound(who<0?"bounce":"win");
-  showPoint();
+  showPoint(text);
 }
-function showPoint() {
-  both(i=>'<div class="flag">'+names[i]+'</div><h2>'+(winner<0?"Draw!":winner===i?"Your point!":names[winner]+" scores")+
-    '</h2><p>'+(detail||"")+'</p>');
+function showPoint(text) {
+  both(i=>stage+'<div class="flag">'+(text || names[i])+'</div><h2>'+(winner<0?"Draw!":winner===i?"Your point!":names[winner]+" scores")+
+    '</h2><p>'+detail+'</p>');
+  const at=performance.now()+(reduced?-1500:360);
+  const events=players.map(i=>winner<0 || winner===i?{at,item:props[(round+i)%props.length]}:null);
+  halves.querySelectorAll(".mascots").forEach(canvas=>animateDuel(canvas,{winner,events,play:sound}));
 }
 function update(dt) {
   switch(arena.dataset.state) {
@@ -116,8 +125,9 @@ function result() {
   stop();
   record(winner);
   overlay.hidden=false;
-  overlay.innerHTML='<img src="cup.svg" alt=""><h2 style="--champ:'+colors[winner]+'">'+names[winner]+' wins!</h2>'+
+  overlay.innerHTML=stage+'<h2 style="--champ:'+colors[winner]+'">'+names[winner]+' wins!</h2>'+
     '<p>Coral '+score[0]+' &nbsp;–&nbsp; '+score[1]+' Cyan</p><button id="again-match" class="primary">Rematch</button><button class="plain" id="quit">Pick a game</button>';
+  animateDuel(overlay.querySelector("canvas"),{winner,crown:true,events:[null,null],play:sound});
 }
 function pause() {
   if(arena.hidden || ["paused","result"].includes(arena.dataset.state)) return;

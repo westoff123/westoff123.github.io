@@ -18,7 +18,7 @@ export function createDash({point,me,finish,sound,random=Math.random,reduced=fal
   const solo=typeof finish==="function";
   const runners=Array.from({length:solo?1:2},()=>({jump:-1,buffered:false,hit:false}));
   const barriers=[{at:first,width:32,height:28,number:1}];
-  let time=0, ended=false, cleared=0;
+  let time=0, ended=false, cleared=0, clearedAt=-Infinity;
 
   function jump(r) {
     r.jump=time;
@@ -53,9 +53,13 @@ export function createDash({point,me,finish,sound,random=Math.random,reduced=fal
       // Inset the collision box slightly. Shoes and the headband can graze.
       r.hit=overlap && elevation(time-r.jump)<obstacle.height-2;
     }
+    // Only lose a sneaker after passing the back edge. A descending
+    // runner can still clip a hazard while directly above it.
+    if (dx<=-reach && cleared!==obstacle.number) {
+      cleared=obstacle.number;
+      clearedAt=time;
+    }
     if (solo) {
-      // A descending runner can still clip the back edge of the hurdle.
-      if (dx<=-reach) cleared=obstacle.number;
       const hit=runners[0].hit;
       if (hit || cleared===goal) {
         ended=true;
@@ -70,7 +74,7 @@ export function createDash({point,me,finish,sound,random=Math.random,reduced=fal
       ended=true;
       sound("hit");
       const winner=top.hit===bottom.hit ? -1 : top.hit ? 1 : 0;
-      point(winner,Math.round(distance(time)/24)+" m dash");
+      point(winner,Math.round(distance(time)/24)+" m dash",[obstacle.number-1,obstacle.number-1]);
     }
   }
 
@@ -81,10 +85,10 @@ export function createDash({point,me,finish,sound,random=Math.random,reduced=fal
     city(ctx,scroll);
     for (const b of barriers) {
       const x=position(b);
-      if (x<390) hurdle(ctx,x,b.width,b.height);
+      if (x<390) hurdle(ctx,x,b,scroll);
     }
     const r=runners[solo?0:i];
-    runner(ctx,i,time-r.jump,scroll,r.hit);
+    runner(ctx,i,time-r.jump,scroll,r.hit,reduced ? Infinity : time-clearedAt);
     if (solo) {
       box(ctx,92,13,176,39,10,ink);
       ctx.font="15px Heavy, Arial, sans-serif";
@@ -182,29 +186,96 @@ function city(c,scroll) {
   }
 }
 
-function hurdle(c,x,w,h) {
-  c.save();
-  c.translate(x,lane);
-  box(c,-w/2,-h,w,h,4,gold,4);
-  box(c,2-w/2,4-h,w-4,h-9,2,ink);
-  c.save();
-  c.clip();
-  for (let j=-w/2-h;j<w/2;j+=17) {
-    polygon(c,"#ffb332",0,j,-1,j+8,-1,j+h+8,-h,j+h,-h);
+function glare(c,x,y) {
+  for (const s of [-1,1]) {
+    const cx=x+s*4;
+    box(c,cx-4,y-4,8,8,4,white,1.8);
+    box(c,cx-2.8,y-2,3.6,5,1.8,ink);
+    polygon(c,ink,1,x,y-1,cx+4*s,y-4,cx+4*s,y-6,x,y-3);
   }
-  c.restore();
-  box(c,3-w/2,1-h,w-6,3,1,white);
-  box(c,-w/2-2,-6,w+4,6,2,"#ef7755",2);
+}
+
+// Each collision shape has its own cast. Choosing by hurdle number keeps
+// art independent of the random stream that spaces the course.
+function hurdle(c,x,b,scroll) {
+  c.save();
+  c.translate(x-b.width/2,lane-b.height);
+  const twitch=Math.sin(scroll*.09);
+  if (b.number===1) {
+    // A rubber duck with a grudge.
+    box(c,4,10,28,18,9,gold,3);
+    box(c,5,0,18,18,8,gold,3);
+    box(c,6,13,15,7,3,gold);
+    box(c,0,10,13,6,3,"#ff732d",2.5);
+    box(c,8,3,9,8,4,white,1.6);
+    box(c,9,5,4,5,2,ink);
+    polygon(c,ink,1,7,7,7,5,18,1,18,3);
+    polygon(c,ink,0,1,12,10,13+twitch,2,14);
+    box(c,16,15+twitch*2,13,7,4,"#ffad29",1.8);
+  } else if (b.height===44 && b.number%2===0) {
+    // Two rolls of toilet paper, neither happy to be here.
+    for (const y of [22,0]) {
+      box(c,0,y,26,22,4,"#d1c9ff",3);
+      box(c,2,y+4,20,15,3,white);
+      box(c,0,y,26,8,4,white,2);
+      box(c,6,y+2,14,4,2,ink);
+      glare(c,12,y+14);
+    }
+  } else if (b.height===44) {
+    // Hot sauce with a permanent case of the hiccups.
+    box(c,0,12,26,32,7,"#ff403c",3);
+    box(c,7,6,12,10,2,"#ff403c",2);
+    box(c,5,0,16,9,2,"#42e8a4",2.5);
+    box(c,1,19,24,20,2,gold,2);
+    glare(c,13,26);
+    box(c,10,31,6,5+2*twitch,3,ink);
+  } else if (b.number%2===0) {
+    // Dentures chatter without changing the outer silhouette.
+    box(c,0,0,48,27,10,"#ff81ab",3);
+    box(c,2,6,44,16,5,ink);
+    for (let k=0;k<6;k++) {
+      const x=4+k*6.8;
+      box(c,x,6,6.6,6+twitch,2,white,1);
+      box(c,x,15-twitch,6.6,6+twitch,2,white,1);
+    }
+    box(c,7,2,13,2,1,"#ffd8ed");
+  } else {
+    box(c,1,0,46,27,12,gold,3);
+    box(c,0,6,48,16,8,"#db443e",2);
+    polygon(c,"#ffea5c",0,23,10,29,13,34,9,42,13,41,17,34,13,29,17,23,14);
+    glare(c,13,12);
+    box(c,9,17,7,2,1,ink);
+    box(c,23,2,14,2,1,white);
+  }
   c.restore();
 }
 
-function runner(c,i,age,scroll,hit) {
+function shoe(c,i,x,y) {
+  box(c,x-7,y-11,17,11,5,white,3);
+  box(c,x-5,y-4,14,3,1,shade[i]);
+}
+
+function runner(c,i,age,scroll,hit,sinceClear) {
   const height=elevation(age), airborne=age<air;
   const stride=scroll*.06+.78, step=airborne ? 1 : Math.sin(stride);
+  const panic=sinceClear<.38 && !hit;
   c.save();
   c.translate(runnerX,lane);
   box(c,-20+height*.1,-1,40-height*.2,5,3,"#110e2ba0");
   c.translate(0,-height);
+  if (panic) {
+    const p=sinceClear/.38;
+    c.save();
+    c.translate(-14-86*p,-10-93*Math.sin(p*Math.PI));
+    c.rotate(-9*p);
+    // Exaggerate the ankle and laces so the tiny airborne shoe reads clearly.
+    box(c,-10,-9,12,12,3,white,2.5);
+    box(c,-10,-3,23,11,5,white,2.5);
+    box(c,-8,3,19,4,2,shade[i]);
+    box(c,-5,-4,3,5,1,ink);
+    box(c,0,-4,3,5,1,ink);
+    c.restore();
+  }
   if (hit) {
     c.beginPath();
     for (let n=0;n<24;n++) {
@@ -217,8 +288,10 @@ function runner(c,i,age,scroll,hit) {
   for (const side of [-1,1]) {
     const x=side*(2+step*12);
     const y=airborne ? -6+side*3 : -Math.max(0,side*Math.cos(stride)*5);
-    box(c,x-7,y-11,17,11,5,white,3);
-    box(c,x-5,y-4,14,3,1,shade[i]);
+    if (panic && side<0) {
+      box(c,x-6,y-12,13,12,5,"#ff8ebd",2);
+      box(c,x-6,y-8,12,3,1,white);
+    } else shoe(c,i,x,y);
   }
   c.translate(0,-Math.abs(step)*2);
   c.rotate(hit?-.2:airborne?(age-air/2)*.46:.06);
@@ -230,7 +303,7 @@ function runner(c,i,age,scroll,hit) {
   box(c,-22,-39,45,7,3,white,2);
   for (const side of [-1,1]) {
     const x=6+side*8;
-    box(c,side*20-5,-23+side*step*4,12,13,6,team[i],3);
+    box(c,side*20-5,(panic?-40:-23)+side*step*4,12,13,6,team[i],3);
     if (hit) {
       c.save();
       c.translate(x,-29);
@@ -238,12 +311,18 @@ function runner(c,i,age,scroll,hit) {
       box(c,-6,-2,12,4,2,ink);
       box(c,-2,-6,4,12,2,ink);
       c.restore();
+    } else if (panic) {
+      box(c,x-10,-37,17,18,8,white,2);
+      box(c,x-8,-31,5,6,2,ink);
     } else {
       box(c,x-7,-35,13,14,6,white,2);
       box(c,x,-32,5,9,3,ink);
       polygon(c,ink,1,x-7*side,-30,x+6*side,-36,x+6*side,-39,x-7*side,-34);
     }
   }
-  box(c,3,-19,8,3,2,ink);
+  if (panic) {
+    box(c,-4,-19,17,11,5,ink);
+    box(c,-2,-14,11,12+step*2,5,"#ff7394",2);
+  } else box(c,3,-19,8,3,2,ink);
   c.restore();
 }

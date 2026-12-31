@@ -1,7 +1,7 @@
-import {games} from "./games.mjs";
-import {playLocal} from "./shared.mjs";
-import {openRoom} from "./online.mjs";
-import {$,unlock,sound,updateSound,record} from "./ui.mjs";
+import {games} from "./games.mjs?v=splat";
+import {playLocal} from "./shared.mjs?v=splat";
+import {openRoom} from "./online.mjs?v=splat";
+import {$,unlock,sound,updateSound,record} from "./ui.mjs?v=splat";
 
 let local=false;
 function setMode(shared) {
@@ -12,7 +12,7 @@ function setMode(shared) {
   $("#menu h2").textContent=local?"Pick a duel":"Host a duel";
 }
 $("#tiles").innerHTML=Object.entries(games).map(([id,{name}])=>
-  '<button data-game="'+id+'"><img src="'+id+'.svg" alt=""><strong>'+name+'</strong></button>').join("");
+  '<button data-game="'+id+'"><img src="'+id+'.svg?v=splat" alt=""><strong>'+name+'</strong></button>').join("");
 $("#menu").addEventListener("click",event=>{
   const b=event.target.closest("button");
   if(!b) return;

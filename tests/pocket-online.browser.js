@@ -21,6 +21,19 @@ async function scores(phones) {
   return a;
 }
 
+async function props(phones,coral,cyan) {
+  // Check both displays, including the player who didn't initiate the throw.
+  const selector=".mascots"+(coral?'[data-coral="'+coral+'"]':"")+
+    (cyan?'[data-cyan="'+cyan+'"]':"");
+  await both(phones,async(p,i)=>{
+    await p.locator(selector).waitFor();
+    const buttons=p.locator("button[data-throw]");
+    assert.deepEqual((await buttons.evaluateAll(bs=>bs.map(b=>b.dataset.throw))).sort(),
+      ["fish","pie","plunger"]);
+    assert.equal(await p.locator("button[data-throw]:disabled").count(),(i?cyan:coral)?3:0);
+  });
+}
+
 async function start(phones) {
   await wait(phones,"ready");
   await both(phones,p=>p.tap("#net-ready"));
@@ -85,7 +98,7 @@ test("Pocket Rivals on two separate phones",async t=>{
     return {phones,code};
   }
 
-  await t.test("join by code, play Bullseye, reload the score and leave",async t=>{
+  await t.test("join by code, trade pranks, play Bullseye and reload the score",async t=>{
     const {phones,code}=await openRoom(t,"aim");
     const [host,guest]=phones;
     await guest.goto(arcade);
@@ -93,8 +106,21 @@ test("Pocket Rivals on two separate phones",async t=>{
     await guest.fill("#code",code.toLowerCase());
     assert.equal(await guest.inputValue("#code"),code);
     await guest.tap("#code-form button.primary");
-    await start(phones);
+    await wait(phones,"ready");
+    await props(phones);
+    await Promise.all([host.tap('[data-throw="pie"]'),guest.tap('[data-throw="fish"]')]);
+    await props(phones,"pie","fish");
+    assert.deepEqual(await scores(phones),[0,0]);
+    await Promise.all([
+      host.waitForResponse(r=>new URL(r.url()).pathname==="/api/duel" &&
+        r.request().method()==="POST" && r.request().postDataJSON().type==="ready"),
+      host.tap("#net-ready")
+    ]);
+    await host.locator("#net-ready:disabled").waitFor();
+    await props(phones,"pie","fish");
+    await guest.tap("#net-ready");
     await wait(phones,"play");
+    await both(phones,async p=>assert.equal(await p.locator("button[data-throw]:visible").count(),0));
     // A random starting angle can make either phone win, or produce a tie.
     // Check the visible totals against the two submitted accuracy values.
     const [a,b]=await both(phones,async(p,i)=>{
@@ -112,8 +138,15 @@ test("Pocket Rivals on two separate phones",async t=>{
     await guest.reload();
     await wait(phones,"point");
     assert.deepEqual(await scores(phones),before);
-    await host.tap("#next");
+    await props(phones);
+    // Force both clicks into the same task, before the prank request can
+    // finish. The next point must still open and carry the prank with it.
+    await host.evaluate(()=>{
+      document.querySelector('[data-throw="plunger"]').click();
+      document.querySelector("#next").click();
+    });
     await wait(phones,"ready");
+    await props(phones,"plunger");
     assert.deepEqual(await scores(phones),before);
     await leave(phones);
   });
@@ -135,7 +168,12 @@ test("Pocket Rivals on two separate phones",async t=>{
     }
     await wait(phones,"result");
     assert.ok(await guest.isHidden("#rematch"));
+    const finalScore=await scores(phones);
     await host.selectOption("#pick-next","dash");
+    await guest.tap('[data-throw="fish"]');
+    await props(phones,null,"fish");
+    assert.equal(await host.inputValue("#pick-next"),"dash");
+    assert.deepEqual(await scores(phones),finalScore);
     await host.tap("#rematch");
     await wait(phones,"ready");
     assert.deepEqual(await scores(phones),[0,0]);

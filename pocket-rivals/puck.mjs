@@ -1,3 +1,5 @@
+import {puckFace} from "./puck-art.mjs";
+
 const W=360, H=640, RAIL=10, R=12;
 const PAD_Y=79, HALF=51, DEPTH=10, CONTACT=PAD_Y+DEPTH+R;
 const coral="#ff5368", cyan="#3bdbe8", ink="#0b0a22", gold="#ffcf45", cream="#fff8e7";
@@ -11,6 +13,7 @@ export function createPuck({point,sound,random=Math.random,reduced=false}) {
   let x=W/2,y=H/2,speed=250,returns=0,done=false;
   let vx=speed*Math.sin(angle),vy=speed*Math.cos(angle)*(random()<.5?-1:1);
   const sparks=[], trail=[];
+  const face=puckFace(reduced);
 
   function burst(tx,ty,dir,color) {
     if (reduced) return;
@@ -28,6 +31,7 @@ export function createPuck({point,sound,random=Math.random,reduced=false}) {
       const left=x<edge;
       x=2*(left?edge:W-edge)-x;
       vx=-vx;
+      face.bonk();
       sound("bounce");
       burst(left?RAIL:W-RAIL,y,left?0:Math.PI,gold);
     }
@@ -35,6 +39,7 @@ export function createPuck({point,sound,random=Math.random,reduced=false}) {
 
   function tick(dt) {
     if (done || dt<=0) return;
+    face.tick(dt);
     for (const p of pads) {
       if (p.key) p.target=padLimit(p.x+p.key*530*dt);
       p.dx=clamp(p.target-p.x,-1150*dt,1150*dt);
@@ -68,6 +73,7 @@ export function createPuck({point,sound,random=Math.random,reduced=false}) {
         vy=(defender===0?1:-1)*speed*Math.cos(shot);
         returns++;
         p.flash=reduced?0:1;
+        face.bonk();
         sound("hit");
         burst(x,y,Math.sign(vy)*Math.PI/2,p.color);
       }
@@ -103,14 +109,8 @@ export function createPuck({point,sound,random=Math.random,reduced=false}) {
       ctx.lineTo(s.x+s.vx*k*.05,s.y+s.vy*k*.05);
       ctx.stroke();
     }
-    ctx.fillStyle=ink;
-    disc(ctx,x,y+1,R+2);
-    ctx.fillStyle=gold;
-    disc(ctx,x,y,R);
-    ctx.fillStyle=cream;
-    disc(ctx,x,y-2,R-3);
-    ctx.fillStyle=gold;
-    disc(ctx,x,y-1,5);
+    // The defender sees the puck staring back at them.
+    face.draw(ctx,x,y,vx,vy,vy<0);
     ctx.restore();
   }
 

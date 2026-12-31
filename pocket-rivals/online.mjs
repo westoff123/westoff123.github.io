@@ -1,14 +1,45 @@
-import {challenge,games,names,colors,pretty,seeded} from "./games.mjs";
-import {createDash} from "./dash.mjs";
-import {createRelay} from "./relay.mjs";
-import {connect} from "./room.mjs";
-import {$,read,save,sound,reduced,surface,runFrames,record,title,unlock} from "./ui.mjs";
+import {comment} from "./banter.mjs";
+import {props,prop,animateDuel} from "./slapstick.mjs";
+import {challenge,games,names,colors,pretty,seeded} from "./games.mjs?v=splat";
+import {createDash} from "./dash.mjs?v=splat";
+import {createRelay} from "./relay.mjs?v=splat";
+import {connect} from "./room.mjs?v=splat";
+import {$,read,save,sound,reduced,surface,runFrames,record,title,unlock} from "./ui.mjs?v=splat";
 
 const duel=$("#duel"),lounge=$("#lounge"),court=$("#court"),field=$("#net-field");
-let link,state,roundGame,stop,finger,playingRound;
+let link,state,roundGame,stop,finger,playingRound,bait;
 const button=(id,text,style="primary")=>'<button id="'+id+'" class="'+style+'">'+text+'</button>';
-const picture=id=>'<img class="medal" alt="" src="'+id+'.svg">';
-const action=(s)=>link.act(s);
+const picture=id=>'<img class="medal" alt="" src="'+id+'.svg?v=splat">';
+let events=[];
+const stage='<canvas class="mascots" width="720" height="340" aria-label="Coral and Cyan"></canvas>';
+function tray() {
+  const controls=props.map(item=>`<button data-throw="${item}" aria-label="Throw ${item}"><canvas width="100" height="88" aria-hidden="true"></canvas></button>`);
+  return '<div class="tray"><span aria-live="polite"></span>'+controls.join("")+'</div>';
+}
+
+function updatePranks() {
+  const {winner,phase,me,pranks=[null,null]}=state;
+  const canvas=$(".mascots");
+  const now=performance.now();
+  events=pranks.map((item,i)=>{
+    canvas.dataset[names[i].toLowerCase()]=item||"";
+    if(!item) return null;
+    if(events[i]?.item===item) return events[i];
+    return {item,at:now+(reduced?-1500:320)};
+  });
+  animateDuel(canvas,{winner,crown:phase==="result",events,play:sound});
+  for(const b of lounge.querySelectorAll("[data-throw]")) {
+    b.disabled=!!pranks[me];
+    b.classList.toggle("picked",pranks[me]===b.dataset.throw);
+    const icon=b.querySelector("canvas");
+    const ctx=icon.getContext("2d");
+    ctx.clearRect(0,0,100,88);
+    prop(ctx,b.dataset.throw,50,47,.96,-.32);
+  }
+  const [mine,theirs]=[pranks[me],pranks[1-me]];
+  $(".tray span").textContent=theirs?names[1-me]+" hit you with a "+theirs+"!":
+    mine?"You threw a "+mine+"!":"Throw one at "+names[1-me];
+}
 const url=code=>new URL("?room="+code,location.href).href;
 
 function endRun() {
@@ -40,6 +71,8 @@ function closed(message) {
   lounge.querySelector("p").textContent=message;
 }
 export function openRoom(initial) {
+  events=[];
+  bait=null;
   $("#menu").hidden=true;
   duel.hidden=false;
   duel.dataset.state="connecting";
@@ -59,11 +92,12 @@ function scoreLine() {
 
 function ready() {
   const {game,mode,me,ready}=state;
-  lounge.innerHTML=picture(game)+'<small>'+(mode==="cup"?"Shuffle Cup · ":"")+'You’re '+names[me]+'</small>'+
+  lounge.innerHTML=stage+'<small>'+(mode==="cup"?"Shuffle Cup · ":"")+'You’re '+names[me]+'</small>'+
     '<h2>'+title(game)+'</h2><p>'+(games[game].online||games[game].rule)+'</p>'+
     button("net-ready",ready[me]?"Ready ✓":"Ready")+
-    '<p class="status">'+(ready[1-me]?"Your rival is ready!":ready[me]?"Waiting for your rival…":"Both players tap Ready to start.")+'</p>';
+    '<p class="status">'+(ready[1-me]?"Your rival is ready!":ready[me]?"Waiting for your rival…":"Both players tap Ready to start.")+'</p>'+tray();
   $("#net-ready").disabled=ready[me];
+  updatePranks();
 }
 function showResult() {
   const {game,me,mode,values,winner,phase,round,code}=state;
@@ -81,8 +115,9 @@ function showResult() {
     actions='<label for="pick-next">Play another match</label><select id="pick-next">'+options+'</select>'+button("rematch","Play again");
   } else actions="<p>Waiting for the host to pick the next match…</p>";
   const details=game==="puck"?"The puck slipped past "+names[1-winner]+".":names.map((n,i)=>n+" "+pretty(game,values[i])).join(" · ");
-  lounge.innerHTML=picture(final?"cup":game)+'<small>'+title(mode)+'</small><h2>'+verdict+'</h2><p>'+details+'</p>'+actions+
+  lounge.innerHTML=stage+'<small>'+title(mode)+'</small><h2>'+verdict+'</h2><p class="quip">'+comment({...state,bait})+'</p><p class="stats">'+details+'</p>'+tray()+actions+
     (final?button("end","Leave room","cancel"):"");
+  updatePranks();
 }
 
 function change(next) {
@@ -94,9 +129,11 @@ function change(next) {
     duel.style.setProperty("--me",colors[me]);
     $("#room-title").textContent="Room "+code;
   }
-  if(phase==="play" && last?.phase==="play" && round===last.round) {
-    roundGame?.receive?.(shot);
-    return;
+  if(phase===last?.phase && round===last.round) {
+    if(phase==="play") return roundGame?.receive?.(shot);
+    // A reaction is cosmetic. Leave the rematch picker and Ready button
+    // intact when only the two mascots have changed.
+    if(phase!=="ready" || last.ready.every((v,i)=>v===state.ready[i])) return updatePranks();
   }
   endRun();
   duel.dataset.state=phase;
@@ -112,6 +149,8 @@ function change(next) {
   scoreLine();
   if(phase==="ready") return ready();
   if(phase==="play") {
+    events=[];
+    bait=null;
     if(state.done[me]) return locked();
     return startRound(game);
   }
@@ -122,13 +161,13 @@ function locked(value) {
   endRun();
   duel.dataset.state="locked";
   lounge.innerHTML=picture(state.game)+"<small>Score locked</small><h2>"+
-    (value===undefined?"All set!":pretty(state.game,value))+"</h2><p>Waiting for your rival…</p>";
+    (bait?"You tapped a "+bait+"!":value===undefined?"All set!":pretty(state.game,value))+"</h2><p>Waiting for your rival…</p>";
 }
 function startRound(id) {
   const {me,seed,round}=state;
   playingRound=round;
-  const opts={me,sound,reduced,random:seeded(seed),
-    finish(value){locked(value);link.act("score",{value});},
+  const opts={me,round,sound,reduced,random:seeded(seed),
+    finish(value,decoy){bait=decoy;locked(value);link.act("score",{value});},
     send:shot=>link.act("shot",shot)};
   const puck=id==="puck";
   roundGame=puck?createRelay(opts):id==="dash"?createDash(opts):challenge(id,opts);
@@ -200,13 +239,14 @@ duel.addEventListener("click",event=>{
   const b=event.target.closest("button");
   if(!b || b.disabled) return;
   unlock();
+  if(b.dataset.throw) return link.act("prank",{item:b.dataset.throw});
   switch(b.id) {
     case "exit":case "end":return state?$("#leave-dialog").showModal():toMenu();
     case "back-menu":return toMenu();
     case "invite":return invite(true);
     case "copy":return invite(false);
-    case "net-ready":b.disabled=true;return action("ready");
-    case "next":b.disabled=true;return action("next");
+    case "net-ready":b.disabled=true;return link.act("ready");
+    case "next":b.disabled=true;return link.act("next");
     case "rematch":b.disabled=true;return link.act("rematch",{game:$("#pick-next").value});
   }
 });

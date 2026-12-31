@@ -107,3 +107,26 @@ test("a solo runner who falls on the trailing edge gets no credit for that hurdl
   r.advance(1.35);
   assert.deepEqual(r.points,[0]);
 });
+
+test("drawing the course never advances its random sequence and reduced motion skips the flying shoe",()=>{
+  for (const reduced of [true,false]) {
+    let draws=0,depth=0;
+    const rotations=[];
+    const c={
+      save(){depth++;},restore(){depth--;},rotate(angle){rotations.push(angle);},
+      createLinearGradient(){return {addColorStop(){}};},
+      translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},
+      roundRect(){},fillRect(){},fill(){},stroke(){},fillText(){}
+    };
+    const game=createDash({me:0,reduced,finish(){},sound(){},random(){draws++;return 0;}});
+    for (let frame=0;frame<175;frame++) {
+      if (frame===96) game.down(0);
+      game.tick(1/120);
+      const before=draws;
+      game.drawSide(c,0);
+      assert.equal(draws,before);
+      assert.equal(depth,0);
+    }
+    assert.equal(rotations.some(a=>Math.abs(a)>Math.PI/2),!reduced);
+  }
+});

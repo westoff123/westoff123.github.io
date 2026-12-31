@@ -35,6 +35,7 @@ function duelRound(room) {
   room.ready=[false,false];
   room.values=[null,null];
   room.shot=null;
+  room.returns=0;
   room.winner=null;
 }
 
@@ -42,6 +43,8 @@ function duelView(room,code,me,revision) {
   const {mode,game,phase,round,seed,score,ready,values,winner,shot}=room;
   const closed=phase==="point" || phase==="result";
   return {code,me,mode,game,phase,round,seed,score,ready,revision,shot,winner,
+    ...(room.pranks?{pranks:room.pranks}:{}),
+    ...(closed && game==="puck"?{returns:room.returns ?? 0}:{}),
     done:values.map(value=>value!==null || closed),
     values:closed ? values : [null,null]};
 }
@@ -75,6 +78,19 @@ function duelScore(room,me,value) {
 
 function duelMove(room,me,move) {
   const {type,round,turn,x,vx,miss}=move;
+  // The point screen and the following ready screen form one break.
+  // An opponent can advance while a throw is in flight. It still belongs
+  // to this break, and will never arrive over live gameplay.
+  if (type==="prank") {
+    const ready=room.phase==="ready";
+    duelCheck(ready || room.phase==="point" || room.phase==="result","Wait for a break.");
+    duelCheck(round===room.round || (ready && room.round>1 && round===room.round-1),"That break has ended.");
+    duelCheck(["pie","fish","plunger"].includes(move.item),"Pick a prop.",400);
+    room.pranks??=[null,null];
+    if (room.pranks[me]) return false;
+    room.pranks[me]=move.item;
+    return true;
+  }
   duelCheck(round===room.round,"That round has ended.");
   switch (type) {
     case "ready":
@@ -83,6 +99,7 @@ function duelMove(room,me,move) {
       room.ready[me]=true;
       if (room.ready.every(Boolean)) {
         room.phase="play";
+        delete room.pranks;
         if (room.game==="puck") room.shot={turn:0,player:duelPick(2),x:180,vx:duelPick(2)?130:-130};
       }
       break;
@@ -92,6 +109,7 @@ function duelMove(room,me,move) {
       duelCheck(room.phase==="play" && room.shot?.turn===turn && room.shot?.player===me,
         "It’s not your turn to hit the puck.");
       if (miss===true) {
+        room.returns=turn;
         duelFinish(room,1-me);
       } else {
         duelCheck((miss===undefined || miss===false) && Number.isFinite(x) && x>=12 && x<=348 &&

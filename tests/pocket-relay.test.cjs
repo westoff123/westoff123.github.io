@@ -12,6 +12,27 @@ function phone(me,reduced=false) {
 }
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-6,actual+" vs "+expected);
 
+test("puck quips vary between serves and disappear during a live shot",()=>{
+  const lines=[];
+  const noop=()=>{};
+  const ctx=new Proxy({fillText:text=>lines.push(text)},{
+    get:(obj,key)=>obj[key]??noop
+  });
+  const quips=new Set();
+  for(const round of [1,2,3]) {
+    const game=createRelay({me:0,round,send:noop});
+    game.receive({turn:0,player:1,x:180,vx:130});
+    game.draw(ctx);
+    assert.equal(lines[0],"ON THEIR COURT");
+    quips.add(lines[1]);
+    lines.length=0;
+    game.receive({turn:1,player:0,x:180,vx:130});
+    game.draw(ctx);
+    assert.deepEqual(lines,[]);
+  }
+  assert.equal(quips.size,3);
+});
+
 test("only the receiver plays a serve, even with duplicate, late and out-of-order deliveries",()=>{
   const a=phone(0),b=phone(1);
   const serve={turn:0,player:1,x:180,vx:-135};

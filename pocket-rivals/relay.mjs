@@ -1,3 +1,5 @@
+import {puckFace} from "./puck-art.mjs";
+
 // The top edge connects two courts facing each other. Only the receiving
 // phone resolves a shot. Its return animation never waits for a round trip.
 const W=360, R=12, PORTAL=29, CONTACT=539, HALF=51;
@@ -5,6 +7,12 @@ const colors=["#ff5368","#3bdbe8"], ink="#0b0a22", gold="#ffdb45", cream="#fff9e
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const speed=turn=>Math.min(720,405+27*turn);
 const limitPad=x=>clamp(x,HALF+6,W-HALF-6);
+const pleas=[
+  "I miss being a coaster.", "Do I get a lunch break?",
+  "I can feel my eyebrows.", "I said ONE bounce.",
+  "My dentist is gonna kill me.", "I’ll walk back, thanks.",
+  "Are we there yet?", "Can we play chess instead?"
+];
 
 // Folding the path at the walls gives the same exit position and direction
 // whether we animate a single frame or project the entire flight at impact.
@@ -16,8 +24,9 @@ function flight({x,vx},dt) {
   return u<span ? {x:R+u,vx} : {x:R+2*span-u,vx:-vx};
 }
 
-export function createRelay({me,send,sound=()=>{},reduced=false}) {
+export function createRelay({me,send,sound=()=>{},reduced=false,round=1}) {
   const mine=colors[me], theirs=colors[1-me];
+  const face=puckFace(reduced);
   let turn=-1, ball=null, missed=false, pad=W/2,target=pad,dir=0;
   const trail=[];
 
@@ -37,14 +46,19 @@ export function createRelay({me,send,sound=()=>{},reduced=false}) {
 
   function advance(dt) {
     const next=flight(ball,dt);
-    if (next.vx!==ball.vx) sound("bounce");
+    if (next.vx!==ball.vx) {
+      face.bonk();
+      sound("bounce");
+    }
     ball.x=next.x;
     ball.vx=next.vx;
     ball.y+=ball.vy*dt;
   }
 
   function tick(dt) {
-    if (!ball || !(dt>0)) return;
+    if (!(dt>0)) return;
+    face.tick(dt);
+    if (!ball) return;
     if (dir) target=limitPad(pad+dir*530*dt);
     const dx=clamp(target-pad,-1150*dt,1150*dt);
     pad+=dx;
@@ -61,6 +75,7 @@ export function createRelay({me,send,sound=()=>{},reduced=false}) {
       const atImpact=pad-dx*(1-t/dt);
       const offset=(ball.x-atImpact)/(HALF+R*.55);
       if (Math.abs(offset)<=1) {
+        face.bonk();
         sound("hit");
         ball.vy=-speed(turn+1);
         const steer=offset*310+ball.vx*.18+dx/dt*.12;
@@ -92,22 +107,22 @@ export function createRelay({me,send,sound=()=>{},reduced=false}) {
         dot(ctx,trail[i].x,trail[i].y,3+i);
       }
       ctx.globalAlpha=1;
-      ctx.fillStyle=ink;
-      dot(ctx,ball.x,ball.y+1,R+2);
-      ctx.fillStyle=gold;
-      dot(ctx,ball.x,ball.y,R);
-      ctx.fillStyle=cream;
-      dot(ctx,ball.x,ball.y-2,9);
-      ctx.fillStyle=gold;
-      dot(ctx,ball.x,ball.y-1,5);
+      face.draw(ctx,ball.x,ball.y,ball.vx,ball.vy);
     } else {
+      // The puck gets a close-up only while there's no live shot to track.
+      ctx.save();
+      ctx.translate(W/2,259);
+      ctx.scale(2.3,2.3);
+      face.draw(ctx,0,0,0,-440);
+      ctx.restore();
       ctx.textAlign="center";
       ctx.fillStyle=missed?mine:theirs;
       ctx.font="32px Poster, sans-serif";
-      ctx.fillText(missed?"MISSED":turn<0?"GET READY":"ON THEIR COURT",W/2,319);
+      ctx.fillText(missed?"MISSED":turn<0?"GET READY":"ON THEIR COURT",W/2,337);
       ctx.fillStyle=cream;
       ctx.font="14px Heavy, sans-serif";
-      if (!missed) ctx.fillText("Drag to guard your goal",W/2,350);
+      const caption=pleas[(round-1+Math.floor(Math.max(0,turn)/2))%pleas.length];
+      ctx.fillText(missed?"“I’m free!”":turn<0?"Drag to guard your goal":"“"+caption+"”",W/2,368,310);
     }
     ctx.restore();
   }

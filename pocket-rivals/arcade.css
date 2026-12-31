@@ -196,3 +196,31 @@ body.playing{overflow:hidden;touch-action:none}
   #court-title{font-size:27px}
   #cue{font-size:14px;margin:7px auto 14px}
 }
+
+/* Keep both rivals and the next action visible while a prop is in flight. */
+.mascots{display:block;width:min(100%,380px,44svh);height:auto;margin:0 auto 8px}
+.tray{width:min(96%,345px);display:flex;gap:7px;align-items:center;padding:8px 9px 11px;background:#100d2a;border:2px solid #4d4180;border-radius:20px;margin:6px auto 13px}
+.tray span{flex:1;text-align:left;padding-left:5px;font:14px/1.18 Heavy,sans-serif;text-wrap:balance}
+.tray button{width:17%;height:48px;line-height:0;border-radius:13px;box-shadow:0 4px #514289;background:#9781ed}
+.tray button:nth-of-type(2){background:#ffde63;box-shadow:0 4px #b27931}
+.tray button:nth-of-type(3){background:#78dafa;box-shadow:0 4px #357baa}
+.tray button:disabled{filter:saturate(.5);opacity:.45;cursor:default}
+.tray button.picked{opacity:1;filter:none;outline:2px solid white}
+.tray canvas{width:100%;height:46px;max-width:52px;pointer-events:none}
+#lounge .quip{color:#ffdf70;font:clamp(16px,4.4vw,20px)/1.28 Heavy,sans-serif;margin:14px auto 6px;width:95%}
+#lounge .stats{font-size:15px;margin:5px auto 13px}
+#duel[data-state=result] .mascots{width:min(92%,340px,35svh)}
+#duel[data-state=result] #lounge label{margin-top:0}
+#duel[data-state=result] .cancel{margin-top:5px}
+#duel[data-state=ready] #lounge .status{margin-bottom:8px}
+@media(max-height:720px){
+  #duel #lounge .mascots{width:min(85%,33svh);margin-bottom:3px}
+  #lounge .tray{margin:3px auto 8px;padding-block:6px 9px}
+  #lounge .quip{font-size:15px;margin-top:8px}
+  #duel[data-state=result] #pick-next,#duel[data-state=result] .primary{min-height:48px;margin:4px auto;padding-block:6px}
+  #duel[data-state=result] #lounge label{display:none}
+}
+#arena[data-state=point] .half{background:#110d2bf2}
+#arena[data-state=point] .mascots{width:68%;margin:0}
+#arena[data-state=point] .half h2{font-size:10cqw}
+#arena[data-state=point] .half p{font-family:Heavy,sans-serif;color:var(--gold);font-weight:normal}
