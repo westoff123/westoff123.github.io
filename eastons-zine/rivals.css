@@ -1,0 +1,29 @@
+.rivals-link{color:#ffdb45}
+.phone-games{display:none}
+#pocket-rivals{position:relative;background:radial-gradient(#b2aaff21 1.25px,transparent 1.6px) 0 0/7px 7px,radial-gradient(ellipse at 24% 55%,#533399,transparent 58%),#171532;border-bottom:5px solid var(--ink)}
+#pocket-rivals .wrap{display:grid;grid-template-columns:51% 44%;gap:5%;align-items:center;padding:clamp(42px,5vw,75px) 0}
+#pocket-rivals h2 img{display:block;width:100%;height:auto}
+#pocket-rivals .tag{color:#ffdb45}
+#pocket-rivals .tag:before{background:repeating-linear-gradient(90deg,#42e0e9 0 6px,transparent 6px 10px)}
+#pocket-rivals p{margin-top:14px;text-wrap:pretty}
+#pocket-rivals .actions{flex-wrap:wrap;gap:22px}
+#pocket-rivals .play:before{background:#ffdb45}
+#pocket-rivals .play:hover:before{background:#54e7fc}
+#pocket-rivals .platform{font-size:12px;text-align:left}
+@media(min-width:801px){
+  .top nav{gap:clamp(10px,1.65vw,26px)}
+  .top nav a{font-size:min(1.12vw,13px)}
+}
+@media(max-width:800px){
+  .phone-games{display:grid;grid-template-columns:1fr 1fr}
+  .phone-games a{display:flex;align-items:center;justify-content:center;gap:4px;background:#80deff;color:var(--ink);font:clamp(12px,3.45vw,15px) var(--bold);text-transform:uppercase;padding:9px 2px;letter-spacing:-.02em}
+  .phone-games span{display:block;padding:0;border:0;font:700 11px/1.4 var(--mono);letter-spacing:0}
+  .phone-games .rivals-shortcut{background:#ffdb45}
+  .rivals-shortcut img{margin:0 -5px 0 -8px}
+  #pocket-rivals .wrap{display:flex;flex-direction:column;gap:20px;text-align:center}
+  #pocket-rivals .tag,#pocket-rivals .actions{justify-content:center}
+  #pocket-rivals .tag{font-size:clamp(10px,3vw,14px)}
+  #pocket-rivals h2{max-width:490px}
+  #pocket-rivals .platform{font-size:11px;text-align:center}
+  #pocket-rivals .play{font-size:clamp(15px,4.5vw,20px)}
+}

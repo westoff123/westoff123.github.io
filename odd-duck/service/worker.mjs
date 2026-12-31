@@ -1,4 +1,5 @@
 import {act,addPlayer,card,limit,newGame,roomCode,RuleError,view} from "../game.mjs";
+import {handleDuel} from "../../pocket-rivals/service.mjs";
 
 const website="https://westoff123.github.io";
 const home=website+"/odd-duck/";
@@ -93,9 +94,10 @@ async function handle(db,request) {
 export default {
   async fetch(req,env) {
     const url=new URL(req.url);
-    if (url.pathname!=="/api/room") return Response.redirect(home,302);
+    const duel=url.pathname==="/api/duel";
+    if (!duel && url.pathname!=="/api/room") return Response.redirect(home,302);
     if (req.method==="OPTIONS") return new Response(null,{status:204,headers});
-    if (req.method!=="POST") return response({error:"Use the Odd Duck game to open a room."},405);
+    if (req.method!=="POST") return response({error:"Open a room from the game."},405);
     const origin=req.headers.get("Origin");
     if (origin && origin!==website && origin!==url.origin) return response({error:"Open the game at Easton’s Games."},403);
     if (Number(req.headers.get("Content-Length"))>2048) return response({error:"Move too large."},413);
@@ -107,9 +109,14 @@ export default {
       if (!data || typeof data!=="object" || Array.isArray(data)) throw new TypeError();
     } catch { return response({error:"Check your game data."},400); }
     try {
+      if (duel) {
+        const match=await handleDuel(env.DB,data);
+        return response(data.type==="sync" && match.revision===data.revision ? null : match);
+      }
       return response(await handle(env.DB,data));
     } catch (err) {
-      if (err instanceof RuleError) return response({error:err.message},err.status);
+      if (err instanceof RuleError || (duel && [400,403,404,409,503].includes(err.status))) return response({error:err.message},err.status);
+      if (duel) return response({error:"Room busy. Try again in a moment."},503);
       return response({error:"The pond is busy. Try again in a moment."},503);
     }
   }

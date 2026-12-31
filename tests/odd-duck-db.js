@@ -19,9 +19,9 @@ async function roomStore(t) {
     }
   };
   return {
-    db,
-    send(data,origin=website) {
-      return worker.fetch(new Request("https://rooms.test/api/room",{
+    db,DB,
+    send(data,origin=website,path="/api/room") {
+      return worker.fetch(new Request("https://rooms.test"+path,{
         method:"POST",headers:{Origin:origin},body:JSON.stringify(data)
       }),{DB});
     }
