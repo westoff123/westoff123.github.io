@@ -39,6 +39,20 @@ async function start(phones) {
   await both(phones,p=>p.tap("#net-ready"));
 }
 
+// Each phone starts its own countdown when its Ready reply arrives. Time
+// taps from that phone's first live frame, even if its rival is still counting.
+async function runDash(p,i) {
+  await p.waitForFunction(()=>document.querySelector("#duel").dataset.state==="play");
+  const field=await p.locator("#net-field").boundingBox();
+  const tap=x=>p.touchscreen.tap(field.x+x*field.width,field.y+.9*field.height);
+  await p.waitForTimeout(820);
+  await tap(.75); // Both runners jump over the rubber duck.
+  if(i===0) {
+    await p.waitForTimeout(1180);
+    await tap(.25); // Only Coral ducks under the first flyer.
+  }
+}
+
 async function leave([host,guest]) {
   await host.tap("#exit");
   await host.tap("#leave");
@@ -58,6 +72,7 @@ test("Pocket Rivals on two separate phones",async t=>{
   t.after(()=>browser.close());
   const store=live?null:await roomStore(t);
   const errors=[];
+  let droppedGoal=false;
   async function phone(width,height) {
     // newPage creates a fresh browser context, including independent seat storage.
     const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
@@ -68,7 +83,14 @@ test("Pocket Rivals on two separate phones",async t=>{
       if (url.origin!==website && url.pathname!=="/api/duel") return route.abort();
       if (live) return route.continue();
       if (url.pathname==="/api/duel") {
-        const r=await store.send(JSON.parse(req.postData()),req.headers().origin,"/api/duel");
+        const data=JSON.parse(req.postData());
+        const r=await store.send(data,req.headers().origin,"/api/duel");
+        // The second goal was committed, but the scoring response was lost.
+        // A retry must neither award it twice nor freeze the next serve.
+        if(!droppedGoal && data.type==="shot" && data.miss && data.round===2 && r.ok) {
+          droppedGoal=true;
+          return route.abort();
+        }
         return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),
           ...(r.status===204?{}:{body:await r.text()})});
       }
@@ -151,22 +173,31 @@ test("Pocket Rivals on two separate phones",async t=>{
     await leave(phones);
   });
 
-  await t.test("invite link, Puck Rush match and a fresh Hazard Dash rematch",async t=>{
+  await t.test("Puck Rush auto-serves until a player reaches three, then waits for a rematch",async t=>{
     const {phones}=await openRoom(t,"puck");
     const [host,guest]=phones;
     await guest.goto(host.url());
-    // An untouched first serve always misses the centered paddle. Even with
-    // alternating winners, five points must finish a first-to-three match.
+    await start(phones);
+    // Ready is tapped only for the initial serve. The untouched paddles
+    // always miss, so three to five goals must finish the match.
     for (let point=1;point<=5;point++) {
-      await start(phones);
-      await both(phones,p=>p.locator('#duel:is([data-state="point"],[data-state="result"])').waitFor());
+      await both(phones,async(p,i)=>{
+        await p.waitForFunction(expected=>{
+          const phase=document.querySelector("#duel").dataset.state;
+          const total=[...document.querySelectorAll("#scores b")].reduce((sum,b)=>sum+Number(b.textContent),0);
+          return (phase==="point" || phase==="result") && total===expected;
+        },point);
+        assert.ok(await p.isHidden("#next"),"a goal should never need a Next tap");
+        if(point===1 && i===0) await p.tap('[data-throw="pie"]');
+      });
       const score=await scores(phones);
       assert.equal(score[0]+score[1],point);
       if (score.includes(3)) break;
       assert.ok(point<5);
-      await host.tap("#next");
+      await both(phones,p=>p.locator('#duel:is([data-state="count"],[data-state="play"])').waitFor());
     }
     await wait(phones,"result");
+    if(!live) assert.ok(droppedGoal);
     assert.ok(await guest.isHidden("#rematch"));
     const finalScore=await scores(phones);
     await host.selectOption("#pick-next","dash");
@@ -177,10 +208,19 @@ test("Pocket Rivals on two separate phones",async t=>{
     await host.tap("#rematch");
     await wait(phones,"ready");
     assert.deepEqual(await scores(phones),[0,0]);
-    await both(phones,async p=>assert.match(await p.innerText("#duel"),/Hazard Dash/i));
+    await both(phones,async p=>{
+      const rules=await p.innerText("#lounge");
+      for(const term of [/Hazard Dash/i,/duck/i,/jump/i,/40/]) assert.match(rules,term);
+    });
     await start(phones);
     await wait(phones,"point");
     assert.deepEqual(await scores(phones),[0,0],"both runners hit the first hurdle");
+    await host.tap("#next");
+    await start(phones);
+    await both(phones,runDash);
+    await wait(phones,"point");
+    assert.deepEqual(await scores(phones),[1,0]);
+    await both(phones,async p=>assert.match(await p.innerText("#lounge .stats"),/Coral 2 cleared .* Cyan 1 cleared/));
     await leave(phones);
   });
   assert.deepEqual(errors,[]);

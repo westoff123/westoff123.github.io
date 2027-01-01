@@ -2,6 +2,7 @@
 // rooms separate from Odd Duck, even if their five-letter codes coincide.
 const duelGames=["puck","flash","dash","stars","aim","echo"];
 const duelLifetime=4*60*60*1000;
+const goalBreakMs=2200;
 
 function duelCheck(condition,message,status=409) {
   if (!condition) throw Object.assign(new Error(message),{status});
@@ -18,6 +19,12 @@ function duelMode(room,mode) {
     room.game=mode;
     room.deck=[];
   }
+}
+
+function duelBegin(room) {
+  room.phase="play";
+  delete room.pranks;
+  if (room.game==="puck") room.shot={turn:0,player:duelPick(2),x:180,vx:duelPick(2)?130:-130};
 }
 
 function duelRound(room) {
@@ -37,6 +44,13 @@ function duelRound(room) {
   room.shot=null;
   room.returns=0;
   room.winner=null;
+  delete room.advanceAt;
+  // Only the first serve of a match needs Ready. A Cup game change
+  // still gets its own instructions and ready screen.
+  if (room.mode==="puck" && room.score.some(Boolean)) {
+    room.ready=[true,true];
+    duelBegin(room);
+  }
 }
 
 function duelView(room,code,me,revision) {
@@ -54,12 +68,13 @@ function duelFinish(room,winner) {
   room.winner=winner;
   if (winner!==-1) room.score[winner]++;
   room.phase=room.score.includes(3) ? "result" : "point";
+  if (room.phase==="point" && room.game==="puck") room.advanceAt=Date.now()+goalBreakMs;
 }
 
 function duelScore(room,me,value) {
   duelCheck(room.game!=="puck","Return the puck or report a miss.");
   const timed=room.game!=="dash" && room.game!=="aim";
-  const maximum=timed ? 60000 : room.game==="dash" ? 15 : 100;
+  const maximum=timed ? 60000 : room.game==="dash" ? 40 : 100;
   duelCheck(Number.isInteger(value) && value>=(timed?-1:0) && value<=maximum,
     "Invalid challenge score.",400);
   if (room.values[me]!==null) {
@@ -97,11 +112,7 @@ function duelMove(room,me,move) {
       if (room.ready[me]) return false;
       duelCheck(room.phase==="ready","Wait for the second player.");
       room.ready[me]=true;
-      if (room.ready.every(Boolean)) {
-        room.phase="play";
-        delete room.pranks;
-        if (room.game==="puck") room.shot={turn:0,player:duelPick(2),x:180,vx:duelPick(2)?130:-130};
-      }
+      if (room.ready.every(Boolean)) duelBegin(room);
       break;
     case "score":
       return duelScore(room,me,move.value);
@@ -156,7 +167,8 @@ export async function handleDuel(db,request) {
   duelCheck(typeof code==="string" && /^[A-Z]{5}$/.test(code),"Enter the five-letter code.",400);
   const key="pr:"+code;
   // Compare and swap so simultaneous ready taps, scores and rematches
-  // re-check the latest state before committing. Polls never write.
+  // re-check the latest state before committing. The first phone to sync
+  // after a goal break starts a single shared round, even on reconnect.
   for (let i=0;i<6;i++) {
     const now=Date.now();
     const row=await db.prepare("SELECT data,revision FROM rooms WHERE code=? AND expires>?").bind(key,now).first();
@@ -170,7 +182,13 @@ export async function handleDuel(db,request) {
       room.phase="ready";
     } else {
       duelCheck(me!==-1,"That seat isn’t in this match.",403);
-      if (type==="sync" || type==="join" || (type!=="leave" && !duelMove(room,me,request))) {
+      if (type==="sync" || type==="join") {
+        // Older rooms parked at a goal have no deadline and can resume now.
+        if (room.phase!=="point" || room.game!=="puck" || now<(room.advanceAt??0)) {
+          return duelView(room,code,me,row.revision);
+        }
+        duelRound(room);
+      } else if (type!=="leave" && !duelMove(room,me,request)) {
         return duelView(room,code,me,row.revision);
       }
     }

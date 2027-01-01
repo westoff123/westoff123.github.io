@@ -1,12 +1,45 @@
 const ink="#0b0a22", white="#fff8e7", gold="#ffcf45";
 const team=["#ff5368","#3bdbe8"], shade=["#c9275c","#178aa9"];
-const lane=236, runnerX=74, air=.62, first=1.16, goal=15;
+const lane=236, runnerX=74, air=.62, duckTime=.66;
+const mint="#64ffd1";
+const stages=[
+  {name:"RUSH HOUR",sky:["#211948","#603586","#ff798c"],sun:"#ffdb76",gap:1.01},
+  {name:"SNACK ATTACK",sky:["#151747","#11608e","#43e5bf"],sun:"#fff1a2",gap:.91},
+  {name:"ALIEN INVASION",sky:["#0a0928","#36237d","#bf70ff"],sun:"#8beaff",gap:.83},
+  {name:"HOG WILD",sky:["#43164d","#b52d6f","#ffae54"],sun:"#ffef8c",gap:.76}
+];
+const stageSize=10,goal=stages.length*stageSize;
+const stageFor=n=>Math.min(stages.length-1,Math.floor((n-1)/stageSize));
 
-// Place barriers by the time their centers will pass the runners. Even at
-// maximum speed the shortest gap allows a full jump and a grounded beat.
+// Schedule by arrival time. Identical seeds give both phones the same
+// course regardless of frame rate, controls or reduced motion. A shared
+// screen race can carry on in the final stage until someone crashes.
+export function* dashCourse(random=Math.random) {
+  let at=0,streak=0,wasFlying=false;
+  for(let number=1;;number++) {
+    const stage=stageFor(number);
+    const inStage=(number-1)%stageSize;
+    // Introduce both moves, then build up to quick pairs and reversals.
+    // Leave an extra beat to read each new skyline.
+    if(number<=3) at=[1.16,2.36,3.46][number-1];
+    else at+=inStage===0 ? 1.23 : stages[stage].gap+random()*.22;
+    let flying;
+    if (number<=3) flying=number===2;
+    else if (inStage===0) flying=true;
+    else if (streak>=2) flying=!wasFlying;
+    else flying=random()<(stage===0 ? .3 : .5);
+    streak=wasFlying===flying ? streak+1 : 1;
+    wasFlying=flying;
+    const high=random()<.5;
+    const shape=flying ? {width:56,height:38,variant:stage} :
+      number===1 ? {width:32,height:28} : high ? {width:26,height:44} : {width:48,height:27};
+    yield {number,at,flying,...shape};
+  }
+}
+
 function distance(seconds) {
-  const t=Math.min(seconds,12);
-  return 216*t+7.5*t*t+396*(seconds-t);
+  const t=Math.min(seconds,32);
+  return 216*t+2.25*t*t+360*(seconds-t);
 }
 
 function elevation(age) {
@@ -16,21 +49,24 @@ function elevation(age) {
 
 export function createDash({point,me,finish,sound,random=Math.random,reduced=false}) {
   const solo=typeof finish==="function";
-  const runners=Array.from({length:solo?1:2},()=>({jump:-1,buffered:false,hit:false}));
-  const barriers=[{at:first,width:32,height:28,number:1}];
-  let time=0, ended=false, cleared=0, clearedAt=-Infinity;
+  const runners=Array.from({length:solo?1:2},()=>({jump:-1,duck:-1,queued:null,hit:false}));
+  const course=dashCourse(random);
+  const barriers=[course.next().value];
+  let time=0,ended=false,cleared=0,clearedAt=-Infinity;
 
-  function jump(r) {
-    r.jump=time;
-    r.buffered=false;
-    sound("jump");
+  function act(r,action) {
+    r[action]=time;
+    r.queued=null;
+    sound(action==="jump"?"jump":"fling");
   }
 
-  function down(i) {
+  const busyUntil=r=>Math.max(r.jump+air,r.duck+duckTime);
+  function down(i,x=180) {
     if (ended || (solo && i!==me)) return;
-    const r=runners[solo?0:i], remaining=r.jump+air-time;
-    if (remaining<=0) jump(r);
-    else if (remaining<=.08) r.buffered=true;
+    const r=runners[solo?0:i],remaining=busyUntil(r)-time;
+    const action=x<180?"duck":"jump";
+    if (remaining<=0) act(r,action);
+    else if (remaining<=.09) r.queued=action;
   }
 
   const position=b=>runnerX+distance(b.at)-distance(time);
@@ -38,26 +74,22 @@ export function createDash({point,me,finish,sound,random=Math.random,reduced=fal
     if (ended || dt<=0) return;
     time+=dt;
     const next=barriers.at(-1);
-    if ((!solo || next.number<goal) && position(next)<400) {
-      const gap=.91-.16*Math.min(1,next.at/10)+random()*.4;
-      // A tall barrier is also narrow so both kinds have a useful timing window.
-      const high=random()<.5;
-      barriers.push({at:next.at+gap,width:high?26:48,height:high?44:27,number:next.number+1});
-    }
-    if (position(barriers[0]) < -30) barriers.shift();
+    if ((!solo || next.number<goal) && position(next)<400) barriers.push(course.next().value);
+    if (position(barriers[0]) < -35) barriers.shift();
     const obstacle=barriers[0];
     const dx=position(obstacle)-runnerX, reach=obstacle.width/2+16;
     const overlap=Math.abs(dx)<reach;
     for (const r of runners) {
-      if (r.buffered && time>=r.jump+air) jump(r);
-      // Inset the collision box slightly. Shoes and the headband can graze.
-      r.hit=overlap && elevation(time-r.jump)<obstacle.height-2;
+      if (r.queued && time>=busyUntil(r)) act(r,r.queued);
+      // Check the entire crossing. Standing up or landing early clips the
+      // trailing edge. A jump won't fit under a flyer.
+      r.hit=overlap && (obstacle.flying ? time-r.duck>=duckTime :
+        elevation(time-r.jump)<obstacle.height-2);
     }
-    // Only lose a sneaker after passing the back edge. A descending
-    // runner can still clip a hazard while directly above it.
     if (dx<=-reach && cleared!==obstacle.number) {
       cleared=obstacle.number;
       clearedAt=time;
+      if (cleared%stageSize===0) sound("win");
     }
     if (solo) {
       const hit=runners[0].hit;
@@ -74,37 +106,66 @@ export function createDash({point,me,finish,sound,random=Math.random,reduced=fal
       ended=true;
       sound("hit");
       const winner=top.hit===bottom.hit ? -1 : top.hit ? 1 : 0;
-      point(winner,Math.round(distance(time)/24)+" m dash",[obstacle.number-1,obstacle.number-1]);
+      point(winner,Math.round(distance(time)/24)+" m dash",[cleared,cleared]);
     }
   }
 
   function drawSide(ctx,i) {
     ctx.save();
     ctx.lineJoin=ctx.lineCap="round";
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
     const scroll=reduced ? 0 : distance(time);
-    city(ctx,scroll);
+    const stage=stageFor(cleared+1);
+    city(ctx,scroll,stages[stage]);
     for (const b of barriers) {
       const x=position(b);
-      if (x<390) hurdle(ctx,x,b,scroll);
-    }
-    const r=runners[solo?0:i];
-    runner(ctx,i,time-r.jump,scroll,r.hit,reduced ? Infinity : time-clearedAt);
-    if (solo) {
-      box(ctx,92,13,176,39,10,ink);
-      ctx.font="15px Heavy, Arial, sans-serif";
-      ctx.textAlign="center";
-      ctx.textBaseline="middle";
-      ctx.fillStyle=white;
-      ctx.fillText("CLEARED  "+cleared+" / "+goal,180,29);
-      for (let n=0;n<goal;n++) {
-        ctx.fillStyle=n<cleared ? team[me] : "#443d69";
-        ctx.fillRect(98+11*n,41,9,4);
+      if (x>390) continue;
+      if (b.flying) flyer(ctx,x,b,scroll);
+      else hurdle(ctx,x,b,scroll);
+      if (x>runnerX+40) {
+        const y=lane-(b.flying?72:b.height)-22;
+        box(ctx,x-15,y-15,30,30,15,ink);
+        arrow(ctx,x,y,b.flying,b.flying?gold:mint);
       }
     }
+    const r=runners[solo?0:i];
+    runner(ctx,i,time-r.jump,scroll,r.hit,reduced ? Infinity : time-clearedAt,time-r.duck<duckTime);
+    hud(ctx,stage,cleared,solo,i,time-r.duck<duckTime,time-r.jump<air);
     ctx.restore();
   }
 
   return {tick,down,drawSide};
+}
+
+function arrow(c,x,y,down,color) {
+  const d=down?1:-1;
+  polygon(c,color,0,x-3,y-9*d,x+3,y-9*d,x+3,y,x+9,y,x,y+10*d,x-9,y,x-3,y);
+}
+
+function hud(c,stage,cleared,solo,i,ducking,jumping) {
+  box(c,12,12,336,44,12,ink);
+  c.font="15px Heavy, sans-serif";
+  c.fillStyle=team[i];
+  c.fillText("0"+(stage+1),34,28);
+  c.fillStyle=white;
+  c.textAlign="left";
+  c.fillText(stages[stage].name,55,28);
+  c.textAlign="right";
+  c.fillText(solo?cleared+" / "+goal:cleared+" CLEAR",332,28);
+  for(let n=0;n<stageSize;n++) {
+    c.fillStyle=n<cleared-stage*stageSize?team[i]:"#494171";
+    c.fillRect(23+n*31.7,42,29,5);
+  }
+  c.textAlign="center";
+  c.font="17px Heavy, sans-serif";
+  for (const left of [true,false]) {
+    const x=left?91:269,color=left?gold:mint,active=left?ducking:jumping;
+    box(c,x-85,258,170,36,10,active?color:ink);
+    c.fillStyle=active?ink:color;
+    arrow(c,x-35,276,left,c.fillStyle);
+    c.fillText(left?"DUCK":"JUMP",x+10,277);
+  }
 }
 
 function paint(c,fill,stroke=0) {
@@ -131,18 +192,18 @@ function polygon(c,fill,stroke,...points) {
   paint(c,fill,stroke);
 }
 
-function city(c,scroll) {
+function city(c,scroll,stage) {
   const sky=c.createLinearGradient(0,0,0,lane);
-  sky.addColorStop(0,"#211948");
-  sky.addColorStop(.37,"#603586");
-  sky.addColorStop(.78,"#ff798c");
+  sky.addColorStop(0,stage.sky[0]);
+  sky.addColorStop(.37,stage.sky[1]);
+  sky.addColorStop(.78,stage.sky[2]);
   c.fillStyle=sky;
   c.fillRect(0,0,360,lane);
   c.fillStyle="#f3e4ffb0";
   for (let i=1;i<22;i++) c.fillRect(i*127%360,i*39%93,2,2);
   box(c,207,44,116,116,58,"#ffa06926");
-  box(c,218,55,94,94,47,"#ffdb76");
-  for (let i=0;i<5;i++) box(c,217,103+i*9,96,1+i,0,"#ff917f");
+  box(c,218,55,94,94,47,stage.sun);
+  for (let i=0;i<5;i++) box(c,217,103+i*9,96,1+i,0,stage.sky[2]);
 
   // Two independently scrolling skylines, with repeatable window patterns.
   for (const far of [true,false]) {
@@ -250,18 +311,115 @@ function hurdle(c,x,b,scroll) {
   c.restore();
 }
 
+function wing(c,top) {
+  polygon(c,white,2.5,30,22,34,top+7,55,top,50,top+8,54,top+8,46,top+15,50,top+15,40,26,33,26);
+}
+
+// Keep the gap above a slide consistent, even as the wings flap.
+function flyer(c,x,b,scroll) {
+  const flap=Math.sin(scroll*.065);
+  c.save();
+  c.translate(x-b.width/2,lane-34-38);
+  box(c,58,13,15+5*flap,2,1,"#fff8e7bb");
+  box(c,61,22,26-5*flap,3,2,"#fff8e7aa");
+  box(c,56,30,12+4*flap,2,1,"#fff8e788");
+  switch (b.variant) {
+    case 0: {
+      // A goose on a very low approach.
+      polygon(c,"#ff852a",2,39,30,56,29,53,33,56,37,38,36);
+      box(c,22,18,30,19,10,white,3);
+      polygon(c,white,3,16,17,26,12,38,25,28,32);
+      box(c,24,23,16,12,5,white);
+      box(c,9,5,21,21,9,white,3);
+      box(c,0,16,15,7,4,"#ff892d",2.5);
+      polygon(c,ink,0,1,18,14,19+flap,2,21);
+      box(c,14,10,7,8,4,ink);
+      box(c,17,11,2,2,1,white);
+      polygon(c,ink,1,11,13,11,10,23,6,23,8);
+      wing(c,6+5*flap);
+      break;
+    }
+    case 1: {
+      // A pepperoni slice trailing melted cheese.
+      polygon(c,gold,3,1,19,46,3,48,34,11,27);
+      box(c,15,24,6,11+flap,3,gold,2);
+      box(c,33,27,6,10,3,gold,2);
+      for (const [px,py] of [[13,18],[31,11],[32,21]]) box(c,px,py,10,10,5,"#ef4535",1.5);
+      box(c,42,1,13,36,6,"#dc542c",3);
+      box(c,45,3,7,28,4,"#ff9941");
+      box(c,46,5,4,10,2,gold);
+      glare(c,25,18);
+      box(c,22,23,8,4+flap,2,ink);
+      break;
+    }
+    case 2: {
+      // Flying saucer, driven by someone who can't see over the rim.
+      box(c,10,1,36,33,16,"#84ebff",3);
+      box(c,15,7,26,24,12,"#acff52",2.5);
+      for (const px of [18,29]) {
+        box(c,px,12,8,11,4,ink);
+        box(c,px+1,14,3,3,1.5,white);
+      }
+      box(c,19,6,9,4,2,white);
+      box(c,10,25,36,12,6,"#ac87ff",3);
+      box(c,1,20,54,12,6,"#f694ff",3);
+      for (let j=0;j<5;j++) {
+        box(c,5+j*10,23,6,6,3,(j%2===0)===(flap>0)?gold:"#55fff3",1.5);
+      }
+      break;
+    }
+    default: {
+      // When pigs fly.
+      const pink="#ff8bb5";
+      for (const px of [14,34]) box(c,px,27,9,10,3,pink,2.5);
+      box(c,6,8,43,25,12,pink,3);
+      polygon(c,pink,2.5,20,12,24,2,32,5,31,14);
+      box(c,14,13,5,7,3,ink);
+      polygon(c,ink,1,10,14,10,11,20,9,20,11);
+      box(c,0,19,18,12,6,"#ff588f",2.5);
+      for (const px of [4,10]) box(c,px,22,3,6,2,ink);
+      wing(c,6+5*flap);
+      break;
+    }
+  }
+  c.restore();
+}
+
 function shoe(c,i,x,y) {
   box(c,x-7,y-11,17,11,5,white,3);
   box(c,x-5,y-4,14,3,1,shade[i]);
 }
 
-function runner(c,i,age,scroll,hit,sinceClear) {
+function slidingRunner(c,i,step) {
+  // Feet first, eyes up, holding a very deep breath.
+  box(c,-49,-6,19+5*step,3,2,"#fff8e7bb");
+  box(c,-60,-2,26-5*step,2,1,gold);
+  polygon(c,white,2,-18,-16,-47,-21+step*4,-40,-15,-46,-10,-17,-12);
+  box(c,-23,-26,44,25,12,shade[i],3);
+  box(c,-21,-24,39,20,10,team[i]);
+  box(c,-23,-23,43,6,3,white,2);
+  for (const x of [-6,7]) {
+    box(c,x-6,-19,13,12,6,white,2);
+    box(c,x,-18,5,7,3,ink);
+  }
+  box(c,-2,-6,9,3,2,ink);
+  box(c,-25,-11,13,10,5,team[i],2.5);
+  shoe(c,i,22,-5);
+  shoe(c,i,16,0);
+}
+
+function runner(c,i,age,scroll,hit,sinceClear,ducking) {
   const height=elevation(age), airborne=age<air;
   const stride=scroll*.06+.78, step=airborne ? 1 : Math.sin(stride);
   const panic=sinceClear<.38 && !hit;
   c.save();
   c.translate(runnerX,lane);
   box(c,-20+height*.1,-1,40-height*.2,5,3,"#110e2ba0");
+  if (ducking && !hit) {
+    slidingRunner(c,i,step);
+    c.restore();
+    return;
+  }
   c.translate(0,-height);
   if (panic) {
     const p=sinceClear/.38;

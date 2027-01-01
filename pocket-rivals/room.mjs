@@ -1,4 +1,4 @@
-import {read,save} from "./ui.mjs";
+import {read,save} from "./ui.mjs?v=slide";
 
 const url="https://eastons-odd-duck.bouncy-drake-1293.chatgpt.site/api/duel";
 const newKey=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,"0")).join("");
@@ -39,6 +39,7 @@ export function connect(initial,{change,notice,closed}) {
   }
   function cadence() {
     if(current.shot && current.shot.player!==current.me) return 210;
+    if(current.phase==="point" && current.game==="puck") return 350;
     if((current.phase==="point" || current.phase==="result") && !current.pranks?.[1-current.me]) return 520;
     if(current.phase==="ready" || current.done[current.me] && current.phase==="play") return 540;
     return current.phase==="play"?2200:1100;

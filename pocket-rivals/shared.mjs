@@ -1,9 +1,9 @@
-import {challenge,games,names,colors,shuffled,padCenter} from "./games.mjs?v=splat";
+import {challenge,games,names,colors,shuffled,padCenter} from "./games.mjs?v=slide";
 import {createPuck} from "./puck.mjs?v=splat";
-import {createDash} from "./dash.mjs?v=splat";
+import {createDash} from "./dash.mjs?v=slide";
 import {comment} from "./banter.mjs";
 import {animateDuel,props} from "./slapstick.mjs";
-import {$,surface,sound,record,runFrames,unlock,updateSound,reduced} from "./ui.mjs?v=splat";
+import {$,surface,sound,record,runFrames,unlock,updateSound,reduced} from "./ui.mjs?v=slide";
 
 const arena=$("#arena"),board=$("#board"),canvas=$("#field"),halves=$("#halves"),overlay=$("#overlay");
 const c=surface(canvas,640);

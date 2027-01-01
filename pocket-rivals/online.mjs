@@ -1,10 +1,10 @@
 import {comment} from "./banter.mjs";
 import {props,prop,animateDuel} from "./slapstick.mjs";
-import {challenge,games,names,colors,pretty,seeded} from "./games.mjs?v=splat";
-import {createDash} from "./dash.mjs?v=splat";
+import {challenge,games,names,colors,pretty,seeded} from "./games.mjs?v=slide";
+import {createDash} from "./dash.mjs?v=slide";
 import {createRelay} from "./relay.mjs?v=splat";
-import {connect} from "./room.mjs?v=splat";
-import {$,read,save,sound,reduced,surface,runFrames,record,title,unlock} from "./ui.mjs?v=splat";
+import {connect} from "./room.mjs?v=slide";
+import {$,read,save,sound,reduced,surface,runFrames,record,title,unlock} from "./ui.mjs?v=slide";
 
 const duel=$("#duel"),lounge=$("#lounge"),court=$("#court"),field=$("#net-field");
 let link,state,roundGame,stop,finger,playingRound,bait;
@@ -108,7 +108,9 @@ function showResult() {
   sound(winner===me?"win":"bounce");
   const verdict=winner<0?"Draw!":final?names[winner]+" wins!":winner===me?"Your point!":names[winner]+" scores!";
   let actions;
-  if(!final) actions=button("next",winner<0?"Replay point":"Next point");
+  if(!final && game==="puck") {
+    actions='<p class="status" role="status">'+(mode==="cup"?"Next game coming up…":"Next serve starts automatically…")+'</p>';
+  } else if(!final) actions=button("next",winner<0?"Replay point":"Next point");
   else if(me===0) {
     const options=["cup",...Object.keys(games)].map(id=>
       '<option value="'+id+'" '+(id===mode?"selected":"")+'>'+title(id)+'</option>').join("");

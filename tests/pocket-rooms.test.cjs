@@ -95,7 +95,7 @@ for (const game of ["flash","stars","echo","dash","aim"]) {
   test(game+" validates scores, conceals the first result and counts each point once",async t=>{
     const {move,start,score}=await match(t,game);
     const timed=!["dash","aim"].includes(game);
-    const max=timed?60000:game==="dash"?15:100;
+    const max=timed?60000:game==="dash"?40:100;
     const min=timed?-1:0;
     const active=await start();
     assert.deepEqual(await move(0,"ready",{round:1}),active);
@@ -111,11 +111,11 @@ for (const game of ["flash","stars","echo","dash","aim"]) {
     assert.deepEqual((await move(1,"sync")).values,[null,null]);
     assert.deepEqual(await move(0,"score",{round:1,value:max}),first);
     await assert.rejects(move(0,"score",{round:1,value:0}),{status:409});
-    const end=await move(1,"score",{round:1,value:0});
+    const end=await move(1,"score",{round:1,value:max-1});
     assert.equal(end.phase,"point");
-    assert.deepEqual(end.values,[max,0]);
+    assert.deepEqual(end.values,[max,max-1]);
     assert.equal(end.winner,timed?1:0);
-    assert.deepEqual(await move(1,"score",{round:1,value:0}),end);
+    assert.deepEqual(await move(1,"score",{round:1,value:max-1}),end);
     const next=await Promise.allSettled([0,1].map(i=>move(i,"next",{round:1})));
     assert.equal(next.filter(r=>r.status==="fulfilled").length,1);
     const round2=await move(0,"sync");
@@ -159,6 +159,69 @@ test("puck returns require the current player and turn, even for a miss",async t
   assert.equal(point.winner,i);
   await assert.rejects(move(1-i,"shot",miss),{status:409});
   assert.deepEqual(await move(1-i,"sync"),point);
+});
+
+test("a goal starts exactly one new serve after the break until someone wins",async t=>{
+  const {move,start}=await match(t,"puck");
+  let now=Date.now(),active=await start();
+  t.mock.method(Date,"now",()=>now);
+  for(let round=1;round<=3;round++) {
+    // Give the host all three goals regardless of which phone gets the serve.
+    if(active.shot.player===0) active=await move(0,"shot",{round,turn:0,x:90,vx:260});
+    const miss={round,turn:active.shot.turn,miss:true};
+    const end=await move(1,"shot",miss);
+    assert.deepEqual(end.score,[round,0]);
+    if(round===3) {
+      assert.equal(end.phase,"result");
+      now+=60000;
+      assert.deepEqual(await move(1,"sync"),end);
+      break;
+    }
+    assert.equal(end.phase,"point");
+    now+=2199;
+    const toss=await move(0,"prank",{round,item:"pie"});
+    assert.deepEqual(await move(0,"sync"),toss);
+    now++;
+    // Race both phones, then let a reconnect trigger the following serve.
+    const [a,b]=round===1 ? await Promise.all([move(0,"sync"),move(1,"sync")])
+      : [await move(0,"join"),await move(1,"sync")];
+    assert.deepEqual(b,{...a,me:1});
+    assert.equal(a.revision,toss.revision+1);
+    assert.equal(a.round,round+1);
+    assert.equal(a.phase,"play");
+    assert.deepEqual(a.ready,[true,true]);
+    assert.equal(a.shot.turn,0);
+    assert.equal(a.shot.x,180);
+    assert.equal(a.pranks,undefined);
+    assert.deepEqual(a.score,end.score);
+    await assert.rejects(move(1,"shot",miss),{status:409});
+    active=a;
+  }
+  const rematch=await move(0,"rematch",{round:3});
+  assert.deepEqual(rematch.score,[0,0]);
+  assert.equal(rematch.phase,"ready");
+  assert.deepEqual(rematch.ready,[false,false]);
+});
+
+test("Shuffle Cup advances past a goal but waits for Ready and manual non-puck points",async t=>{
+  // Deal Puck Rush first, then Flash Tap.
+  const random=crypto.getRandomValues.bind(crypto);
+  t.mock.method(crypto,"getRandomValues",array=>array instanceof Uint32Array ? array.fill(0) : random(array));
+  const {move,start,score}=await match(t,"cup");
+  let now=Date.now();
+  t.mock.method(Date,"now",()=>now);
+  const {shot}=await start();
+  await move(shot.player,"shot",{round:1,turn:0,miss:true});
+  now+=2200;
+  const next=await move(0,"sync");
+  assert.equal(next.game,"flash");
+  assert.equal(next.phase,"ready");
+  assert.deepEqual(next.ready,[false,false]);
+  await start(2);
+  const end=await score(2,[250,320]);
+  now+=60000;
+  assert.equal(end.phase,"point");
+  assert.deepEqual(await move(1,"sync"),end);
 });
 
 test("each player gets one prop between points and none during play",async t=>{

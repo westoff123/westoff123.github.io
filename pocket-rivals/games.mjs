@@ -8,7 +8,7 @@ export const names=["Coral","Cyan"];
 export const games={
   puck:{name:"Puck Rush",rule:"Drag left or right to defend your end. A miss costs a point.",online:"Slide to return the puck through the portal to your rival’s phone. Don’t miss!"},
   flash:{name:"Flash Tap",rule:"Tap only on green GO! Watch out for impostors. Fastest wins."},
-  dash:{name:"Hazard Dash",rule:"Tap to jump the junk. First crash loses.",online:"Tap to jump the junk. Clear more than your rival, up to 15."},
+  dash:{name:"Hazard Dash",rule:"Tap left to duck, right to jump. First crash loses.",online:"Tap left to duck, right to jump. Clear more of the 40 hazards than your rival."},
   stars:{name:"Star Grab",rule:"Grab 6 stars first. Tapping a bomb freezes you briefly."},
   aim:{name:"Bullseye",rule:"Tap to fling your pie. Closest to your rival’s nose wins."},
   echo:{name:"Echo Race",rule:"Copy the 5 animal calls in order. A miss resets your taps."}

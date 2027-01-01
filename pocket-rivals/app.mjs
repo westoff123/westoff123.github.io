@@ -1,7 +1,7 @@
-import {games} from "./games.mjs?v=splat";
-import {playLocal} from "./shared.mjs?v=splat";
-import {openRoom} from "./online.mjs?v=splat";
-import {$,unlock,sound,updateSound,record} from "./ui.mjs?v=splat";
+import {games} from "./games.mjs?v=slide";
+import {playLocal} from "./shared.mjs?v=slide";
+import {openRoom} from "./online.mjs?v=slide";
+import {$,unlock,sound,updateSound,record} from "./ui.mjs?v=slide";
 
 let local=false;
 function setMode(shared) {

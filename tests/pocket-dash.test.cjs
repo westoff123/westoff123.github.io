@@ -1,6 +1,7 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
-const {createDash}=require("../pocket-rivals/dash.mjs");
+const {createDash,dashCourse}=require("../pocket-rivals/dash.mjs");
+const {seeded}=require("../pocket-rivals/games.mjs");
 
 function race(random=()=>.5,me) {
   const points=[], sounds=[];
@@ -53,48 +54,76 @@ test("a tap just before landing queues one jump and both runners see the second 
   r.advance(1.95);
   assert.deepEqual(r.sounds,["jump","jump","jump"]);
   assert.deepEqual(r.points,[]);
-  r.tap(1);
+  r.advance(2.04);
+  r.tap(1,60);
   r.advance(2.5);
   assert.deepEqual(r.points,[1]);
 });
 
-// A sample run with small variations around the ideal tap times.
-const jumps=[.8,1.75,2.6,3.45,4.35,5.2,6,6.8,7.6,8.4,9.15,9.9,
-  10.65,11.4,12.2,12.9,13.65];
+function course(random,length=40) {
+  const hazards=dashCourse(random);
+  return Array.from({length},()=>hazards.next().value);
+}
 
-test("shortest gaps stay jumpable up to full speed for tall and wide barriers",()=>{
-  for (const type of [0,.99]) {
-    let calls=0;
-    const r=race(()=>calls++%2 ? type : 0);
-    for (const at of jumps) {
-      r.advance(at);
+test("ducking and jumping are distinct and slides must last until the flyer passes",()=>{
+  for (const wrong of ["duck first","jump twice","stand up early","right moves"]) {
+    const r=race(()=>0,0);
+    r.advance(.84);
+    r.tap(0,wrong==="duck first"?0:180);
+    r.advance(wrong==="stand up early"?1.82:2.04);
+    r.tap(0,wrong==="jump twice"?300:179);
+    r.advance(2.4);
+    if (wrong==="stand up early") assert.deepEqual(r.points,[]);
+    r.advance(4);
+    assert.deepEqual(r.points,[wrong==="duck first"?0:wrong==="right moves"?2:1]);
+  }
+});
+
+test("the same seed creates the same course with both moves in each stage",()=>{
+  const a=course(seeded(123));
+  assert.deepEqual(a,course(seeded(123)));
+  assert.notDeepEqual(a,course(seeded(124)));
+  assert.deepEqual(a.slice(0,3).map(b=>b.flying),[false,true,false]);
+  for(let stage=0;stage<4;stage++) {
+    const section=a.slice(stage*10,stage*10+10);
+    assert.ok(section.some(b=>b.flying && b.variant===stage));
+    assert.ok(section.some(b=>!b.flying));
+  }
+});
+
+test("the fastest sequences are playable on both ends and shared play continues past 40",()=>{
+  for (const random of [()=>0,()=>.999]) {
+    const r=race(random);
+    const run=course(random,47);
+    for (const b of run) {
+      r.advance(b.at-.32);
       assert.deepEqual(r.points,[]);
-      r.tap(0);
-      r.tap(1);
+      const x=b.flying?60:300;
+      r.tap(0,x);
+      r.tap(1,x);
     }
-    r.advance(14.25);
+    r.advance(run.at(-1).at+.4);
     assert.deepEqual(r.points,[]);
-    r.advance(15);
-    assert.equal(r.sounds.filter(s=>s==="jump").length,jumps.length*2);
+    r.advance(60);
     assert.deepEqual(r.points,[-1]);
   }
 });
 
-test("each solo seat finishes once with the exact number of hurdles cleared, capped at 15",()=>{
-  for (const me of [0,1]) for (let n=0;n<=15;n++) {
-    const r=race(()=>0,me);
-    for (const at of jumps.slice(0,n)) {
-      r.advance(at);
-      r.tap(me);
+test("each seat finishes once with the exact number cleared, from zero to all 40",()=>{
+  for (const me of [0,1]) for (let n=0;n<=40;n++) {
+    const r=race(seeded(n+1),me);
+    const run=course(seeded(n+1));
+    for (const b of run) {
+      // Vary timing a little either side of the center of the safe window.
+      r.advance(b.at-.32+(b.number%2 ? .05 : -.05));
+      r.tap(b.number<=n?me:1-me,b.flying?60:300);
     }
-    r.advance(jumps[n]);
-    r.tap(1-me);
-    r.advance(18);
+    r.advance(51);
     r.tap(me);
-    r.advance(20);
+    r.advance(55);
     assert.deepEqual(r.points,[n]);
-    assert.equal(r.sounds.filter(s=>s==="jump").length,n);
-    assert.equal(r.sounds.includes("hit"),n<15);
+    assert.equal(r.sounds.filter(s=>s==="jump" || s==="fling").length,n);
+    assert.equal(r.sounds.includes("hit"),n<40);
   }
 });
 
