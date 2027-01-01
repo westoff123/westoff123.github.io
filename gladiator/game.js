@@ -2117,7 +2117,7 @@
         e.pattern = null;
       }
     }
-    if (e.kind === "aurelius" && !skid && e.hp > 0) e.prideReady = true;
+    if ((e.kind === "aurelius" || e.kind === "lucius") && !skid && e.hp > 0) e.prideReady = true;
     checkEnemyHealth(e);
   }
 

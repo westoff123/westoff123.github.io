@@ -455,6 +455,75 @@ Ex-aqueduct surveyor. Geometry in the sand.
 
 See **Rival signature moves** above for Measured Feint and the other five exclusives.
 
+### Handcrafted seat successors (2nd generation)
+
+Titles belong to seats. After an original is permanently killed or spared (or Drusus’s mandatory death), a handcrafted successor takes the chair. The player’s earlier choice shapes their entrance — grief, revenge, imitation, or rejection. Both Spare and Kill still reward. After these six are resolved, procedural champions refill the seats.
+
+Phone-friendly review copy: `SUCCESSORS_PREVIEW.md`.
+
+#### Valeria — The Widow · Needle (after Sabina)
+
+Former fencing instructor to aristocrats. Cold syllabus. Delayed Riposte punishes Sabina-timing.
+
+- **Tie:** Measures herself against Sabina. If Sabina fell, Valeria is concerned you beat someone better than her. If Sabina lives as throne companion / debt-torn ally, Valeria treats the soft ending as unfinished homework.
+- **Arc:** Grief filed under precision. Clinic drills with Livia’s floor as classroom. Blood Games: keep her and she counts openings out loud; kill her and the foil becomes curriculum closed.
+- **Spare:** Widow’s Second Beat technique + clinic drills + Healer trust + fans.
+- **Kill:** Fat purse + Widow’s Practice Foil blueprint/trophy + Smith trust.
+
+#### Musca — The Little Bastard · Rat (after Titus)
+
+Street criminal who idolized Titus. Fake retreats, concealed knives, worse manners.
+
+- **Tie:** If Titus fell grinning, Musca wears the sand trick like a costume and a prayer. If Titus was spared as street captain, Musca brags that Titus sold your tells for three coins — proud of the betrayal, hurt by the price.
+- **Arc:** Upgrade with scraped knuckles. Mara’s door collects his homework. Blood Games: alley runner or rat-hunt purse.
+- **Spare:** Little Bastard Routes + street-captain chalk (Executioner grate tip) + Tavern/Bookie trust + fans.
+- **Kill:** Fat purse + Boot Knife trophy + Bookie trust.
+
+#### Marius — The Centurion · Iron Wall (after Decimus)
+
+Disgraced officer. Shield Charge. Calls the arena an undisciplined circus.
+
+- **Tie:** Respects a clean kill of Decimus as a proper soldier’s exit. Despises a spare — pity is a court-martial; Decimus drinking with Bran is demotion.
+- **Arc:** Drill sergeant for a seat that wanted a farm. Pages on Bran’s post. Softness is the only insult left.
+- **Spare:** Centurion Plant technique + Yard trust + drill pages (he hates the mercy, leaves the count anyway).
+- **Kill:** Formation ending purse + Drill-Sergeant Rim trophy + Yard trust.
+
+#### Euclid — The Impossible · Architect (after Quintus)
+
+Arrogant mathematician. Predictive Cut. Believes Quintus misunderstood combat geometry.
+
+- **Tie:** If Quintus fell, you’re the outlier that ruined a good model. If Quintus lives hacking odds at Mara’s, Euclid is competitive — “Tell Quintus I corrected his work.”
+- **Arc:** Cups become chalkboards. Repeats get graded. Spare relocates him under Mara’s cups with living math; kill snaps the chalk.
+- **Spare:** Impossible Proof + odds hacker + arena saboteur (gates/odds) + Tavern trust + fans.
+- **Kill:** Fat purse + Corrected Stylus trophy + Tavern trust.
+
+#### Cassian — The People’s Champion · Peacock (after Drusus)
+
+Felix’s manufactured celebrity. Scripted Flourish. Drusus always died — Cassian only ever inherits ash, Cold Stands, and a stolen joke book.
+
+- **Tie:** “The previous Peacock entertained. I sell out.” Choir with a receipt. Gold leaf that peels in heat.
+- **Arc:** Hollow fame discovering blank pages when the crowd turns. Blood Games: own the choir or end the act mid-bow.
+- **Spare:** Choir Cue technique + fans (rented cheers answer your salute) + Bookie/Market trust.
+- **Kill:** Show-death purse + Leaf From a Script trophy + Market trust.
+
+#### Lucius — The Emperor’s Hound · Golden Son (after Aurelius)
+
+Imperial gladiator who earned the seat. Adaptive Guard. No interest in fame. Pride’s Fury still arms when you tag him (same imperial flurry tell as Aurelius).
+
+- **Tie:** Rejects Aurelius’s fear-theater. If Aurelius fell, Lucius is the quieter tool. If Aurelius lives as lotus wreck, Lucius will not look toward that corner — contempt and inventory.
+- **Arc:** Studies wounds, not applause. Spare leaves habit notes; kill takes the buckle without a speech.
+- **Spare:** Hound’s Read technique + Smith trust + fans (habits rewritten).
+- **Kill:** Imperial purse + Hound’s Buckle trophy + Smith trust.
+
+| Successor | Victory taunt tone |
+| --- | --- |
+| **Valeria** | Cold curriculum — you opened on beat one; she keeps beat two. |
+| **Musca** | Laughing knives — you chased the fake run. |
+| **Marius** | Circus vs legion — footing lecture with a shield. |
+| **Euclid** | Corrected dodge — chalk on the corpse. |
+| **Cassian** | “And scene!” over your ribs; Felix mouths along. |
+| **Lucius** | Habit three killed you; he stopped counting. |
+
 ---
 
 ## 6. Career and continuity

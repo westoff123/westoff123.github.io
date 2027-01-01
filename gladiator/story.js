@@ -1041,15 +1041,29 @@
 
   function rivalWho(rivalId) {
     const R = (Data().RIVALS || {})[rivalId];
-    if (!R) return null;
+    if (R) {
+      return {
+        id: R.id,
+        name: R.name,
+        role: R.title ? (R.role + " · " + R.title) : (R.role || "Rival"),
+        hook: R.hook || "",
+        portrait: R.portrait || "felix",
+        accent: R.accent || "gilt",
+        scene: R.scene || "district",
+        rival: true,
+      };
+    }
+    const S = Seats();
+    const champ = S && S.championMeta(rivalId, state.champions);
+    if (!champ) return null;
     return {
-      id: R.id,
-      name: R.name,
-      role: R.title ? (R.role + " · " + R.title) : (R.role || "Rival"),
-      hook: R.hook || "",
-      portrait: R.portrait || "felix",
-      accent: R.accent || "gilt",
-      scene: R.scene || "district",
+      id: champ.id,
+      name: champ.name,
+      role: champ.title ? ((champ.role || "Champion") + " · " + champ.title) : (champ.role || champ.epithet || "Champion"),
+      hook: champ.hook || champ.tagline || "",
+      portrait: champ.portrait || champ.spriteKind || champ.id,
+      accent: champ.accent || "gilt",
+      scene: champ.scene || "district",
       rival: true,
     };
   }
@@ -3861,10 +3875,34 @@
     const table = (Data().RIVAL_FATE_COPY) || {};
     const row = table[rivalId];
     if (!row) {
-      /* Successor fallback copy. */
+      /* Procedural / unnamed seat challenger — sharper than a blank toast. */
+      const S = Seats();
+      const champ = S && S.championMeta(rivalId, state.champions);
+      const name = (champ && champ.name) || "The challenger";
+      const seat = (champ && champ.seatId && S.SEATS[champ.seatId] && S.SEATS[champ.seatId].title) || "the seat";
       return blood
-        ? { btn: "Kill", toastTitle: "Blood", toast: "The seat opens. Rome pays.", purse: 40, fans: 2 }
-        : { btn: "Spare", toastTitle: "Spare", toast: "They leave the sand. A successor waits.", fans: 1 };
+        ? {
+            btn: "Kill · Take the purse",
+            choiceBlurb: "fat purse; a fresh name inherits " + seat,
+            banner: name + " falls. " + seat + " does not stay empty.",
+            toastTitle: name + " · Fallen",
+            toast: "Rome pays for blood. Another fighter is already warming up.",
+            ledger: "Fallen. Seat refilled. The district barely learns the name.",
+            purse: 36,
+            fans: 2,
+            hint: "Kill pays now. Spare buys a quieter edge.",
+          }
+        : {
+            btn: "Spare · Retire them",
+            choiceBlurb: "small cheer debt; they leave drills behind",
+            banner: name + " walks. " + seat + " still wants a body.",
+            toastTitle: name + " · Retired",
+            toast: "They leave a mark on the wall and a rumor in the alleys.",
+            ledger: "Retired. Seat refilled. Someone still owes you a tip.",
+            purse: 0,
+            fans: 2,
+            hint: "Spare keeps street credit. Kill keeps the stands loud.",
+          };
     }
     return blood ? (row.kill || null) : (row.spare || null);
   }
@@ -3945,6 +3983,84 @@
     }
   }
 
+  /**
+   * Handcrafted / procedural seat successors — both Spare and Kill pay in different coin.
+   * Chest (Barracks), trophies/techniques (Armory), fans/purse (fate copy in game.js), town trust.
+   * Spare can also light existing missionBonus perks that already affect play.
+   */
+  function grantSuccessorRewards(rivalId, blood, copy, champ) {
+    const B = Brotherhood();
+    if (!B) return;
+    state.brotherhood = state.brotherhood || B.emptyBrotherhood();
+    if (champ && champ.uniqueRewardGranted) return;
+    const chest = blood
+      ? Math.max(18, (copy && copy.purse) | 0 || 28)
+      : Math.max(10, (copy && copy.chest) | 0 || 14);
+    B.addChest(state.brotherhood, chest);
+    if (blood) {
+      B.grantTrophy(state.brotherhood, rivalId + "-trophy",
+        (champ && champ.name ? champ.name + "'s Mark" : "Seat Trophy"));
+      if (rivalId === "valeria") {
+        B.grantBlueprint(state.brotherhood, "valeria-foil", "Widow's Practice Foil");
+        B.bumpTrust(state.brotherhoodTrust, "smith", 1);
+      } else if (rivalId === "musca") {
+        B.grantBlueprint(state.brotherhood, "musca-knife", "Boot Knife");
+        B.bumpTrust(state.brotherhoodTrust, "bookie", 1);
+      } else if (rivalId === "marius") {
+        B.grantBlueprint(state.brotherhood, "marius-rim", "Drill-Sergeant Rim");
+        B.bumpTrust(state.brotherhoodTrust, "yard", 1);
+      } else if (rivalId === "euclid") {
+        B.grantBlueprint(state.brotherhood, "euclid-stylus", "Corrected Stylus");
+        B.bumpTrust(state.brotherhoodTrust, "tavern", 1);
+      } else if (rivalId === "cassian") {
+        B.grantBlueprint(state.brotherhood, "cassian-leaf", "Leaf From a Script");
+        B.bumpTrust(state.brotherhoodTrust, "market", 1);
+      } else if (rivalId === "lucius") {
+        B.grantBlueprint(state.brotherhood, "lucius-buckle", "Hound's Buckle");
+        B.bumpTrust(state.brotherhoodTrust, "smith", 1);
+      }
+    } else if (rivalId === "valeria") {
+      B.grantTechnique(state.brotherhood, "valeria-second-beat", "Widow's Second Beat",
+        "She counts past the first opening. Clinic drills between climbs.");
+      B.bumpTrust(state.brotherhoodTrust, "healer", 2);
+      state.flags["valeria-clinic-drill"] = true;
+    } else if (rivalId === "musca") {
+      B.grantTechnique(state.brotherhood, "musca-alley", "Little Bastard Routes",
+        "He still runs the grates. Tips arrive bruised and early.");
+      B.bumpTrust(state.brotherhoodTrust, "tavern", 1);
+      B.bumpTrust(state.brotherhoodTrust, "bookie", 1);
+      setRivalPerk("streetCaptain", "musca-alley-runner");
+      state.flags["musca-alley-runner"] = true;
+    } else if (rivalId === "marius") {
+      B.grantTechnique(state.brotherhood, "marius-plant", "Centurion Plant",
+        "Drill pages on Bran's post. Forward on the fourth count.");
+      B.bumpTrust(state.brotherhoodTrust, "yard", 2);
+      state.flags["marius-drill-pages"] = true;
+    } else if (rivalId === "euclid") {
+      B.grantTechnique(state.brotherhood, "euclid-proof", "Impossible Proof",
+        "Figures under Mara's cups. Gates remember the correction.");
+      B.bumpTrust(state.brotherhoodTrust, "tavern", 2);
+      setRivalPerk("oddsHacker", "euclid-odds-notes");
+      setRivalPerk("arenaSaboteur", "euclid-arena-notes");
+      state.flags["euclid-odds-notes"] = true;
+    } else if (rivalId === "cassian") {
+      B.grantTechnique(state.brotherhood, "cassian-cue", "Choir Cue",
+        "His rented cheer section still answers when you salute.");
+      B.bumpTrust(state.brotherhoodTrust, "bookie", 1);
+      B.bumpTrust(state.brotherhoodTrust, "market", 1);
+      state.flags["cassian-choir-debt"] = true;
+    } else if (rivalId === "lucius") {
+      B.grantTechnique(state.brotherhood, "lucius-read", "Hound's Read",
+        "He studies wounds, not applause. Habits get rewritten.");
+      B.bumpTrust(state.brotherhoodTrust, "smith", 1);
+      state.flags["lucius-guard-notes"] = true;
+    } else {
+      B.grantTechnique(state.brotherhood, "seat-drill-" + rivalId, "Seat Drill",
+        "A retired challenger left footwork chalk on the wall.");
+    }
+    if (champ) champ.uniqueRewardGranted = true;
+  }
+
   function applyAct4Fate(rivalId, blood) {
     ensureCampaignDomains(state);
     const S = Seats();
@@ -3958,14 +4074,29 @@
         state.seats = bag.seats;
         state.champions = bag.champions;
         state.rivalOutcomes = bag.outcomes;
-        B && B.addChest(state.brotherhood, blood ? 28 : 12);
+        const champ = S.championMeta(rivalId, state.champions) || {};
+        const name = champ.name || rivalId;
+        const copy = rivalFateCopy(rivalId, blood) || {};
+        const handcrafted = !!(S.HANDCRAFTED && S.HANDCRAFTED[rivalId]);
+        state.flags[rivalId + "-act4-" + (blood ? "killed" : "spared")] = true;
+        state.flags["outcome-" + rivalId + "-" + (blood ? "killed" : "spared")] = true;
+        if (blood) {
+          state.flags[rivalId + "-fallen"] = true;
+          state.flags[rivalId + "-killed"] = true;
+        } else {
+          state.flags[rivalId + "-spared"] = true;
+          state.flags["ally-" + rivalId] = true;
+        }
+        grantSuccessorRewards(rivalId, blood, copy, champ);
         showToast(
-          blood ? "Seat Vacant" : "Retired",
-          (S.championMeta(rivalId, state.champions) || {}).name +
-            (blood ? " falls. A new name takes the seat." : " leaves. A new name takes the seat.")
+          copy.toastTitle || (blood ? ("Blood · " + name) : ("Spare · " + name)),
+          copy.toast || (name + (blood ? " falls. A new name takes the seat." : " leaves. A new name takes the seat."))
         );
+        if (handcrafted) {
+          queueRivalBeat("rival-" + rivalId + "-act4-" + (blood ? "kill" : "spare"));
+        }
         save(state);
-        return { rivalId: rivalId, blood: !!blood, successor: true, next: res.successorId };
+        return { rivalId: rivalId, blood: !!blood, successor: true, next: res.successorId, copy: copy };
       }
       return null;
     }
@@ -4121,8 +4252,10 @@
       rivalIdFromFight(bout && bout.opponent);
     if (!rivalId) return null;
 
-    /* Ensure rival slot exists for originals; successors tracked via champions. */
-    if (isOriginalChampion(rivalId)) {
+    /* Ensure rival slot exists for originals and handcrafted successors. */
+    const Smeta = Seats();
+    const handcrafted = !!(Smeta && Smeta.HANDCRAFTED && Smeta.HANDCRAFTED[rivalId]);
+    if (isOriginalChampion(rivalId) || handcrafted || (Data().RIVALS || {})[rivalId]) {
       const slot = ensureRival(rivalId);
       slot.met = true;
       slot.lastFightRun = Math.max(1, state.runNumber | 0);
@@ -4131,7 +4264,7 @@
     if (Data().CLUES["rival-cast"]) state.clues["rival-cast"] = true;
 
     if (bout && bout.won) {
-      if (isOriginalChampion(rivalId)) {
+      if (isOriginalChampion(rivalId) || handcrafted) {
         const slot = ensureRival(rivalId);
         slot.beaten = (slot.beaten | 0) + 1;
         state.flags[rivalId + "-beaten"] = true;
@@ -4171,7 +4304,7 @@
         } else {
           showToast("Protected", "Rome patches its investments. The seat holds.");
         }
-        if (!state.pendingRivalBeat && isOriginalChampion(rivalId)) {
+        if (!state.pendingRivalBeat && (isOriginalChampion(rivalId) || handcrafted)) {
           const beat = pickRivalBeatFor(rivalId, actNumber());
           if (beat) queueRivalBeat(beat.id);
         }
@@ -4248,7 +4381,12 @@
   }
 
   function spawnRivalFight(rivalId) {
-    if (!rivalId || !(Data().RIVALS || {})[rivalId]) return false;
+    const S = Seats();
+    const known = !!(Data().RIVALS || {})[rivalId] ||
+      !!(S && S.HANDCRAFTED && S.HANDCRAFTED[rivalId]) ||
+      !!(S && S.ORIGINALS && S.ORIGINALS[rivalId]) ||
+      !!(state.champions && state.champions[rivalId]);
+    if (!rivalId || !known) return false;
     const fightId = rivalFightId(rivalId);
     const ticket=activeRun()?.felixPlay;
     if(ticket?.fightId && ticket.fightId!==fightId) {
@@ -5037,6 +5175,8 @@
     const sabinaThrone = !!(state.flags["sabina-throne"] || (state.rivalPerks && state.rivalPerks.throneCompanion));
     const titusCap = !!(state.flags["titus-street-captain"] || (state.rivalPerks && state.rivalPerks.streetCaptain));
     const aureliusWreck = !!(state.flags["aurelius-drug-wreck"] || (state.rivalPerks && state.rivalPerks.drugWreck));
+    const quintusHack = !!(state.rivalPerks && (state.rivalPerks.oddsHacker || state.rivalPerks.arenaSaboteur)) ||
+      !!state.flags["quintus-odds-hacker"] || !!state.flags["quintus-arena-sabotage"];
     const rows = [
       ["Kaeso", state.endings && state.endings.kaeso, "Twenty prisoner blades by morning. The hinge hook is empty."],
       ["Livia", state.endings && state.endings.livia, "Asked you to keep the worst off her patients."],
@@ -5060,11 +5200,44 @@
       ["Decimus", !!state.rivalPerks?.veteranKeepsake || !!state.flags["decimus-spared"],
         state.rivalPerks?.veteranKeepsake ? "His buckle carries a veteran’s answer to Varro’s old salute. The next prisoner will wear it." :
           state.flags["decimus-spared"] ? "He chose his own corner. No orders from the Box." : "The veteran waits."],
+      ["Quintus", quintusHack || !!state.flags["quintus-fallen"] || !!state.flags["quintus-spared"],
+        quintusHack ? "Wax-tablet sabotage still lives in the gates. Odds tilt when he wants them to."
+          : (state.flags["quintus-fallen"] ? "Stylus stopped. Surface notes only."
+            : "Still measuring matchups from Mara’s corner.")],
+      ["Drusus", !!state.flags["drusus-fallen"] || !!state.flags["drusus-campaign-dead"] ||
+        !!(state.rivalPerks && state.rivalPerks.showboatFlourish),
+        state.flags["drusus-fallen"] || state.flags["drusus-campaign-dead"]
+          ? "Mandatory kill. Cold Stands. He said he’d teach the flourish — and did."
+          : "Crowd’s darling still waiting for fight five."],
       ["Aurelius", aureliusWreck || !!state.flags["aurelius-fallen"] || !!state.flags["aurelius-gilded-trophy"],
         aureliusWreck ? "Lotus-dust wreck in the back corner — spilling High Box secrets between hits."
           : (state.flags["aurelius-fallen"] || state.flags["aurelius-gilded-trophy"]
             ? "Gilded trophy claimed. Favorite erased."
             : "Pedigree still arguing with the sand.")],
+      ["Valeria", !!state.flags["valeria-clinic-drill"] || !!state.flags["valeria-fallen"],
+        state.flags["valeria-clinic-drill"] ? "Counts openings at Livia’s. Second-beat drills on your tab."
+          : (state.flags["valeria-fallen"] ? "Widow’s foil claimed. Grief filed under precision."
+            : "The Needle’s new edge still waits.")],
+      ["Musca", !!state.flags["musca-alley-runner"] || !!state.flags["musca-fallen"],
+        state.flags["musca-alley-runner"] ? "Little bastard still running alleys — knives optional, tips not."
+          : (state.flags["musca-fallen"] ? "Boot knife claimed. Grates quieter again."
+            : "Still practicing someone else’s sand trick.")],
+      ["Marius", !!state.flags["marius-drill-pages"] || !!state.flags["marius-fallen"],
+        state.flags["marius-drill-pages"] ? "Drill pages taped to Bran’s post. Forward on four."
+          : (state.flags["marius-fallen"] ? "Centurion rim claimed. Circus learned."
+            : "Still calling the arena undisciplined.")],
+      ["Euclid", !!state.flags["euclid-odds-notes"] || !!state.flags["euclid-fallen"],
+        state.flags["euclid-odds-notes"] ? "Impossible figures under Mara’s cups. Trapdoors remember."
+          : (state.flags["euclid-fallen"] ? "Corrected stylus claimed. Proof closed."
+            : "Still hunting outliers.")],
+      ["Cassian", !!state.flags["cassian-choir-debt"] || !!state.flags["cassian-fallen"],
+        state.flags["cassian-choir-debt"] ? "Borrowed flourish. Choir still owes you a cue."
+          : (state.flags["cassian-fallen"] ? "Script ended mid-bow. Leaf of gilt claimed."
+            : "Felix’s newest act still selling tickets.")],
+      ["Lucius", !!state.flags["lucius-guard-notes"] || !!state.flags["lucius-fallen"],
+        state.flags["lucius-guard-notes"] ? "Hound’s read in your pocket. Habits get rewritten."
+          : (state.flags["lucius-fallen"] ? "Imperial buckle claimed. Efficient ending."
+            : "The Emperor’s Hound still studying your last wound.")],
     ];
     const ul = el("ul", "ledger-list");
     rows.forEach((r) => {
