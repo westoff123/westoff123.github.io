@@ -112,17 +112,21 @@
     /* Cold-open staging — reuse existing art; Easton can swap later. */
     barracks: "assets/barracks.webp",
     wagon: "assets/barracks.webp",
-    gates: "assets/grandstand.webp",
+    /* Night street into Rome — not a packed grandstand. */
+    road: "assets/town-bg.webp",
+    /* Outside the gates at night — iron portcullis arena wall, not a cheering crowd. */
+    gates: "assets/arena-bg.webp",
   };
 
-  /** Speakers for the cage-wagon opening (not hub cast). */
+  /** Speakers for the cage-wagon opening (not hub cast).
+   *  No portraits — wrong faces (merchant/crowd) beat an empty frame; hide frames instead. */
   const OPENING_CAST = {
     wagon_guard: {
       id: "wagon_guard",
       name: "Road Guard",
       role: "Cage Detail",
       hook: "Bored paperwork. Brands and ledgers.",
-      portrait: "cassius",
+      portrait: null,
       accent: "torch",
       scene: "wagon",
     },
@@ -131,7 +135,7 @@
       name: "Cage Mate",
       role: "Other Prisoner",
       hook: "Scared. Scratches names into the wood.",
-      portrait: "musca",
+      portrait: null,
       accent: "wine",
       scene: "wagon",
     },

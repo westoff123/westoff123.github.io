@@ -134,7 +134,7 @@
         {
           id: "short-road",
           kind: "talk",
-          scene: "wagon",
+          scene: "road",
           accent: "torch",
           speaker: "wagon_guard",
           speakerName: "Road Guard",
@@ -211,7 +211,7 @@
       {
         id: "full-road",
         kind: "talk",
-        scene: "wagon",
+        scene: "road",
         accent: "torch",
         speaker: "wagon_guard",
         speakerName: "Road Guard",
@@ -282,7 +282,9 @@
           "High above the arch, a dark shape in a gilded rail. No clap. No name. Just watching the cargo roll in.",
           "The guard spits. “Eyes forward. The Chair doesn’t wave.”",
         ],
+        /* No fitting High Box bust — hide the frame entirely (no empty black box). */
         silhouette: true,
+        hidePortrait: true,
       },
       {
         id: "full-yard",
@@ -376,23 +378,22 @@
   function sceneUrl(key) {
     const scenes = (data() && data().SCENES) || {};
     if (key === "wagon") return scenes.wagon || scenes.barracks || scenes.pit || "assets/barracks.webp";
-    if (key === "gates") return scenes.gates || scenes.grandstand || "assets/grandstand.webp";
+    if (key === "road") return scenes.road || scenes.district || "assets/town-bg.webp";
+    if (key === "gates") return scenes.gates || scenes.pit || "assets/arena-bg.webp";
     return scenes[key] || scenes.district || "assets/district.webp";
   }
 
+  /** Only Bran/Yard has a fitting opening bust. Never show a wrong face or empty frame. */
   function portraitFor(step) {
-    if (step.silhouette) return null;
-    if (step.speaker && story() && story().portraitSrc) {
-      try { return story().portraitSrc(step.speaker); } catch (err) { /* fall through */ }
+    if (!step || step.hidePortrait || step.silhouette) return null;
+    if (step.speaker !== "yard") return null;
+    if (story() && story().portraitSrc) {
+      try {
+        const src = story().portraitSrc("yard");
+        if (src) return src;
+      } catch (err) { /* fall through */ }
     }
-    const cast = (data() && data().OPENING_CAST) || {};
-    const who = cast[step.speaker];
-    if (who && who.portrait) {
-      return ((data() && data().PORTRAIT_BASE) || "assets/portraits/") + who.portrait + ".webp";
-    }
-    if (step.speaker === "yard") return "assets/portraits/bran.webp";
-    if (step.speaker === "leader") return "assets/portraits/leader.webp";
-    return null;
+    return "assets/portraits/bran.webp";
   }
 
   function paint() {
@@ -420,14 +421,14 @@
     const scene = el("div", "story-scene");
     scene.setAttribute("aria-hidden", "true");
     if (step.scene === "wagon") scene.classList.add("opening-wagon");
+    if (step.scene === "road") scene.classList.add("opening-road");
     if (step.scene === "gates") scene.classList.add("opening-gates");
     root.appendChild(scene);
 
     const stage = el("div", "story-stage opening-stage" + (step.silhouette ? " is-silhouette" : ""));
     const src = portraitFor(step);
     if (src) {
-      const bust = el("figure", "story-portrait dialogue-bust accent-" + (step.accent || "torch") +
-        (step.silhouette ? " opening-silhouette" : ""));
+      const bust = el("figure", "story-portrait dialogue-bust accent-" + (step.accent || "torch"));
       const img = document.createElement("img");
       img.src = src;
       img.alt = step.speakerName || "";
@@ -435,11 +436,6 @@
       img.height = 512;
       img.draggable = false;
       bust.appendChild(img);
-      bust.appendChild(el("span", "portrait-rim"));
-      stage.appendChild(bust);
-    } else if (step.silhouette) {
-      const bust = el("figure", "story-portrait dialogue-bust opening-silhouette accent-gilded");
-      bust.appendChild(el("div", "opening-shadow", ""));
       bust.appendChild(el("span", "portrait-rim"));
       stage.appendChild(bust);
     }
@@ -566,8 +562,19 @@
       session.mouseHandler = () => { aimed = true; };
       session.clickHandler = (e) => {
         if (!session.active || e.button !== 0) return;
+        /* Once caught, leave UI clicks alone — re-paint would eat Continue. */
+        if (session.gateDone) return;
         if (!aimed) aimed = true;
         session.gateDone = true;
+        /* Drop capture listeners before paint so the Continue click can land. */
+        if (session.mouseHandler) {
+          window.removeEventListener("mousemove", session.mouseHandler, true);
+          session.mouseHandler = null;
+        }
+        if (session.clickHandler) {
+          window.removeEventListener("mousedown", session.clickHandler, true);
+          session.clickHandler = null;
+        }
         paint();
       };
       window.addEventListener("mousemove", session.mouseHandler, true);
@@ -662,6 +669,8 @@
     currentStep: currentStep,
     identityLines: identityLines,
     fill: fill,
+    portraitFor: portraitFor,
+    sceneUrl: sceneUrl,
     shouldShowSeatsAudition: shouldShowSeatsAudition,
     markSeatsAuditionSeen: markSeatsAuditionSeen,
     onNewPrisoner: onNewPrisoner,

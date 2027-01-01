@@ -1101,7 +1101,8 @@
         name: openingCast.name,
         role: openingCast.role || "Opening",
         hook: openingCast.hook || "",
-        portrait: openingCast.portrait || "felix",
+        /* Opening NPCs often have no fitting bust — null means hide the frame. */
+        portrait: openingCast.portrait || null,
         accent: openingCast.accent || "torch",
         scene: openingCast.scene || "wagon",
       };
