@@ -2201,3 +2201,62 @@ body.spectator-on #pips {
   from { transform: translateY(4px); opacity: 0.35; border-color: var(--gold); }
   to { transform: translateY(0); opacity: 1; border-color: var(--magenta); }
 }
+
+/* ---------- Cage-wagon cold open ---------- */
+#story-overlay[data-open="opening"] {
+  place-items: end center;
+  z-index: 45;
+}
+#story-overlay[data-open="opening"] .story-scene.opening-wagon {
+  background:
+    radial-gradient(ellipse at 50% 80%, rgba(80, 40, 20, 0.35), transparent 55%),
+    linear-gradient(180deg, rgba(8, 4, 10, 0.55), rgba(5, 3, 8, 0.88)),
+    repeating-linear-gradient(90deg, transparent 0 18px, rgba(0,0,0,0.18) 18px 20px),
+    var(--story-scene, none) center / cover no-repeat;
+}
+#story-overlay[data-open="opening"] .story-scene.opening-gates {
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(240, 215, 138, 0.16), transparent 42%),
+    linear-gradient(180deg, rgba(12, 8, 4, 0.45), rgba(5, 3, 8, 0.86)),
+    var(--story-scene, none) center / cover no-repeat;
+}
+.opening-silhouette {
+  filter: brightness(0.18) contrast(1.2);
+}
+.opening-silhouette .opening-shadow {
+  position: absolute;
+  inset: 12%;
+  background: radial-gradient(ellipse at 50% 40%, #2a2218 0%, #0a0608 70%);
+  box-shadow: inset 0 0 24px #000;
+}
+.opening-identity {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  background: #12080e;
+  border: 2px solid #613147;
+  box-shadow: 3px 3px 0 #000;
+  color: var(--gold);
+  font-family: "Fredoka", "Trebuchet MS", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  letter-spacing: 0.02em;
+}
+.opening-gate {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 2px dashed var(--cyan);
+  color: var(--cyan);
+  font-family: "Fredoka", "Trebuchet MS", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+.opening-gate.is-done {
+  border-style: solid;
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.seats-audition {
+  color: var(--gold) !important;
+  font-weight: 600;
+}

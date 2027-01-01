@@ -39,8 +39,20 @@
   const COUNTER_WINDOW = .85;
 
   const FIGHTS = [
-    { kind: "prisoner", kicker: "Fight I", title: "Weak Prisoner", sub: "They throw you a sword.", lessons: ["move", "attack"] },
-    { kind: "brute", kicker: "Fight II", title: "The Brute", sub: "You catch your breath.", lessons: ["block"] },
+    {
+      kind: "prisoner",
+      kicker: "Fight I",
+      title: "Weak Prisoner",
+      sub: (window.GS_OPENING && window.GS_OPENING.FIGHT1_OBJECTIVE
+        ? window.GS_OPENING.FIGHT1_OBJECTIVE
+        : "Four gates. Then the street.") +
+        " · " +
+        (window.GS_OPENING && window.GS_OPENING.MERCY_LINE
+          ? window.GS_OPENING.MERCY_LINE
+          : "Prisoners don’t get Mercy — Blood is sealed."),
+      lessons: ["move", "attack"],
+    },
+    { kind: "brute", kicker: "Fight II", title: "The Brute", sub: "You catch your breath. Shield a hair higher when the line turns white.", lessons: ["block"] },
     { kind: "hound", kicker: "Fight III", title: "Pit Hound", sub: "You catch your breath.", lessons: ["dodge"] },
     { kind: "boss", kicker: "Freedom Fight", title: "The Pit Boss", sub: "No more lessons. Earn the gate.", lessons: ["boss"] },
   ];
@@ -3892,7 +3904,8 @@
     else startRun();
   }
 
-  function startRun() {
+  function startRun(opts) {
+    opts = opts || {};
     favorUI.close();
     exhibition = null;
     riot = null;
@@ -3920,8 +3933,18 @@
     $("career-strip").hidden = true;
     $("hub-dock").hidden = true;
     hideOverlay();
-    beginFight(0);
     sfx("ui");
+    const opening = window.GS_OPENING;
+    const skipOpening = !!opts.skipOpening;
+    if (!skipOpening && opening && typeof opening.play === "function") {
+      mode = "opening";
+      opening.play({
+        plan: opts.openingPlan || null,
+        onDone: () => beginFight(0),
+      });
+      return;
+    }
+    beginFight(0);
   }
 
   function leaveHubChrome() {
@@ -6756,6 +6779,10 @@
         if (!e.repeat) returnToTown();
         return;
       }
+      /* Cage-wagon opening owns keys until Fight I starts. */
+      if (mode === "opening" || (window.GS_OPENING && window.GS_OPENING.isPlaying && window.GS_OPENING.isPlaying())) {
+        return;
+      }
       const onHubButton = mode === "hub" && e.target && e.target.closest && e.target.closest("#hub-dock button, .show-favors");
       if (onHubButton && (e.code === "Space" || e.code === "Enter")) return;
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
@@ -7249,7 +7276,9 @@
 
     window.__RWB_DEV_HOOKS__ = {
       captureFight, validFight,
-      startPrisoner: startRun,
+      /* Combat presets skip the wagon; use opening preset / Enter the pit for the cold open. */
+      startPrisoner: (opts) => startRun(Object.assign({ skipOpening: true }, opts || {})),
+      startOpening: (opts) => startRun(Object.assign({ skipOpening: false }, opts || {})),
       flags: rwbDev,
       setGodMode: (on) => { rwbDev.godMode = !!on; return rwbDev.godMode; },
       setUnlimitedStamina: (on) => { rwbDev.unlimitedStamina = !!on; return rwbDev.unlimitedStamina; },

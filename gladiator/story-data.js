@@ -109,6 +109,32 @@
     grandstand: "assets/grandstand.webp",
     colosseum: "assets/colosseum.webp",
     pit: "assets/pit.webp",
+    /* Cold-open staging — reuse existing art; Easton can swap later. */
+    barracks: "assets/barracks.webp",
+    wagon: "assets/barracks.webp",
+    gates: "assets/grandstand.webp",
+  };
+
+  /** Speakers for the cage-wagon opening (not hub cast). */
+  const OPENING_CAST = {
+    wagon_guard: {
+      id: "wagon_guard",
+      name: "Road Guard",
+      role: "Cage Detail",
+      hook: "Bored paperwork. Brands and ledgers.",
+      portrait: "cassius",
+      accent: "torch",
+      scene: "wagon",
+    },
+    wagon_scared: {
+      id: "wagon_scared",
+      name: "Cage Mate",
+      role: "Other Prisoner",
+      hook: "Scared. Scratches names into the wood.",
+      portrait: "musca",
+      accent: "wine",
+      scene: "wagon",
+    },
   };
 
   const PORTRAIT_BASE = "assets/portraits/";
@@ -10340,6 +10366,7 @@
     LEADER: LEADER,
     CASSIUS: CASSIUS,
     RUFUS: RUFUS,
+    OPENING_CAST: OPENING_CAST,
     SCENES: SCENES,
     PORTRAIT_BASE: PORTRAIT_BASE,
     CLUES: CLUES,
