@@ -1,5 +1,5 @@
-import {effect} from "./effects.mjs";
-import {games} from "./games.mjs?v=slide";
+import {effect} from "./effects.mjs?v=ice";
+import {games} from "./games.mjs?v=ice";
 
 export const $=selector=>document.querySelector(selector);
 export const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;

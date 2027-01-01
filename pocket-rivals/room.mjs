@@ -1,4 +1,4 @@
-import {read,save} from "./ui.mjs?v=slide";
+import {read,save} from "./ui.mjs?v=ice";
 
 const url="https://eastons-odd-duck.bouncy-drake-1293.chatgpt.site/api/duel";
 const newKey=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,"0")).join("");

@@ -1,10 +1,11 @@
 import {comment} from "./banter.mjs";
 import {props,prop,animateDuel} from "./slapstick.mjs";
-import {challenge,games,names,colors,pretty,seeded} from "./games.mjs?v=slide";
+import {challenge,games,names,colors,pretty,seeded} from "./games.mjs?v=ice";
 import {createDash} from "./dash.mjs?v=slide";
-import {createRelay} from "./relay.mjs?v=splat";
-import {connect} from "./room.mjs?v=slide";
-import {$,read,save,sound,reduced,surface,runFrames,record,title,unlock} from "./ui.mjs?v=slide";
+import {createRelay} from "./relay.mjs?v=ice";
+import {drawPower} from "./rink-view.mjs";
+import {connect} from "./room.mjs?v=ice";
+import {$,read,save,sound,reduced,surface,runFrames,record,title,unlock} from "./ui.mjs?v=ice";
 
 const duel=$("#duel"),lounge=$("#lounge"),court=$("#court"),field=$("#net-field");
 let link,state,roundGame,stop,finger,playingRound,bait;
@@ -94,10 +95,21 @@ function ready() {
   const {game,mode,me,ready}=state;
   lounge.innerHTML=stage+'<small>'+(mode==="cup"?"Shuffle Cup · ":"")+'You’re '+names[me]+'</small>'+
     '<h2>'+title(game)+'</h2><p>'+(games[game].online||games[game].rule)+'</p>'+
-    button("net-ready",ready[me]?"Ready ✓":"Ready")+
+    (game==="puck"?powerKey():"")+button("net-ready",ready[me]?"Ready ✓":"Ready")+
     '<p class="status">'+(ready[1-me]?"Your rival is ready!":ready[me]?"Waiting for your rival…":"Both players tap Ready to start.")+'</p>'+tray();
   $("#net-ready").disabled=ready[me];
+  for(const icon of lounge.querySelectorAll("[data-power]")) {
+    const c=icon.getContext("2d");
+    c.translate(48,48);
+    c.scale(1.9,1.9);
+    drawPower(c,icon.dataset.power);
+  }
   updatePranks();
+}
+function powerKey() {
+  const powers={rocket:"Speed up",hook:"Bend shot",freeze:"Shrink stick"};
+  return '<div class="power-key">'+Object.entries(powers).map(([kind,tip])=>
+    '<div><canvas width="96" height="96" data-power="'+kind+'" aria-hidden="true"></canvas><strong>'+kind+'</strong>'+tip+'</div>').join("")+'</div>';
 }
 function showResult() {
   const {game,me,mode,values,winner,phase,round,code}=state;
@@ -105,7 +117,7 @@ function showResult() {
   if(final && read("last-win")!==code+round) {
     save("last-win",code+round);record(winner);
   }
-  sound(winner===me?"win":"bounce");
+  sound(game==="puck"?"goal":winner===me?"win":"bounce");
   const verdict=winner<0?"Draw!":final?names[winner]+" wins!":winner===me?"Your point!":names[winner]+" scores!";
   let actions;
   if(!final && game==="puck") {
@@ -116,7 +128,9 @@ function showResult() {
       '<option value="'+id+'" '+(id===mode?"selected":"")+'>'+title(id)+'</option>').join("");
     actions='<label for="pick-next">Play another match</label><select id="pick-next">'+options+'</select>'+button("rematch","Play again");
   } else actions="<p>Waiting for the host to pick the next match…</p>";
-  const details=game==="puck"?"The puck slipped past "+names[1-winner]+".":names.map((n,i)=>n+" "+pretty(game,values[i])).join(" · ");
+  const details=game==="puck"
+    ? (state.returns?state.returns+" return"+(state.returns===1?"":"s")+" before the goal.":"Straight in from center ice.")
+    : names.map((n,i)=>n+" "+pretty(game,values[i])).join(" · ");
   lounge.innerHTML=stage+'<small>'+title(mode)+'</small><h2>'+verdict+'</h2><p class="quip">'+comment({...state,bait})+'</p><p class="stats">'+details+'</p>'+tray()+actions+
     (final?button("end","Leave room","cancel"):"");
   updatePranks();
@@ -168,7 +182,7 @@ function locked(value) {
 function startRound(id) {
   const {me,seed,round}=state;
   playingRound=round;
-  const opts={me,round,sound,reduced,random:seeded(seed),
+  const opts={me,round,seed,sound,reduced,random:seeded(seed),
     finish(value,decoy){bait=decoy;locked(value);link.act("score",{value});},
     send:shot=>link.act("shot",shot)};
   const puck=id==="puck";

@@ -213,6 +213,21 @@ body.playing{overflow:hidden;touch-action:none}
 #duel[data-state=result] #lounge label{margin-top:0}
 #duel[data-state=result] .cancel{margin-top:5px}
 #duel[data-state=ready] #lounge .status{margin-bottom:8px}
+.power-key{display:flex;gap:6px;width:min(96%,345px);margin:0 auto 8px}
+.power-key div{flex:1;display:grid;justify-items:center;padding:5px 0 8px;background:#120e31;border:1px solid #514282;border-radius:15px;color:#ded5ff;font-size:14px;font-weight:600}
+.power-key canvas{width:38px;height:38px}
+.power-key strong{font:15px Heavy,sans-serif;text-transform:uppercase;color:var(--cream);margin:3px auto}
+#lounge:has(.power-key) p{margin:8px auto}
+#duel #lounge:has(.power-key) .mascots{width:min(78%,35svh);margin-bottom:0}
+@media(max-height:690px) and (orientation:portrait) {
+  #duel #lounge:has(.power-key) .mascots{width:22svh}
+  .power-key canvas{width:29px;height:29px}
+}
+@media(max-height:625px) and (orientation:portrait) {
+  #duel #lounge:has(.power-key){padding-block:0}
+  #duel #lounge:has(.power-key) :is(p,h2,.primary,.tray){margin-block:5px}
+  #duel #lounge:has(.power-key) small{display:none}
+}
 @media(max-height:720px){
   #duel #lounge .mascots{width:min(85%,33svh);margin-bottom:3px}
   #lounge .tray{margin:3px auto 8px;padding-block:6px 9px}

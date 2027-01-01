@@ -1,9 +1,9 @@
-import {challenge,games,names,colors,shuffled,padCenter} from "./games.mjs?v=slide";
-import {createPuck} from "./puck.mjs?v=splat";
+import {challenge,games,names,colors,shuffled,padCenter} from "./games.mjs?v=ice";
+import {createPuck} from "./puck.mjs?v=ice";
 import {createDash} from "./dash.mjs?v=slide";
 import {comment} from "./banter.mjs";
 import {animateDuel,props} from "./slapstick.mjs";
-import {$,surface,sound,record,runFrames,unlock,updateSound,reduced} from "./ui.mjs?v=slide";
+import {$,surface,sound,record,runFrames,unlock,updateSound,reduced} from "./ui.mjs?v=ice";
 
 const arena=$("#arena"),board=$("#board"),canvas=$("#field"),halves=$("#halves"),overlay=$("#overlay");
 const c=surface(canvas,640);
@@ -78,7 +78,7 @@ function point(who,text,values,bait) {
   detail=comment({game:id,winner,round,score,values,bait});
   state("point");
   seconds=2.2;
-  sound(who<0?"bounce":"win");
+  sound(id==="puck"?"goal":who<0?"bounce":"win");
   showPoint(text);
 }
 function showPoint(text) {

@@ -6,7 +6,7 @@ import {mascot,prop,cream as splat,heckler} from "./slapstick.mjs";
 export const colors=["#ff5368","#3bdbe8"];
 export const names=["Coral","Cyan"];
 export const games={
-  puck:{name:"Puck Rush",rule:"Drag left or right to defend your end. A miss costs a point.",online:"Slide to return the puck through the portal to your rival’s phone. Don’t miss!"},
+  puck:{name:"Puck Rush",rule:"Slide to defend. Aim through the power-ups at center ice. Wide shots bounce back!",online:"Drag to guard your net. Hit with the edge of your stick to aim through a power-up."},
   flash:{name:"Flash Tap",rule:"Tap only on green GO! Watch out for impostors. Fastest wins."},
   dash:{name:"Hazard Dash",rule:"Tap left to duck, right to jump. First crash loses.",online:"Tap left to duck, right to jump. Clear more of the 40 hazards than your rival."},
   stars:{name:"Star Grab",rule:"Grab 6 stars first. Tapping a bomb freezes you briefly."},

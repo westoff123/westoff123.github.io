@@ -173,6 +173,50 @@ test("Pocket Rivals on two separate phones",async t=>{
     await leave(phones);
   });
 
+  await t.test("a touch save sends one playable return to the other phone",async t=>{
+    const {phones}=await openRoom(t,"puck");
+    await phones[1].goto(phones[0].url());
+    await wait(phones,"ready");
+    await both(phones,async p=>assert.deepEqual(
+      await p.locator("[data-power]").evaluateAll(nodes=>nodes.map(n=>n.dataset.power)),
+      ["rocket","hook","freeze"]));
+    const returns=[];
+    const watch=(p,turn)=>p.waitForResponse(async response=>
+      new URL(response.url()).pathname==="/api/duel" && response.status()===200 &&
+      (await response.json()).shot?.turn===turn).then(response=>response.json());
+    const [views]=await Promise.all([
+      both(phones,async(p,i)=>{
+        p.on("request",req=>{
+          if(new URL(req.url()).pathname!=="/api/duel" || req.method()!=="POST") return;
+          const {type,turn,miss,x,vx}=req.postDataJSON();
+          if(type==="shot" && turn===0) returns.push({i,miss,x,vx});
+        });
+        const {shot}=await watch(p,0);
+        const reply=watch(p,1);
+        if(shot.player===i) {
+          // The first defender always faces up on their own phone.
+          await p.waitForFunction(()=>document.querySelector("#duel").dataset.state==="play");
+          const field=await p.locator("#net-field").boundingBox();
+          const x=180+Math.sign(shot.vx)*75;
+          await p.touchscreen.tap(field.x+field.width*x/360,field.y+field.height*.88);
+        }
+        const view=await reply;
+        assert.equal(view.shot.player,1-shot.player);
+        assert.deepEqual(view.score,[0,0]);
+        return view.shot;
+      }),
+      start(phones)
+    ]);
+    assert.deepEqual(views[0],views[1]);
+    assert.equal(returns.length,1);
+    const [{i,miss,x,vx}]=returns;
+    assert.equal(i,1-views[0].player);
+    assert.ok(!miss && Number.isFinite(x) && Number.isFinite(vx));
+    assert.equal(x,views[0].x);
+    assert.equal(vx,views[0].vx);
+    await leave(phones);
+  });
+
   await t.test("Puck Rush auto-serves until a player reaches three, then waits for a rematch",async t=>{
     const {phones}=await openRoom(t,"puck");
     const [host,guest]=phones;

@@ -3,25 +3,26 @@
 let noise;
 export function effect(audio,name) {
   const start=audio.currentTime;
-  function play(source,level,at,length,filter) {
+  function play(source,level,at,length,filter,hold=0) {
     const gain=audio.createGain();
     gain.gain.setValueAtTime(.0001,at);
     gain.gain.linearRampToValueAtTime(level,at+.006);
+    if(hold) gain.gain.setValueAtTime(level,at+hold);
     gain.gain.exponentialRampToValueAtTime(.0001,at+length);
     if(filter) source.connect(filter).connect(gain);
     else source.connect(gain);
     gain.connect(audio.destination);
     source.start(at);source.stop(at+length);
   }
-  function swoop(type,hz,peak,end,len,delay=0,level=.07) {
+  function swoop(type,hz,peak,end,len,delay=0,level=.07,hold=0) {
     const osc=audio.createOscillator(),at=start+delay;
     osc.type=type;
     osc.frequency.setValueAtTime(hz,at);
     osc.frequency.exponentialRampToValueAtTime(peak,at+len*.24);
     osc.frequency.exponentialRampToValueAtTime(end,at+len);
-    play(osc,level,at,len);
+    play(osc,level,at,len,null,hold);
   }
-  function puff(hz,len,delay=0) {
+  function puff(hz,len,delay=0,level=.16) {
     if(!noise){
       noise=audio.createBuffer(1,Math.ceil(audio.sampleRate*.4),audio.sampleRate);
       const samples=noise.getChannelData(0);
@@ -30,9 +31,29 @@ export function effect(audio,name) {
     const source=audio.createBufferSource(),filter=audio.createBiquadFilter();
     source.buffer=noise;
     filter.type="bandpass";filter.frequency.value=hz;filter.Q.value=.7;
-    play(source,.16,start+delay,len,filter);
+    play(source,level,start+delay,len,filter);
   }
   switch(name){
+    case "stick":
+      puff(3400,.055,0,.12);swoop("triangle",960,560,300,.09,0,.085);break;
+    case "board":
+      puff(1050,.1);swoop("sine",220,148,82,.2,0,.11);
+      swoop("sine",1310,1190,1180,.17,.013,.035);break;
+    case "rocket":
+      puff(470,.36);puff(1410,.21,.085,.1);
+      swoop("triangle",78,240,910,.31,0,.1,.08);break;
+    case "hook":
+      swoop("sine",430,1120,205,.29,0,.065,.12);break;
+    case "freeze":
+      puff(3800,.16,0,.11);
+      for(const delay of [0,.041,.113]) {
+        swoop("sine",2400,1850+delay*6800,1400,.1,delay,.04);
+      }
+      break;
+    case "goal":
+      // Two simultaneous air horns with a short pressure rise and release.
+      swoop("sawtooth",149,194,191,.43,0,.043,.24);
+      swoop("sawtooth",203,261,257,.41,.014,.031,.22);break;
     case "quack":
       swoop("sawtooth",395,680,231,.22,0,.045);puff(1300,.12);break;
     case "oink":
