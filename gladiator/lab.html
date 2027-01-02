@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050308">
+<meta name="description" content="Rome Wants Blood combat lab — isolated prototypes. Not linked from the main game.">
+<title>Combat Lab · Rome Wants Blood</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ffe14a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<div id="desktop-gate" hidden>
+  <div class="gate-card">
+    <p class="gate-kicker">Desktop only</p>
+    <h1>Combat Lab</h1>
+    <p>Open on a computer with keyboard &amp; mouse. This page is a throwaway prototype sandbox — it never touches career saves.</p>
+  </div>
+</div>
+
+<div id="lab" data-scheme="A">
+  <header class="lab-top">
+    <div class="brand">
+      <p class="kicker">Prototype sandbox · not the main game</p>
+      <h1>Combat Lab</h1>
+    </div>
+    <div class="scheme-switch" role="tablist" aria-label="Combat scheme">
+      <button type="button" data-scheme="A" class="active" aria-pressed="true"><kbd>1</kbd> Posture</button>
+      <button type="button" data-scheme="B" aria-pressed="false"><kbd>2</kbd> Snappy</button>
+      <button type="button" data-scheme="C" aria-pressed="false"><kbd>3</kbd> Momentum</button>
+    </div>
+    <p id="scheme-hint" class="scheme-hint">No stamina. Block and parry build their posture. Perfect-parry to stagger; spam into a guard and get punished.</p>
+  </header>
+
+  <div class="stage">
+    <div class="frame" id="frame">
+      <canvas id="game" width="960" height="540" aria-label="Combat lab arena"></canvas>
+      <div id="hud">
+        <div class="bars">
+          <div class="fighter you">
+            <strong>You</strong>
+            <div class="bar hp"><span class="fill" id="hp-fill"></span></div>
+            <div class="bar meter" id="player-meter-wrap">
+              <span class="fill" id="player-meter-fill"></span>
+              <b id="player-meter-label">—</b>
+            </div>
+          </div>
+          <div class="vs">VS</div>
+          <div class="fighter foe">
+            <strong id="foe-name">Dummy</strong>
+            <div class="bar hp"><span class="fill" id="ehp-fill"></span></div>
+            <div class="bar meter" id="enemy-meter-wrap">
+              <span class="fill" id="enemy-meter-fill"></span>
+              <b id="enemy-meter-label">—</b>
+            </div>
+          </div>
+        </div>
+        <div class="hype-row">Crowd Hype <b id="hype-value">0</b></div>
+        <div id="status-tag"></div>
+      </div>
+      <p id="controls-line">WASD move · mouse aim · click attack · right-click block · Space dodge · 1/2/3 schemes · R reset</p>
+    </div>
+
+    <aside id="debug" aria-label="Tuning panel">
+      <h2>Tune</h2>
+      <p class="debug-scheme">Scheme <b id="debug-scheme">A</b></p>
+      <label>Buffer ms <input type="range" id="t-buffer" min="0" max="280" step="10" value="150"><span data-for="t-buffer">150</span></label>
+      <label>Wind-up ms <input type="range" id="t-windup" min="20" max="220" step="5" value="50"><span data-for="t-windup">50</span></label>
+      <label>Recovery ms <input type="range" id="t-recovery" min="40" max="320" step="10" value="160"><span data-for="t-recovery">160</span></label>
+      <label>Parry window ms <input type="range" id="t-parry" min="40" max="280" step="10" value="160"><span data-for="t-parry">160</span></label>
+      <label>Hit-stop ms <input type="range" id="t-hitstop" min="0" max="120" step="5" value="45"><span data-for="t-hitstop">45</span></label>
+      <label>Posture rate <input type="range" id="t-posture" min="0.4" max="2.5" step="0.1" value="1"><span data-for="t-posture">1.0</span></label>
+      <label>Momentum rate <input type="range" id="t-momentum" min="0.4" max="2.5" step="0.1" value="1"><span data-for="t-momentum">1.0</span></label>
+      <label>AI aggression <input type="range" id="t-ai" min="0.4" max="2" step="0.1" value="1"><span data-for="t-ai">1.0</span></label>
+      <div class="latency">
+        <span>Input → action</span>
+        <b id="latency-readout">—</b>
+      </div>
+      <div class="debug-actions">
+        <button type="button" id="btn-reset">Reset fight <kbd>R</kbd></button>
+        <button type="button" id="btn-dummy">Toggle AI</button>
+      </div>
+      <p class="note">Throwaway lab only. Never writes career / legend / riot saves.</p>
+    </aside>
+  </div>
+</div>
+
+<script src="sprites.js"></script>
+<script src="assets.js?v=lab1"></script>
+<script src="frames.js?v=lab1"></script>
+<script src="motion.js?v=lab1"></script>
+<script src="lab.js?v=lab1"></script>
+</body>
+</html>
