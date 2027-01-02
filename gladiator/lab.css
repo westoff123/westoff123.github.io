@@ -90,6 +90,24 @@ body {
   font-weight: 400;
 }
 
+.lab-back {
+  margin: 8px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.lab-back a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+
+.lab-back a:hover,
+.lab-back a:focus-visible {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .scheme-switch {
   display: flex;
   flex-wrap: wrap;

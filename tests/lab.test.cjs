@@ -19,10 +19,11 @@ test("lab page exists as a standalone sandbox", () => {
   assert.doesNotMatch(labHtml, /story\.js/);
 });
 
-test("lab is not linked from the main game or site hubs", () => {
+test("lab is linked from the site menu, not from the main game hub", () => {
   assert.doesNotMatch(indexHtml, /lab\.html/);
   assert.doesNotMatch(gamesHtml, /lab\.html/);
-  assert.doesNotMatch(siteIndex, /lab\.html/);
+  assert.match(siteIndex, /gladiator\/lab\.html/);
+  assert.match(siteIndex, /Combat Lab/);
 });
 
 test("lab exposes three schemes and never writes career saves", () => {
