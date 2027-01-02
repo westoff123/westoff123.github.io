@@ -17,16 +17,18 @@ async function checkPrisoners(page) {
     assert.deepEqual(await page.evaluate(() => [__COMBAT_LAB__.opponent.id, __COMBAT_LAB__.scheme]), [id, scheme]);
   }
 
-  for (const [key, scheme] of [["1", "A"], ["2", "B"], ["3", "C"]]) {
+  for (const [key, scheme] of [["1", "A"], ["2", "B"], ["3", "C"], ["4", "D"], ["5", "E"]]) {
     const prior = await picker.inputValue();
     await page.keyboard.press(key);
     await selected(roster.find(p => p.id === prior), scheme);
+    assert.equal(await page.locator(".scheme-switch button.active").getAttribute("data-scheme"), scheme);
     for (const prisoner of roster) {
       await picker.selectOption(prisoner.id);
       await selected(prisoner, scheme);
     }
   }
 
+  await page.keyboard.press("3");
   await page.click("#prisoner-prev");
   await selected(roster[8], "C");
   await page.click("#prisoner-next");
@@ -51,6 +53,46 @@ async function checkPrisoners(page) {
   await page.click("#btn-dummy");
   await selected(roster[9], "C");
   assert.ok(await page.evaluate(() => __COMBAT_LAB__.aiEnabled));
+}
+
+async function checkNewControls(page) {
+  const action = name => page.waitForFunction(expected => __COMBAT_LAB__.player.action === expected,
+    name, { timeout: 3000 });
+  const box = await page.locator("#game").boundingBox();
+  await page.click("#btn-dummy");
+  assert.equal(await page.evaluate(() => __COMBAT_LAB__.aiEnabled), false);
+  for (const scheme of ["D", "E"]) {
+    await page.click('.scheme-switch button[data-scheme="' + scheme + '"]');
+    await page.keyboard.press("r");
+    assert.equal(await page.evaluate(() => __COMBAT_LAB__.scheme), scheme);
+    await page.mouse.move(box.x + box.width * .6, box.y + box.height * .65);
+    await page.mouse.down();
+    await action("attack");
+    await action("none");
+    await page.waitForTimeout(180);
+    await page.mouse.up();
+    assert.equal(await page.evaluate(() => __COMBAT_LAB__.player.swings.length), 1, "holding should swing once");
+    await page.keyboard.press("Space");
+    await action("dodge");
+    assert.ok(await page.evaluate(() => __COMBAT_LAB__.player.stam === __COMBAT_LAB__.player.stamMax));
+  }
+
+  // A second mouse button can change the buttons bitmask without a new pointerdown.
+  await page.keyboard.press("4");
+  await page.keyboard.press("r");
+  await page.mouse.down({ button: "left" });
+  await action("attack");
+  await page.mouse.down({ button: "right" });
+  await action("block");
+  await page.mouse.up({ button: "right" });
+  await action("none");
+  await page.mouse.up({ button: "left" });
+  await page.waitForTimeout(180);
+  assert.deepEqual(await page.evaluate(() => {
+    const { player } = __COMBAT_LAB__;
+    return [player.action, player.swings.length];
+  }), ["none", 1]);
+  await page.click("#btn-dummy");
 }
 
 test("Combat lab loads, switches schemes, and ignores career saves", async (t) => {
@@ -138,7 +180,15 @@ test("Combat lab loads, switches schemes, and ignores career saves", async (t) =
   ]);
   assert.deepEqual(reset, [100, 100, "A"]);
 
-  await t.test("all ten prisoners support all three schemes, cycling, reset and dummy mode", () => checkPrisoners(page));
+  await t.test("all ten prisoners support all five schemes, cycling, reset and dummy mode", () => checkPrisoners(page));
+  await t.test("D and E use one swing per click, free dodges and responsive mouse controls", () => checkNewControls(page));
+  await t.test("direct links select the two counterattack tests", async () => {
+    for (const [link, mode] of [["riposte", "D"], ["openings", "E"]]) {
+      await page.goto("https://game.test/gladiator/lab.html#" + link);
+      await page.waitForFunction(id => window.__COMBAT_LAB__?.scheme === id, mode, { timeout: 3000 });
+      assert.ok(await page.locator("#trial-stats").isVisible());
+    }
+  });
 
   const saves = await page.evaluate(() => ({
     run: localStorage.getItem("gs-run-v2"),

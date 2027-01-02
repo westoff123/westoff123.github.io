@@ -26,7 +26,9 @@ test("lab is linked from the site menu, not from the main game hub", () => {
   assert.match(siteIndex, /Combat Lab/);
 });
 
-test("lab exposes three schemes and never writes career saves", () => {
+test("lab exposes five schemes and never writes career saves", () => {
+  assert.deepEqual(Array.from(labHtml.matchAll(/<button [^>]*data-scheme="([A-Z])"/g), m => m[1]),
+    ["A", "B", "C", "D", "E"]);
   assert.match(labJs, /Posture/);
   assert.match(labJs, /scheme === "B"/);
   assert.match(labJs, /scheme === "C"/);

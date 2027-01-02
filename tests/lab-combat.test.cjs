@@ -156,6 +156,177 @@ function until(s, condition, message, limit = 360) {
   assert.fail(message);
 }
 
+function tap(s, button = 0) {
+  const { x, y } = s.lab.enemy;
+  s.canvas.fire("pointerdown", { button, clientX: x, clientY: y });
+  s.canvas.fire("pointerup", { button });
+}
+
+for (const scheme of ["D", "E"]) {
+  function practice() {
+    const s = sandbox(scheme);
+    assert.equal(s.lab.scheme, scheme);
+    s.lab.setAi(false);
+    return s;
+  }
+
+  function press(s, button = 0) {
+    const { x, y } = s.lab.enemy;
+    s.canvas.fire("pointerdown", { button, clientX: x, clientY: y });
+  }
+
+  for (const defense of ["dodge", "block"]) {
+    test("lab " + scheme + " accepts " + defense + " next frame at 96 ms into a light swing", () => {
+      const s = practice();
+      const { player } = s.lab;
+      // Give the buffered attack a distinct latency so stale measurements fail.
+      player.hitstun = .04;
+      press(s);
+      s.canvas.fire("pointerup", { button: 0 });
+      until(s, () => player.action === "attack", "light press was lost", 6);
+      assert.ok(s.lab.latencyMs > 16);
+      s.tick(6);
+      assert.equal(player.action, "attack");
+      if (defense === "block") press(s, 2);
+      else s.window.fire("keydown", { code: "Space" });
+      s.tick();
+      assert.equal(player.action, defense);
+      assert.equal(s.lab.latencyMs, 16);
+    });
+  }
+
+  test("lab " + scheme + " starts just one swing per held attack", () => {
+    const s = practice();
+    press(s);
+    s.tick(62);
+    assert.equal(s.lab.player.swings.length, 1);
+    assert.equal(s.lab.player.action, "none");
+  });
+
+  test("lab " + scheme + " remembers Shift on a buffered heavy after key release", () => {
+    const s = practice();
+    const { player, tune } = s.lab;
+    // 40 ms wind-up + 110 ms contact + 170 ms recovery = 320 ms.
+    Object.assign(tune, { windupMs: 40, recoveryMs: 170, bufferMs: 120 });
+    press(s);
+    s.canvas.fire("pointerup", { button: 0 });
+    s.tick(16); // Start, then advance 240 ms. The swing has 80 ms left.
+    assert.equal(player.action, "attack");
+    assert.equal(player.heavy, false);
+    s.window.fire("keydown", { code: "ShiftLeft" });
+    press(s);
+    s.canvas.fire("pointerup", { button: 0 });
+    s.window.fire("keyup", { code: "ShiftLeft" });
+    until(s, () => player.swings.length === 2, "queued swing was lost", 9);
+    assert.equal(player.heavy, true);
+  });
+
+  test("lab " + scheme + " accepts a fresh Space press with buffering off", () => {
+    const s = practice();
+    s.lab.tune.bufferMs = 0;
+    s.window.fire("keydown", { code: "Space" });
+    s.tick();
+    assert.equal(s.lab.player.action, "dodge");
+  });
+
+  for (const defend of ["parry", "dodge"]) {
+    test("lab " + scheme + " rewards a " + defend + " at both ends of every prisoner's cue", () => {
+      const s = sandbox(scheme);
+      for (const op of s.lab.opponents) {
+        for (const late of [false, true]) {
+          s.lab.selectOpponent(op.id);
+          const { player, enemy, trial } = s.lab;
+          const cue = () => late
+            ? enemy.pattern?.phases[enemy.phase].tag === "strike" && !enemy.phaseEntered
+            : enemy.parryOpen;
+          until(s, cue, op.id + " had no defense cue");
+          if (defend === "parry") tap(s, 2);
+          else {
+            s.window.fire("keydown", { code: "Space" });
+            s.window.fire("keyup", { code: "Space" });
+          }
+          until(s, () => trial.counterUntil > 0, op.id + " missed defense", 20);
+          assert.equal(player.hp, 100);
+          tap(s);
+          until(s, () => trial.counters === 1, op.id + " lost immediate follow-up", 20);
+          assert.equal(enemy.hp, 79, "one 1.75× light counter");
+          assert.equal(trial.counterUntil, 0);
+          assert.equal(player.stam, 100);
+        }
+      }
+    });
+  }
+
+  test("lab " + scheme + " lets the player defend against the reply to rapid swings", () => {
+    for (const defend of [false, true]) {
+      const s = sandbox(scheme);
+      const { player, enemy, trial } = s.lab;
+      enemy.x = player.x + 22;
+      enemy.thinkT = 5;
+      const limit = scheme === "D" ? 3 : 2;
+      for (let i = 0; i < limit; i++) {
+        tap(s);
+        s.tick();
+        if (i < limit - 1) until(s, () => player.action === "none", "swing never finished");
+      }
+      until(s, () => enemy.pattern?.id === "answer", "missing punishment", 10);
+      assert.equal(trial.caught, 1);
+      assert.equal(enemy.hp, scheme === "D" ? 76 : 100);
+      assert.equal(player.hp, 100, "the reply must be telegraphed");
+      until(s, () => enemy.parryOpen, "no gold cue for the reply", 30);
+      if (defend) tap(s, 2);
+      else tap(s);
+      s.tick(22);
+      assert.equal(player.hp, defend ? 100 : 88);
+      assert.equal(trial.caught, 1);
+      assert.equal(trial.counterUntil > 0, defend);
+      s.lab.resetFight();
+      assert.equal(s.lab.trial.caught + s.lab.trial.pressure + s.lab.trial.counterUntil, 0);
+    }
+  });
+
+  test("lab " + scheme + " lets defense cancel even the first frame of a heavy swing", () => {
+    for (const block of [false, true]) {
+      const s = sandbox(scheme);
+      const { player, enemy, trial } = s.lab;
+      until(s, () => enemy.parryOpen, "no strike cue");
+      s.window.fire("keydown", { code: "ShiftLeft" });
+      tap(s);
+      s.tick();
+      assert.equal(player.action, "attack");
+      if (block) tap(s, 2);
+      else s.window.fire("keydown", { code: "Space" });
+      tap(s); // A stray left-click in the same frame cannot erase the defense.
+      s.tick();
+      assert.equal(player.action, block ? "block" : "dodge");
+      s.tick(18);
+      assert.equal(player.hp, 100);
+      assert.equal(enemy.hp, 100);
+      assert.ok(trial.counterUntil > 0);
+    }
+  });
+}
+
+test("Openings rewards waiting for a shield to drop and respects an early held block", () => {
+  const s = sandbox("E");
+  s.lab.selectOpponent("guard");
+  const { enemy, player, trial } = s.lab;
+  until(s, () => enemy.guarding, "no shield");
+  tap(s);
+  s.tick(20);
+  assert.equal(enemy.hp, 100);
+  until(s, () => enemy.pattern?.phases[enemy.phase].tag === "recover", "no recovery");
+  tap(s);
+  s.tick(10);
+  assert.equal(enemy.hp, 88);
+  assert.equal(trial.counters, 0);
+  s.canvas.fire("pointerdown", { button: 2, clientX: player.x - 40, clientY: player.y });
+  until(s, () => enemy.parryOpen, "no strike to guard");
+  s.tick(20);
+  assert.equal(player.hp, 100);
+  assert.equal(trial.counterUntil, 0, "holding early should not grant a timed bonus");
+});
+
 for (const scheme of ["A", "B", "C"]) {
   test("lab " + scheme + " gives each prisoner a readable and reachable opener", () => {
     const s = sandbox(scheme);

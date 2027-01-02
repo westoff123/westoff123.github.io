@@ -1,4 +1,4 @@
-// Combat Lab only. The same footwork and attack timings run in all three
+// Combat Lab only. The same footwork and attack timings run in all five
 // schemes. "focus" just groups useful matchups in the test selector.
 (function () {
   "use strict";
@@ -44,6 +44,7 @@
     guard: [{ tag: "guard", t: .78 }, { tag: "recover", t: .43 }],
     brace: [{ tag: "guard", t: .66 }, ...swing(.44, cut, .55)],
     riposte: swing(.35, { range: 25, arc: 1.35, dmg: 7 }, .56),
+    answer: swing(.42, { range: 28, arc: 1.4, dmg: 12 }, .55, 16),
     overhead: swing(.78, { range: 31, arc: 1.1, dmg: 15, heavy: true }, .7),
     tap: swing(.5, { range: 28, arc: 1.35, dmg: 8 }, .43),
     sweep: swing(.68, { range: 27, arc: 2.38, dmg: 13, heavy: true }, .62),

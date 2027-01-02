@@ -1,7 +1,7 @@
 /* Rome Wants Blood — Combat Lab
    Isolated prototypes for feel experiments. Never loads career modules and
    never reads/writes gs-run / gs-legend / gs-story / rwb-riot saves.
-   Schemes: A posture/timing · B snappy stamina · C momentum/rhythm */
+   A–C are the original comparisons. D and E test single-press combat. */
 (function () {
   "use strict";
 
@@ -13,13 +13,16 @@
   const SCALE = art?.scale || 3;
   const { roster, patterns } = window.LAB_PRISONERS;
   let opponent = roster[0];
-  const schemeNames = { A: "Posture", B: "Snappy", C: "Momentum" };
+  const schemeNames = { A: "Posture", B: "Snappy", C: "Momentum", D: "Riposte", E: "Openings" };
+  const schemeIds = Object.keys(schemeNames);
   const gearNames = { knife: "Knife", shield: "Knife & shield", club: "Club", spear: "Spear" };
 
   const HINTS = {
     A: "Block or parry to break their posture. Follow the break with a heavy strike.",
     B: "Watch your stamina. Dodge to cut recovery short, or parry to regain stamina.",
     C: "Mix strikes, dodges and blocks to build momentum. Repeat a move and they can read you.",
+    D: "No stamina · They catch your third rapid strike. Block or dodge on gold, then click for a stronger counter.",
+    E: "No stamina · They guard until you see OPEN. Parry or dodge on gold to earn a stronger counter.",
   };
 
   const tune = {
@@ -33,10 +36,15 @@
     aiAggression: 1,
   };
 
+  const singlePressDefaults = { windupMs: 30, recoveryMs: 150, parryMs: 240, hitstopMs: 25, bufferMs: 170 };
+  const counterWindow = .8;
+  const dodgeWindow = .24;
   const schemeDefaults = {
     A: { windupMs: 55, recoveryMs: 170, parryMs: 170, hitstopMs: 40, bufferMs: 120 },
     B: { windupMs: 40, recoveryMs: 120, parryMs: 140, hitstopMs: 55, bufferMs: 150 },
     C: { windupMs: 45, recoveryMs: 140, parryMs: 150, hitstopMs: 40, bufferMs: 140 },
+    D: singlePressDefaults,
+    E: singlePressDefaults,
   };
 
   let scheme = "A";
@@ -53,10 +61,10 @@
   let floaters = [];
   let particles = [];
   let lastLatencyMs = null;
-  let inputStamp = null;
+  let trial;
 
   const key = {};
-  const mouse = { wx: 160, wy: 110, aimOk: false, left: false, right: false, leftEdge: false, rightEdge: false };
+  const mouse = { wx: 160, wy: 110, aimOk: false, left: false, right: false };
   let pending = null;
   let player = null;
   let enemy = null;
@@ -197,7 +205,7 @@
     enemy = makeFighter("enemy");
     $("prisoner-select").value = opponent.id;
     $("prisoner-index").textContent = String(roster.indexOf(opponent) + 1).padStart(2, "0") + " / " + roster.length;
-    $("prisoner-focus").textContent = "Try with " + schemeNames[opponent.focus];
+    updateTrialHint();
     $("foe-name").textContent = aiEnabled ? opponent.label : "Dummy";
     hype = 0;
     hitstop = 0;
@@ -205,10 +213,7 @@
     shakeX = shakeY = 0;
     floaters = [];
     particles = [];
-    pending = null;
-    mouse.left = mouse.right = mouse.leftEdge = mouse.rightEdge = false;
-    inputStamp = lastLatencyMs = null;
-    $("latency-readout").textContent = "—";
+    resetTrial();
     statusText = "";
     time = 0;
     motion?.reset?.();
@@ -238,6 +243,7 @@
   function setAi(enabled) {
     aiEnabled = !!enabled;
     clearEnemyIntent();
+    if (singlePress()) resetTrial();
     $("foe-name").textContent = aiEnabled ? opponent.label : "Dummy";
     $("btn-dummy").textContent = aiEnabled ? "Pause AI" : "Resume AI";
     setStatus(aiEnabled ? "AI on" : "Dummy", 1);
@@ -255,6 +261,8 @@
     document.getElementById("lab").dataset.scheme = id;
     $("scheme-hint").textContent = HINTS[id];
     $("debug-scheme").textContent = id;
+    $("trial-stats").hidden = !singlePress();
+    updateTrialHint();
     document.querySelectorAll(".scheme-switch button").forEach((btn) => {
       const on = btn.dataset.scheme === id;
       btn.classList.toggle("active", on);
@@ -285,7 +293,7 @@
       enemy.broken = false;
       enemy.finisherOpen = 0;
     }
-    pending = null;
+    resetTrial();
     setStatus(schemeNames[id], 1.1);
   }
 
@@ -309,10 +317,15 @@
     });
   }
 
+  function singlePress() { return scheme === "D" || scheme === "E"; }
+  function updateTrialHint() {
+    $("prisoner-focus").textContent = singlePress() ? "One click per swing" : "Try with " + schemeNames[opponent.focus];
+  }
   function windup() { return tune.windupMs / 1000; }
   function recovery() { return tune.recoveryMs / 1000; }
   function attackTotal() { return windup() + 0.11 + recovery(); }
   function lockEnd() {
+    if (singlePress()) return 0;
     // B unlocks cancel earlier so dodge can cut recovery.
     if (scheme === "B") return windup() + 0.08;
     return windup() + 0.11 + recovery() * 0.35;
@@ -337,16 +350,24 @@
     return recent.filter((m) => m.move === move).length;
   }
 
-  function noteLatency() {
-    if (inputStamp == null) return;
-    lastLatencyMs = Math.round((performance.now() - inputStamp) * 10) / 10;
-    inputStamp = null;
-    const el = $("latency-readout");
-    if (el) el.textContent = lastLatencyMs + " ms";
+  function acceptMove(move) {
+    if (pending?.move === move) {
+      lastLatencyMs = Math.round((performance.now() - pending.stamp) * 10) / 10;
+      $("latency-label").textContent = move === "attack" ? (pending.heavy ? "Heavy" : "Light") :
+        move === "block" ? "Block" : "Dodge";
+      $("latency-readout").textContent = lastLatencyMs + " ms";
+    }
+    pending = null;
   }
 
   function queueMove(move) {
-    pending = { move, until: time + bufferWindow() };
+    // A late click must not overwrite a defensive input before the next frame.
+    if (singlePress() && pending && (pending.move === "dodge" ||
+        (pending.move === "block" && move === "attack"))) return;
+    pending = { move, stamp: performance.now(), fresh: true, until: time + bufferWindow() };
+    if (move === "attack") {
+      pending.heavy = !!(key.ShiftLeft || key.ShiftRight);
+    }
     if (move === "dodge") {
       const { mx, my } = readAxes();
       if (mx || my) pending.dir = Math.atan2(my, mx);
@@ -371,22 +392,26 @@
     const input = {
       mx: axes.mx,
       my: axes.my,
-      attack: mouse.left || mouse.leftEdge,
+      attack: !singlePress() && mouse.left,
       heavy: !!(key.ShiftLeft || key.ShiftRight),
-      block: mouse.right || mouse.rightEdge,
+      block: mouse.right && !(singlePress() && (player.action === "attack" || pending?.move === "attack")),
       dodge: false,
       aimOk: mouse.aimOk,
       aimX: mouse.wx,
       aimY: mouse.wy,
       dodgeDir: null,
     };
-    if (pending && time > pending.until) pending = null;
+    // Even a zero-length buffer gets one frame to act on a fresh press.
+    if (pending && !pending.fresh && time > pending.until) pending = null;
     if (pending) {
+      pending.fresh = false;
       input[pending.move] = true;
+      if (pending.move === "attack") input.heavy = pending.heavy;
       input.dodgeDir = pending.dir;
+    } else if (singlePress() && player.action === "block" && time - player.blockStart <= parryWindow()) {
+      // A quick right-click covers the parry window even after button release.
+      input.block = true;
     }
-    mouse.leftEdge = false;
-    mouse.rightEdge = false;
     return input;
   }
 
@@ -430,29 +455,30 @@
     const mag = Math.hypot(inp.mx, inp.my);
     let dir = inp.dodgeDir;
     if (dir == null) dir = mag > 0.2 ? Math.atan2(inp.my, inp.mx) : ent.facing + Math.PI;
+    if (singlePress()) rememberDodge();
     if (usesStamina()) {
       ent.stam -= dodgeStamCost();
       ent.stamDelay = 0.28;
     }
-    pending = null;
+    acceptMove("dodge");
     recordMove(ent, "dodge");
     applyMomentum(ent, "dodge");
     ent.dodgeDir = dir;
     ent.facing = dir;
     ent.action = "dodge";
     ent.actionT = 0;
-    ent.iFrames = scheme === "B" ? 0.24 : 0.18;
+    ent.iFrames = singlePress() ? dodgeWindow : scheme === "B" ? .24 : .18;
     ent.trail = [];
-    noteLatency();
     burst(ent.x, ent.y, "#6a5038", 4, 22);
   }
 
   function beginBlock(ent) {
     if (ent.action !== "block") {
-      ent.blockStart = time;
+      ent.blockStart = !singlePress() || pending?.move === "block" ? time : -10;
       recordMove(ent, "block");
     }
-    if (pending?.move === "block") pending = null;
+    if (pending?.move === "block") acceptMove("block");
+    if (singlePress()) ent.facing = Math.atan2(enemy.y - ent.y, enemy.x - ent.x);
     ent.action = "block";
     if (usesStamina()) ent.stamDelay = 0.2;
   }
@@ -465,7 +491,13 @@
       ent.stamDelay = 0.35;
       ent.attackCd = attackCooldown() + (heavy ? 0.18 : 0);
     }
-    pending = null;
+    if (singlePress()) {
+      trial.swings++;
+      // An attack started inside the opening counts even if its wind-up ends just after it.
+      trial.counter = trial.counterUntil > time;
+      trial.open = trial.counter || recovering();
+    }
+    acceptMove("attack");
     const move = heavy ? "heavy" : "attack";
     recordMove(ent, move);
     applyMomentum(ent, move);
@@ -475,7 +507,6 @@
     ent.heavy = !!heavy;
     ent.swings.push(time);
     ent.swings = ent.swings.filter((t) => time - t < 1.25);
-    noteLatency();
     try { motion?.attack?.(ent); } catch (err) { /* lab poses are best-effort */ }
   }
 
@@ -525,6 +556,10 @@
   function updateFacing(ent, inp) {
     if (ent.action === "dodge" || ent.action === "hurt" || ent.action === "dead") return;
     if (ent.action === "attack" && ent.actionT >= 0.035) return;
+    if (singlePress() && ent.action === "attack" && trial.counter) {
+      ent.facing = Math.atan2(enemy.y - ent.y, enemy.x - ent.x);
+      return;
+    }
     let ang = null;
     if (inp.aimOk) ang = Math.atan2(inp.aimY - ent.y, inp.aimX - ent.x);
     else {
@@ -553,7 +588,85 @@
     }
     if (attacker.heavy) mul *= 1.55;
     if (finisher) mul *= 2.4;
+    if (singlePress() && attacker === player && trial.counter) mul *= 1.75;
     return mul;
+  }
+
+  // Riposte and Openings use the same defense. Only their neutral guard differs.
+  function resetTrial() {
+    pending = null;
+    mouse.left = mouse.right = false;
+    lastLatencyMs = null;
+    $("latency-readout").textContent = "—";
+    $("latency-label").textContent = "Input → action";
+    trial = {
+      swings: 0, counters: 0, caught: 0, pressure: 0, lastContact: -10,
+      counterUntil: 0, counter: false, open: false, dodged: null, spoiled: null,
+    };
+  }
+
+  function recovering() {
+    const pat = enemy.pattern;
+    return pat && pat !== trial.spoiled && pat.phases[enemy.phase].tag === "recover";
+  }
+
+  // Test range before the dodge moves the player away. Only this strike can
+  // grant a counter, even when the prisoner has a second cut in the same move.
+  function rememberDodge() {
+    trial.dodged = null;
+    const pat = enemy.pattern;
+    if (!pat) return;
+    const ph = pat.phases[enemy.phase];
+    const loading = ph.tag === "windup";
+    if (!loading && (ph.tag !== "strike" || enemy.phaseEntered)) return;
+    const index = enemy.phase + (loading ? 1 : 0);
+    const hit = pat.phases[index]?.hit;
+    const step = ph.step ? ph.step * Math.min(1, (ph.t - enemy.phaseT) / ph.flare) : 0;
+    if (hit && inArc(enemy, player, hit.range + step, hit.arc)) trial.dodged = { pat, index };
+  }
+
+  function earnCounter(label) {
+    trial.counterUntil = time + counterWindow;
+    trial.pressure = 0;
+    enemy.pattern = null;
+    enemy.parryOpen = enemy.guarding = false;
+    enemy.staggered = counterWindow;
+    enemy.action = "hurt";
+    hype = Math.min(100, hype + 8);
+    floater(player.x, player.y - 26, label, "#2ef0e0");
+    bump(tune.hitstopMs / 1000, .35);
+  }
+
+  function coveredReply() {
+    const pat = enemy.pattern;
+    return pat?.id === "answer" && pat.phases[enemy.phase].tag !== "recover";
+  }
+
+  function pressureLimit() { return scheme === "D" ? 3 : 2; }
+
+  function prisonerCatchesStrike() {
+    if (!aiEnabled) return false;
+    if (trial.counter || trial.open || recovering()) return false;
+    if (!facingGuard(enemy, player)) return false;
+    const answering = coveredReply();
+    const threshold = pressureLimit();
+    trial.pressure = Math.min(threshold, trial.pressure + 1);
+    trial.lastContact = time;
+    const caught = trial.pressure >= threshold;
+    if (scheme === "D" && !caught && !answering && !enemy.guarding) return false;
+    // The reply is a real wind-up and strike, so the player can still defend.
+    // More clicks cannot keep restarting it or interrupt the committed swing.
+    const reply = !answering && (caught || (enemy.guarding && opponent.id === "reply"));
+    if (reply && startEnemyPattern("answer")) {
+      trial.caught++;
+      floater(enemy.x, enemy.y - 30, "CAUGHT", "#ffe14a");
+    } else {
+      floater(enemy.x, enemy.y - 26, "GUARDED", "#9ad0ff");
+    }
+    safeImpact(player, enemy, "guard", .9);
+    burst(enemy.x, enemy.y - 10, "#9ad0ff", 5, 36);
+    bump(tune.hitstopMs / 1000, .25);
+    return true;
   }
 
   function safeImpact(a, b, kind, power) {
@@ -561,13 +674,34 @@
   }
 
   function hitTarget(attacker, target, hit) {
-    if (!target.alive || target.iFrames > 0) return;
+    if (!target.alive) return;
+    if (target.iFrames > 0) {
+      if (singlePress() && target === player && trial.dodged && trial.dodged.pat === enemy.pattern &&
+          trial.dodged.index === enemy.phase) earnCounter("EVADE");
+      return;
+    }
     if (hit && !inArc(attacker, target, hit.range, hit.arc)) return;
     const heavy = hit ? hit.heavy : attacker.heavy;
     const finisher = scheme === "A" && attacker === player && target.finisherOpen > 0 && heavy;
 
-    // Shields block from the front in every scheme. Only A adds posture.
-    if (target === enemy && target.guarding && facingGuard(target, attacker)) {
+    if (singlePress()) {
+      if (target === enemy && prisonerCatchesStrike()) return;
+      if (target === player && target.action === "block") {
+        if (time - target.blockStart <= parryWindow()) {
+          safeImpact(attacker, target, "parry", 1.1);
+          earnCounter("PARRY");
+        } else {
+          safeImpact(attacker, target, "guard", .7);
+          floater(target.x, target.y - 22, "BLOCK", "#9ad0ff");
+          bump(tune.hitstopMs / 1000, .2);
+        }
+        return;
+      }
+      if (target === player) {
+        trial.spoiled = enemy.pattern;
+        trial.counterUntil = 0;
+      }
+    } else if (target === enemy && target.guarding && facingGuard(target, attacker)) {
       safeImpact(attacker, target, "guard", 0.9);
       bump(0.04, 0.25);
       burst(target.x, target.y - 10, "#9ad0ff", 7, 36);
@@ -605,6 +739,12 @@
 
     // Pattern damage already includes the weight of the weapon.
     const raw = hit ? hit.dmg : Math.round(attacker.dmg * damageMul(attacker, finisher));
+    if (singlePress() && attacker === player && trial.counter) {
+      trial.counters++;
+      trial.counterUntil = 0;
+      enemy.staggered = 0;
+      floater(enemy.x, enemy.y - 32, "COUNTER", "#2ef0e0");
+    }
     let dmg = raw;
     if (target.action === "block" && facingGuard(target, attacker)) {
       const perfect = (time - target.blockStart) <= parryWindow();
@@ -645,7 +785,8 @@
     target.hp = Math.max(0, target.hp - dmg);
     target.flash = 1;
     const ang = Math.atan2(target.y - attacker.y, target.x - attacker.x);
-    const knockback = hit?.knockback ?? (heavy ? 120 : 80);
+    const knockback = singlePress() && attacker === player && !trial.counter ? (heavy ? 54 : 36)
+      : hit?.knockback ?? (heavy ? 120 : 80);
     target.vx += Math.cos(ang) * knockback;
     target.vy += Math.sin(ang) * knockback;
     target.hitstun = Math.max(target.hitstun, heavy ? 0.28 : 0.14);
@@ -686,6 +827,11 @@
     const hitStart = wu;
     const hitEnd = wu + 0.11;
     const t = ent.actionT;
+    if (singlePress() && trial.counter && !ent.attackHit && t < hitEnd) {
+      // Close the space created by a short dodge without teleporting to the foe.
+      const step = Math.min(255 * dt, Math.max(0, dist(ent, enemy) - 28));
+      tryMove(ent, Math.cos(ent.facing) * step, Math.sin(ent.facing) * step);
+    }
     if (t < hitEnd && t + dt >= hitStart && !ent.attackHit) {
       const foe = ent === player ? enemy : player;
       const range = ent.heavy ? 34 : 30;
@@ -750,9 +896,16 @@
     }
     if (player.action === "hurt" && !player.guardLock) player.action = "none";
 
+    // A successful last-frame dodge may still have its full travel left.
+    // Let a deliberate counter cancel that travel as soon as the cue appears.
+    if (singlePress() && player.action === "dodge" &&
+        ((trial.counterUntil > time && inp.attack) || (player.iFrames <= 0 && (inp.block || inp.dodge)))) {
+      player.action = "none";
+      player.iFrames = 0;
+    }
     if (player.action === "dodge") {
-      const dur = 0.28;
-      const spd = scheme === "B" ? 210 : 196;
+      const dur = singlePress() ? .26 : .28;
+      const spd = singlePress() ? 104 : scheme === "B" ? 210 : 196;
       const from = player.actionT / dur;
       const to = Math.min(1, (player.actionT + dt) / dur);
       const travel = spd * dur * (to - from) * (1 + 0.45 * (1 - from - to));
@@ -771,10 +924,10 @@
       }
       if (player.action === "attack") {
         const recover = clamp((player.actionT - lockEnd()) / Math.max(0.01, attackTotal() - lockEnd()), 0, 1);
-        applyMove(player, inp, dt, 0.35 + 0.65 * recover * recover);
+        applyMove(player, inp, dt, singlePress() ? .85 : 0.35 + 0.65 * recover * recover);
         stepAttack(player, dt);
         if (player.action === "none" && inp.attack && !inp.block && canAttack(player)) {
-          // B: holding does not free-chain; needs buffer / fresh press after cooldown.
+          // B only chains within this frame on a fresh or buffered press.
           if (scheme !== "B" || pending?.move === "attack") {
             updateFacing(player, inp);
             beginAttack(player, inp.heavy);
@@ -849,7 +1002,10 @@
     if (ph.tag === "side" || (ph.tag === "windup" && e.phaseT < ph.track)) {
       e.facing = Math.atan2(player.y - e.y, player.x - e.x);
     }
-    e.parryOpen = ph.tag === "windup" && remain <= ph.flare;
+    // Signal only when either defense can still beat this strike. The weapon
+    // step itself retains its original timing regardless of the tuning slider.
+    const cue = singlePress() ? Math.min(ph.t * .6, parryWindow(), dodgeWindow) : ph.flare;
+    e.parryOpen = ph.tag === "windup" && remain <= cue;
     if (ph.tag === "back" || ph.tag === "side") {
       const turn = ph.tag === "side" ? e.stepSide * Math.PI / 2 : Math.PI;
       const dir = e.facing + turn;
@@ -919,7 +1075,7 @@
     if (e.thinkT > 0) return;
 
     // A short-lived response to rapid attacks, never a permanent change of style.
-    if (d <= 32 && rapidSwings() && e.reactCd <= 0) {
+    if (!singlePress() && d <= 32 && rapidSwings() && e.reactCd <= 0) {
       if (opponent.gear === "shield") {
         startEnemyPattern("guard");
         e.reactCd = 1.4;
@@ -933,6 +1089,7 @@
   }
 
   function stepWorld(dt) {
+    if (trial.pressure && time - trial.lastContact > .95) trial.pressure = 0;
     statusT = Math.max(0, statusT - dt);
     if (statusT <= 0) statusText = "";
     floaters.forEach((f) => { f.life -= dt; f.y -= 18 * dt; });
@@ -955,7 +1112,7 @@
     $("hp-fill").style.transform = "scaleX(" + hp + ")";
     $("ehp-fill").style.transform = "scaleX(" + ehp + ")";
     $("hype-value").textContent = String(Math.round(hype));
-    $("status-tag").textContent = statusText;
+    let status = statusText;
 
     let pLabel = "—", eLabel = "—", pVal = 0, eVal = 0;
     if (scheme === "A") {
@@ -966,11 +1123,26 @@
       pLabel = "STAMINA"; eLabel = "GUARD";
       pVal = player.stam / player.stamMax;
       eVal = enemy.guarding ? 1 : 0;
-    } else {
+    } else if (scheme === "C") {
       pLabel = "MOMENTUM"; eLabel = "READ";
       pVal = player.momentum / player.momentumMax;
       eVal = clamp(enemy.readSpam / 3, 0, 1);
+    } else {
+      $("trial-swings").textContent = String(trial.swings);
+      $("trial-good").textContent = String(trial.counters);
+      $("trial-bad").textContent = String(trial.caught);
+      pLabel = "COUNTER WINDOW";
+      pVal = (trial.counterUntil - time) / counterWindow;
+      const threshold = pressureLimit();
+      eVal = trial.pressure / threshold;
+      eLabel = trial.pressure >= threshold - 1 ? "EXPECTING A STRIKE" : "PRESSURE";
+      if (aiEnabled && player.alive && enemy.alive) {
+        if (pVal > 0) status = "COUNTER NOW";
+        else if (recovering()) status = "OPEN";
+        else if (coveredReply()) status = "DEFEND";
+      }
     }
+    $("status-tag").textContent = status;
     $("player-meter-label").textContent = pLabel;
     $("enemy-meter-label").textContent = eLabel;
     $("player-meter-fill").style.transform = "scaleX(" + clamp(pVal, 0, 1) + ")";
@@ -1063,8 +1235,23 @@
       g.restore();
     }
 
+    if (singlePress() && !isPlayer && ent.alive && player.alive && aiEnabled &&
+        (trial.counterUntil > time || recovering())) {
+      const counter = trial.counterUntil > time;
+      g.save();
+      g.font = "bold 5px monospace";
+      g.textAlign = "center";
+      g.fillStyle = "#050308";
+      g.fillRect(ent.x - 14, ent.y + 3, 28, 7);
+      g.fillStyle = counter ? "#2ef0e0" : "#ffe14a";
+      g.fillText(counter ? "COUNTER" : "OPEN", ent.x, ent.y + 8);
+      g.restore();
+    }
+
     // Guard ring / posture flash
-    if (ent.guarding || ent.action === "block") {
+    const covered = !isPlayer && aiEnabled && ent.alive && player.alive && singlePress() &&
+      (scheme === "E" || coveredReply()) && !recovering() && time >= trial.counterUntil;
+    if (ent.guarding || ent.action === "block" || covered) {
       g.save();
       g.strokeStyle = "#9ad0ff";
       g.globalAlpha = 0.7;
@@ -1178,43 +1365,43 @@
         return;
       }
       key[e.code] = true;
-      if (e.code === "Digit1" || e.code === "Numpad1") { setScheme("A"); e.preventDefault(); }
-      if (e.code === "Digit2" || e.code === "Numpad2") { setScheme("B"); e.preventDefault(); }
-      if (e.code === "Digit3" || e.code === "Numpad3") { setScheme("C"); e.preventDefault(); }
+      const number = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+      if (number && schemeIds[number[1] - 1]) {
+        setScheme(schemeIds[number[1] - 1]);
+        e.preventDefault();
+      }
       if (e.code === "KeyR") { resetFight(); e.preventDefault(); }
       if (e.code === "Space") {
-        inputStamp = performance.now();
         queueMove("dodge");
         e.preventDefault();
       }
     });
     window.addEventListener("keyup", (e) => { delete key[e.code]; });
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    function setButtons(left, right) {
+      if (left && !mouse.left) queueMove("attack");
+      if (right && !mouse.right) queueMove("block");
+      mouse.left = left;
+      mouse.right = right;
+    }
     canvas.addEventListener("pointerdown", (e) => {
       canvas.focus?.();
       canvas.setPointerCapture?.(e.pointerId);
       const w = canvasToWorld(e.clientX, e.clientY);
       mouse.wx = w.x; mouse.wy = w.y; mouse.aimOk = true;
-      inputStamp = performance.now();
-      if (e.button === 0) {
-        mouse.left = true;
-        mouse.leftEdge = true;
-        queueMove("attack");
-      } else if (e.button === 2) {
-        mouse.right = true;
-        mouse.rightEdge = true;
-        queueMove("block");
-      }
+      setButtons(e.button === 0 || mouse.left, e.button === 2 || mouse.right);
     });
     canvas.addEventListener("pointermove", (e) => {
       const w = canvasToWorld(e.clientX, e.clientY);
       mouse.wx = w.x; mouse.wy = w.y; mouse.aimOk = true;
+      // Chording right-click while holding left updates buttons via pointermove.
+      if (e.buttons != null && (mouse.left || mouse.right)) setButtons(!!(e.buttons & 1), !!(e.buttons & 2));
     });
     canvas.addEventListener("pointerup", (e) => {
       if (e.button === 0) mouse.left = false;
       if (e.button === 2) mouse.right = false;
     });
-    canvas.addEventListener("pointercancel", () => { mouse.left = mouse.right = false; });
+    canvas.addEventListener("pointercancel", () => { mouse.left = mouse.right = false; pending = null; });
     window.addEventListener("blur", () => {
       for (const k in key) delete key[k];
       mouse.left = mouse.right = false;
@@ -1279,6 +1466,7 @@
     get enemy() { return enemy; },
     get hype() { return hype; },
     get latencyMs() { return lastLatencyMs; },
+    get trial() { return trial; },
     get aiEnabled() { return aiEnabled; },
     setAi,
     hints: HINTS,
@@ -1288,6 +1476,11 @@
       return banned.filter((k) => localStorage.getItem(k) != null && window.__LAB_SAVE_PROBE__?.[k] !== localStorage.getItem(k));
     },
   };
+
+  function linkedScheme() {
+    const hash = window.location?.hash;
+    return hash === "#riposte" ? "D" : hash === "#openings" ? "E" : "A";
+  }
 
   function boot() {
     gateDesktop();
@@ -1299,7 +1492,8 @@
     bindInput();
     bindUi();
     resetFight();
-    setScheme("A");
+    setScheme(linkedScheme());
+    window.addEventListener("hashchange", () => setScheme(linkedScheme()));
     const start = () => requestAnimationFrame(frame);
     if (art?.loadAll) {
       // Mirror game.js: kick the atlas load, then start once frames are ready.

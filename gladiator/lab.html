@@ -8,7 +8,7 @@
 <meta name="description" content="Rome Wants Blood combat lab — isolated prototypes for testing new combat ideas. Does not touch career saves.">
 <title>Combat Lab · Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ffe14a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="lab.css?v=lab2">
+<link rel="stylesheet" href="lab.css?v=lab3">
 </head>
 <body>
 <div id="desktop-gate" hidden>
@@ -30,6 +30,8 @@
       <button type="button" data-scheme="A" class="active" aria-pressed="true"><kbd>1</kbd> Posture</button>
       <button type="button" data-scheme="B" aria-pressed="false"><kbd>2</kbd> Snappy</button>
       <button type="button" data-scheme="C" aria-pressed="false"><kbd>3</kbd> Momentum</button>
+      <button type="button" data-scheme="D" aria-pressed="false"><kbd>4</kbd> Riposte</button>
+      <button type="button" data-scheme="E" aria-pressed="false"><kbd>5</kbd> Openings</button>
     </div>
     <p id="scheme-hint" class="scheme-hint"></p>
   </header>
@@ -83,11 +85,16 @@
       <label>Recovery ms <input type="range" id="t-recovery" min="40" max="320" step="10" value="160"><span data-for="t-recovery">160</span></label>
       <label>Parry window ms <input type="range" id="t-parry" min="40" max="280" step="10" value="160"><span data-for="t-parry">160</span></label>
       <label>Hit-stop ms <input type="range" id="t-hitstop" min="0" max="120" step="5" value="45"><span data-for="t-hitstop">45</span></label>
-      <label>Posture rate <input type="range" id="t-posture" min="0.4" max="2.5" step="0.1" value="1"><span data-for="t-posture">1.0</span></label>
-      <label>Momentum rate <input type="range" id="t-momentum" min="0.4" max="2.5" step="0.1" value="1"><span data-for="t-momentum">1.0</span></label>
+      <label class="legacy">Posture rate <input type="range" id="t-posture" min="0.4" max="2.5" step="0.1" value="1"><span data-for="t-posture">1.0</span></label>
+      <label class="legacy">Momentum rate <input type="range" id="t-momentum" min="0.4" max="2.5" step="0.1" value="1"><span data-for="t-momentum">1.0</span></label>
       <label>AI aggression <input type="range" id="t-ai" min="0.4" max="2" step="0.1" value="1"><span data-for="t-ai">1.0</span></label>
+      <div id="trial-stats" hidden>
+        <div><span>Swings</span><b id="trial-swings">0</b></div>
+        <div><span>Counters</span><b id="trial-good">0</b></div>
+        <div><span>Caught</span><b id="trial-bad">0</b></div>
+      </div>
       <div class="latency">
-        <span>Input → action</span>
+        <span id="latency-label">Input → action</span>
         <b id="latency-readout">—</b>
       </div>
       <div class="debug-actions">
@@ -104,7 +111,7 @@
 <script src="frames.js?v=lab1"></script>
 <script src="motion.js?v=lab1"></script>
 <script src="lab-gear.js?v=lab2"></script>
-<script src="lab-prisoners.js?v=lab2"></script>
-<script src="lab.js?v=lab2"></script>
+<script src="lab-prisoners.js?v=lab3"></script>
+<script src="lab.js?v=lab3"></script>
 </body>
 </html>
