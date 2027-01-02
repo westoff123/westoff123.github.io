@@ -371,6 +371,7 @@ test("Favors of Rome in the main career",async t=>{
       __GS_DEBUG.revealNow();
       const dead=[__GS_DEBUG.mode(),GS_CAREER.loadRun()];
       document.querySelector("#btn-again").click();
+      if (window.GS_OPENING && GS_OPENING.isPlaying && GS_OPENING.isPlaying()) GS_OPENING.finishNow();
       return [...start,rescue.hp,spent,...dead,!!snap().player.favor];
     });
     assert.deepEqual(state,["mercy",["brand","bellows"],[],12,true,"dead",null,false]);
@@ -485,6 +486,7 @@ test("Favors of Rome in the main career",async t=>{
       __RWB_DEV_HOOKS__.title();
       document.querySelector("#btn-start").click();
       document.querySelector("#btn-replace").click();
+      if (window.GS_OPENING && GS_OPENING.isPlaying && GS_OPENING.isPlaying()) GS_OPENING.finishNow();
       const next=GS_STORY.load();
       return [__GS_DEBUG.enemy()?.kind,GS_STORY.arenaAct(),GS_STORY.worldAct(),
         next.deaths-prior[0],next.prisonerNumber-prior[1],next.prisoner.id!==prior[2],

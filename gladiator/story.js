@@ -1094,6 +1094,19 @@
         scene: L.scene || "grandstand",
       };
     }
+    const openingCast = (Data().OPENING_CAST || {})[characterId];
+    if (openingCast) {
+      return {
+        id: openingCast.id || characterId,
+        name: openingCast.name,
+        role: openingCast.role || "Opening",
+        hook: openingCast.hook || "",
+        /* Opening NPCs often have no fitting bust — null means hide the frame. */
+        portrait: openingCast.portrait || null,
+        accent: openingCast.accent || "torch",
+        scene: openingCast.scene || "wagon",
+      };
+    }
     const asRival = rivalWho(characterId);
     if (asRival) return asRival;
     const base = Data().CHARACTERS[characterId];
@@ -2218,7 +2231,12 @@
       kept["showboat-unlocked"] = true;
       kept["perk-showboatFlourish"] = true;
     }
+    /* Fresh prisoner gets seats audition blurb and cage opening again. */
+    delete kept["seats-audition-seen"];
     state.flags = kept;
+    if (window.GS_OPENING && window.GS_OPENING.onNewPrisoner) {
+      window.GS_OPENING.onNewPrisoner(state);
+    }
 
     const keptCb = {};
     Object.keys(state.callbacks || {}).forEach((k) => {

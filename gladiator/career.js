@@ -1548,6 +1548,13 @@
     if (!crown) sheet.appendChild(el("p","road-note",r.message + " " + r.cleared[r.target] + "/" + r.goal[r.target]));
     if (run.heatPending) sheet.appendChild(el("p", null, RIVAL + " paid the next ordinary opponent. Expect extra health."));
     if (run.season > 1) sheet.appendChild(el("p",null,"Title defense · Enemy health +" + pressure(run)*15 + "% · Damage +" + pressure(run)*8 + "%"));
+    const Opening = window.GS_OPENING;
+    const hasSeatPortrait = offers.some((f) => f.storyRival);
+    if (!crown && hasSeatPortrait && Opening && Opening.shouldShowSeatsAudition && Opening.shouldShowSeatsAudition()) {
+      sheet.appendChild(el("p", "road-note seats-audition", Opening.SEATS_BLURB ||
+        "These names own seats. You’re still auditioning."));
+      if (Opening.markSeatsAuditionSeen) Opening.markSeatsAuditionSeen();
+    }
     window.GS_GLORY_UI.booked(sheet,run);
     sheet.appendChild(el("p",null,"Purses in denarii. Under Fire adds firebombs for 50% more base pay."));
     offers.forEach(f=>{

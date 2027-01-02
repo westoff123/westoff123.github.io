@@ -2201,3 +2201,93 @@ body.spectator-on #pips {
   from { transform: translateY(4px); opacity: 0.35; border-color: var(--gold); }
   to { transform: translateY(0); opacity: 1; border-color: var(--magenta); }
 }
+
+/* ---------- Cage-wagon cold open ---------- */
+#story-overlay[data-open="opening"] {
+  place-items: end center;
+  z-index: 45;
+}
+/* Match story dialogue typography exactly — chunky Fredoka + Bangers, never thin system. */
+#story-overlay[data-open="opening"] .story-name {
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: clamp(28px, 4vw, 38px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 #000;
+}
+#story-overlay[data-open="opening"] .story-line,
+#story-overlay[data-open="opening"] .opening-identity,
+#story-overlay[data-open="opening"] .opening-gate,
+#story-overlay[data-open="opening"] .story-btn,
+#story-overlay[data-open="opening"] .story-skip {
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
+#story-overlay[data-open="opening"] .story-line {
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: 0.015em;
+  color: #fff8ec;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 248, 236, 0.08);
+}
+#story-overlay[data-open="opening"] .story-btn.primary {
+  font-family: "Bangers", Impact, sans-serif;
+  font-size: 16px;
+  font-weight: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#story-overlay[data-open="opening"] .story-scene.opening-wagon {
+  background:
+    radial-gradient(ellipse at 50% 80%, rgba(80, 40, 20, 0.35), transparent 55%),
+    linear-gradient(180deg, rgba(8, 4, 10, 0.55), rgba(5, 3, 8, 0.88)),
+    repeating-linear-gradient(90deg, transparent 0 18px, rgba(0,0,0,0.22) 18px 20px),
+    var(--story-scene, none) center / cover no-repeat;
+}
+#story-overlay[data-open="opening"] .story-scene.opening-road {
+  /* Night street into Rome — heavy torch-smoke wash + cage-bar striping over town-bg. */
+  background:
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(0, 0, 0, 0.38) 22px 26px),
+    radial-gradient(ellipse at 50% 85%, rgba(90, 45, 18, 0.35), transparent 55%),
+    linear-gradient(180deg, rgba(2, 1, 6, 0.72), rgba(5, 3, 8, 0.92)),
+    var(--story-scene, none) 50% 55% / cover no-repeat;
+}
+#story-overlay[data-open="opening"] .story-scene.opening-gates {
+  /* Outside the gates at night — iron portcullis wall, not a packed grandstand. */
+  background:
+    radial-gradient(ellipse at 50% 8%, rgba(180, 150, 70, 0.08), transparent 36%),
+    linear-gradient(180deg, rgba(2, 1, 6, 0.58), rgba(5, 3, 8, 0.92)),
+    var(--story-scene, none) 50% 48% / cover no-repeat;
+}
+.opening-identity {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  background: #12080e;
+  border: 2px solid #613147;
+  box-shadow: 3px 3px 0 #000;
+  color: var(--gold);
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  letter-spacing: 0.02em;
+}
+.opening-gate {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 2px dashed var(--cyan);
+  color: var(--cyan);
+  font-family: "Fredoka", "Nunito", "Quicksand", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+.opening-gate.is-done {
+  border-style: solid;
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.seats-audition {
+  color: var(--gold) !important;
+  font-weight: 600;
+}

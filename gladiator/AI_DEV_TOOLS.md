@@ -155,6 +155,7 @@ UI controls use stable `data-dev="<action>"` attributes (e.g. `data-dev="instant
 | ID | Boots into |
 | --- | --- |
 | `act1_fresh` | Enter the Pit against the Weak Prisoner. Practice moving, blocking and dodging safely until the first attack. |
+| `cage_opening` | Cage-wagon cold open into Fight I (story scenes; fights never skipped) |
 | `fight5_drusus` | Drusus mandatory kill |
 | `act3_foreshadow` | Act III Leader salute / glove |
 | `act4_blood_games` | Blood Games + Act IV rematches |

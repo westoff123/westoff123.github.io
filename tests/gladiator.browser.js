@@ -7,6 +7,7 @@ const { chromium } = require("playwright");
 const url = "https://game.test/gladiator/";
 const presets = {
   act1_fresh: ["I", null, "prisoner"],
+  cage_opening: ["I", null, null, null, "opening"],
   fight5_drusus: ["II", "Dev Peacock", "drusus"],
   act3_foreshadow: ["III", "Dev Gilded"],
   act4_blood_games: ["IV", "Dev Games"],
@@ -17,6 +18,12 @@ const presets = {
   varro_phase2: ["V", "Dev Allies", "firstLegend", 2],
   ng_plus_ruler: ["I", "Dev Cycle2"],
 };
+
+async function finishOpening(page) {
+  await page.evaluate(() => {
+    if (window.GS_OPENING && GS_OPENING.isPlaying && GS_OPENING.isPlaying()) GS_OPENING.finishNow();
+  });
+}
 
 test("Rome Wants Blood with native browser storage", async t => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -147,12 +154,27 @@ test("Rome Wants Blood with native browser storage", async t => {
     await legend(13);
   });
 
-  await t.test("switch all ten presets via the drawer without resetting", async () => {
+  await t.test("switch all presets via the drawer without resetting", async () => {
     await click("#rwb-dev-badge");
     await click('[data-tab="jump"]');
     assert.deepEqual(await page.evaluate(() => RWBDev.listPresets().map(p => p.id)), Object.keys(presets));
-    for (const [id, [act, name, kind, phase]] of Object.entries(presets)) {
+    for (const [id, [act, name, kind, phase, special]] of Object.entries(presets)) {
       await dev("preset:" + id);
+      if (special === "opening") {
+        assert.equal(await page.evaluate(() => GS_OPENING.isPlaying()), true, id);
+        assert.match(await page.evaluate(() => GS_OPENING.FIGHT1_OBJECTIVE), /Four gates/);
+        await finishOpening(page);
+        await page.waitForFunction(() =>
+          __GS_DEBUG.enemy()?.kind === "prisoner" &&
+          (__GS_DEBUG.mode() === "intro" || __GS_DEBUG.mode() === "fight"));
+        assert.match(await page.evaluate(() => {
+          const sub = document.querySelector("#banner-sub");
+          const name = document.querySelector("#fight-name");
+          return ((sub && sub.textContent) || "") + " " + ((name && name.textContent) || "");
+        }), /Weak Prisoner|Four gates/);
+        assert.deepEqual(errors, []);
+        continue;
+      }
       const state = await page.evaluate(() => RWBDev.getState());
       assert.match(await page.textContent("#rwb-dev-log"), /"ok":true/, id);
       assert.equal(state.campaign.arenaAct, act, id);
@@ -184,6 +206,8 @@ test("Rome Wants Blood with native browser storage", async t => {
 
   await t.test("death → Hall → Back or Escape preserves the same death and bank", async () => {
     await click("#btn-start");
+    await finishOpening(page);
+    await page.waitForFunction(() => __GS_DEBUG.mode() === "fight" || __GS_DEBUG.mode() === "intro");
     await page.evaluate(() => { RWBDev.instantDefeat(); __GS_DEBUG.revealNow(); });
     const death = await page.innerText("#panel-dead");
     const bank = await page.evaluate(() => GS_CAREER.load());
@@ -450,6 +474,9 @@ test("Rome Wants Blood with native browser storage", async t => {
     }),true);
     await click('[data-story="new-cycle"]');
     await page.setViewportSize({ width: 1280, height: 900 });
+    assert.equal(await page.evaluate(() => GS_OPENING.planFor(GS_STORY.getState())), "ng");
+    await finishOpening(page);
+    await page.waitForFunction(() => __GS_DEBUG.enemy()?.kind === "prisoner");
     assert.deepEqual(await page.evaluate(() => {
       const s=GS_STORY.getState();
       return [s.cycleCount,s.campaignArchive.length,s.bookieIdentity,s.yardIdentity,
@@ -480,6 +507,7 @@ test("Rome Wants Blood with native browser storage", async t => {
   await t.test("earned career, protected rival and practice modes leave all career data intact", async () => {
     await page.evaluate(() => RWBDev.resetSandbox());
     await click("#btn-start");
+    await finishOpening(page);
     for (const kind of ["prisoner","brute","hound","boss"]) {
       await page.waitForFunction(k => __GS_DEBUG.enemy()?.kind === k, kind);
       await win();

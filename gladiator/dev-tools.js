@@ -238,6 +238,15 @@
         return { arenaAct: "I", bout: 1, prisoner: true };
       },
     },
+    cage_opening: {
+      id: "cage_opening",
+      label: "Cage wagon · Cold open",
+      blurb: "Play the night-road opening into Fight I.",
+      apply: function () {
+        resetCampaignBase();
+        return { arenaAct: "I", bout: 1, opening: true };
+      },
+    },
     fight5_drusus: {
       id: "fight5_drusus",
       label: "Fight 5 · Drusus",
@@ -654,7 +663,8 @@
       /* Nested presets share setup, but only the requested bout should start. */
       reloadGame();
       var h = hooks();
-      if (result.prisoner && h) h.startPrisoner();
+      if (result.opening && h && h.startOpening) h.startOpening();
+      else if (result.prisoner && h) h.startPrisoner();
       if (result.fight && !spawnFight(result.fight)) return { ok: false, reason: "fight-not-started" };
       if (result.phase === 2) {
         if (!h) story().markVarroRevealSeen();
