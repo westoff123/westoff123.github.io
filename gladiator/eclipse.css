@@ -65,6 +65,15 @@ button:focus-visible,a:focus-visible {outline:3px solid white;outline-offset:3px
 }
 #panel-title .mast h1 img {display:block;width:4.3em;height:auto;margin:-.055em 0 0 -.015em;transform:rotate(-3deg)}
 #panel-title .lede {font:500 clamp(14px,1.24vw,18px)/1.35 Arial,sans-serif;color:#f6efe3;max-width:48ch;text-shadow:1px 1px 4px black;margin:1.2em 0}
+#panel-title .build-chip {
+  margin:-.35em 0 1.1em;
+  max-width:46ch;
+  font:700 11px/1.35 "Courier New",monospace;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--acid);
+  opacity:.92;
+}
 .mode-list {display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mode-list button {
   position:relative;

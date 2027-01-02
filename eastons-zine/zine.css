@@ -27,6 +27,7 @@ header{position:relative;z-index:5}
 .brand img{width:1.48em;transform:rotate(-7deg)}
 nav{gap:clamp(18px,2.7vw,50px)}
 nav a,#toggle{font:13px/1.1 var(--bold);letter-spacing:-.02em;text-transform:uppercase;padding:14px 0;gap:7px;position:relative}
+nav a .nav-tag{font:700 9px/1 var(--mono);letter-spacing:.08em;color:var(--lime);opacity:.9}
 nav a:hover,#toggle:hover,footer a:hover{color:var(--pink)}
 nav a[aria-current]::after{content:'';position:absolute;inset:auto -6px 4px;height:7px;background:var(--pink);transform:rotate(-3deg);clip-path:polygon(0 35%,45% 0,100% 33%,83% 51%,96% 65%,12% 95%,22% 75%,4% 84%)}
 .cover{position:relative;isolation:isolate;overflow:hidden}
@@ -47,6 +48,8 @@ h1 span{display:block;font:normal min(7.3vw,103px)/1.05 var(--title);white-space
 h1 img{display:block;height:auto;width:86%;margin:-1% 0 0 -1%;transform:rotate(-3deg);mask-image:var(--distress)}
 .lead p,.invite p{max-width:43ch;font-size:clamp(16px,1.38vw,19px);text-wrap:pretty}
 .lead p{color:#e1dfda}
+.lead .build-note{margin:14px 0 0;max-width:42ch;font:700 13px/1.45 var(--mono);letter-spacing:.035em;text-transform:uppercase;color:var(--lime);border-left:3px solid var(--pink);padding:8px 0 8px 14px}
+.lead .build-note b{color:var(--paper)}
 .actions{gap:clamp(22px,2.4vw,36px);margin-top:26px}
 .play,.moves button{font:normal 20px/1 var(--bold);text-transform:uppercase;letter-spacing:-.035em;position:relative;justify-content:center;gap:13px;isolation:isolate;white-space:nowrap}
 .play{padding:21px 32px;color:var(--ink);transform:rotate(-1.5deg)}
@@ -191,6 +194,7 @@ footer span{margin-right:auto}
  .sticker{right:-2.6%;bottom:-7%;padding:7px 12px 8px;font-size:10px;filter:drop-shadow(2px 3px var(--ink))}
  .sticker strong{font-size:clamp(15px,4vw,20px);margin:1px 0}.rating{font-size:13px}
  .tag{font-size:12px;gap:8px}.tag::before{width:30px;height:12px}
+ .lead .build-note{font-size:12px;margin-top:12px;padding:7px 0 7px 12px}
  h1{margin:15px 0 12px;transform:rotate(-1.5deg);display:flex;gap:1.5%;align-items:center}
  h1 span{font-size:min(9.6vw,60px)}
  h1 img{width:48%;margin:2.8% 0 0;transform:rotate(-4deg)}
