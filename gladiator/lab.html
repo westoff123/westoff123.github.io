@@ -8,7 +8,7 @@
 <meta name="description" content="Rome Wants Blood combat lab — isolated prototypes for testing new combat ideas. Does not touch career saves.">
 <title>Combat Lab · Rome Wants Blood</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23050308' width='16' height='16'/%3E%3Cpath fill='%23ffe14a' d='M7 1h2v6h3v2H10v6H6V9H4V7h3z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="lab.css?v=lab2">
 </head>
 <body>
 <div id="desktop-gate" hidden>
@@ -26,41 +26,53 @@
       <h1>Combat Lab</h1>
       <p class="lab-back"><a href="./">← Play the early Rome Wants Blood build</a></p>
     </div>
-    <div class="scheme-switch" role="tablist" aria-label="Combat scheme">
+    <div class="scheme-switch" role="group" aria-label="Combat scheme">
       <button type="button" data-scheme="A" class="active" aria-pressed="true"><kbd>1</kbd> Posture</button>
       <button type="button" data-scheme="B" aria-pressed="false"><kbd>2</kbd> Snappy</button>
       <button type="button" data-scheme="C" aria-pressed="false"><kbd>3</kbd> Momentum</button>
     </div>
-    <p id="scheme-hint" class="scheme-hint">No stamina. Block and parry build their posture. Perfect-parry to stagger; spam into a guard and get punished.</p>
+    <p id="scheme-hint" class="scheme-hint"></p>
   </header>
 
   <div class="stage">
-    <div class="frame" id="frame">
-      <canvas id="game" width="960" height="540" aria-label="Combat lab arena"></canvas>
-      <div id="hud">
-        <div class="bars">
-          <div class="fighter you">
-            <strong>You</strong>
-            <div class="bar hp"><span class="fill" id="hp-fill"></span></div>
-            <div class="bar meter" id="player-meter-wrap">
-              <span class="fill" id="player-meter-fill"></span>
-              <b id="player-meter-label">—</b>
-            </div>
-          </div>
-          <div class="vs">VS</div>
-          <div class="fighter foe">
-            <strong id="foe-name">Dummy</strong>
-            <div class="bar hp"><span class="fill" id="ehp-fill"></span></div>
-            <div class="bar meter" id="enemy-meter-wrap">
-              <span class="fill" id="enemy-meter-fill"></span>
-              <b id="enemy-meter-label">—</b>
-            </div>
-          </div>
+    <div class="arena-column">
+      <div class="opponent-picker">
+        <label for="prisoner-select">Prisoner <b id="prisoner-index"></b></label>
+        <div class="opponent-switch">
+          <button type="button" id="prisoner-prev" aria-label="Previous prisoner" aria-keyshortcuts="[" title="Previous prisoner [">‹</button>
+          <select id="prisoner-select"></select>
+          <button type="button" id="prisoner-next" aria-label="Next prisoner" aria-keyshortcuts="]" title="Next prisoner ]">›</button>
         </div>
-        <div class="hype-row">Crowd Hype <b id="hype-value">0</b></div>
-        <div id="status-tag"></div>
+        <span id="prisoner-focus"></span>
+        <span class="picker-keys"><kbd>[</kbd> <kbd>]</kbd> switch</span>
       </div>
-      <p id="controls-line">WASD move · mouse aim · click attack · right-click block · Space dodge · 1/2/3 schemes · R reset</p>
+      <div class="frame" id="frame">
+        <canvas id="game" tabindex="-1" width="960" height="540" aria-label="Combat lab arena"></canvas>
+        <div id="hud">
+          <div class="bars">
+            <div class="fighter you">
+              <strong>You</strong>
+              <div class="bar hp"><span class="fill" id="hp-fill"></span></div>
+              <div class="bar meter" id="player-meter-wrap">
+                <span class="fill" id="player-meter-fill"></span>
+                <b id="player-meter-label">—</b>
+              </div>
+            </div>
+            <div class="vs">VS</div>
+            <div class="fighter foe">
+              <strong id="foe-name">Dummy</strong>
+              <div class="bar hp"><span class="fill" id="ehp-fill"></span></div>
+              <div class="bar meter" id="enemy-meter-wrap">
+                <span class="fill" id="enemy-meter-fill"></span>
+                <b id="enemy-meter-label">—</b>
+              </div>
+            </div>
+          </div>
+          <div class="hype-row">Crowd Hype <b id="hype-value">0</b></div>
+          <div id="status-tag"></div>
+        </div>
+        <p id="controls-line">WASD move · Mouse aim · Click attack · Shift + click heavy · Right-click block · Space dodge · R reset</p>
+      </div>
     </div>
 
     <aside id="debug" aria-label="Tuning panel">
@@ -80,7 +92,7 @@
       </div>
       <div class="debug-actions">
         <button type="button" id="btn-reset">Reset fight <kbd>R</kbd></button>
-        <button type="button" id="btn-dummy">Toggle AI</button>
+        <button type="button" id="btn-dummy">Pause AI</button>
       </div>
       <p class="note">Throwaway lab only. Never writes career / legend / riot saves.</p>
     </aside>
@@ -91,6 +103,8 @@
 <script src="assets.js?v=lab1"></script>
 <script src="frames.js?v=lab1"></script>
 <script src="motion.js?v=lab1"></script>
-<script src="lab.js?v=lab1"></script>
+<script src="lab-gear.js?v=lab2"></script>
+<script src="lab-prisoners.js?v=lab2"></script>
+<script src="lab.js?v=lab2"></script>
 </body>
 </html>

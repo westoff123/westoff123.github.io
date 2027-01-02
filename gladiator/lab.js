@@ -11,11 +11,15 @@
   const art = window.GS_ASSETS;
   const motion = window.GS_MOTION;
   const SCALE = art?.scale || 3;
+  const { roster, patterns } = window.LAB_PRISONERS;
+  let opponent = roster[0];
+  const schemeNames = { A: "Posture", B: "Snappy", C: "Momentum" };
+  const gearNames = { knife: "Knife", shield: "Knife & shield", club: "Club", spear: "Spear" };
 
   const HINTS = {
-    A: "No stamina. Block and parry build their posture. Perfect-parry to stagger; spam into a guard and get punished. Break posture for a finisher.",
-    B: "Stamina returns, but snappier: ~150 ms input buffer, dodge cancels recovery, i-frames, hit-stop, and attack cooldowns so mash isn't free.",
-    C: "No stamina. Mix light / heavy / dodge / block to build momentum and Crowd Hype. Repeat the same input and they read you.",
+    A: "Block or parry to break their posture. Follow the break with a heavy strike.",
+    B: "Watch your stamina. Dodge to cut recovery short, or parry to regain stamina.",
+    C: "Mix strikes, dodges and blocks to build momentum. Repeat a move and they can read you.",
   };
 
   const tune = {
@@ -154,8 +158,8 @@
       dodgeDir: 0,
       vx: 0,
       vy: 0,
-      speed: isPlayer ? 78 : 58,
-      dmg: isPlayer ? 12 : 11,
+      speed: isPlayer ? 78 : opponent.speed,
+      dmg: isPlayer ? 12 : 0,
       walked: 0,
       moving: false,
       kind: isPlayer ? "hero" : "prisoner",
@@ -165,20 +169,20 @@
       counterT: 0,
       swings: [],
       lastMove: null,
-      lastTool: null,
-      repeatedTool: false,
       moveHistory: [],
       attackCd: 0,
       heavyCd: 0,
       finisherOpen: 0,
       staggered: 0,
       broken: false,
-      thinkT: 0.4,
+      thinkT: .95,
+      cycle: 0,
+      stepSide: 1,
+      reactCd: 0,
       pattern: null,
       phase: 0,
       phaseT: 0,
       phaseEntered: false,
-      didHit: false,
       parryOpen: false,
       guarding: false,
       readSpam: 0,
@@ -191,17 +195,52 @@
   function resetFight() {
     player = makeFighter("player");
     enemy = makeFighter("enemy");
-    enemy.kind = "prisoner";
+    $("prisoner-select").value = opponent.id;
+    $("prisoner-index").textContent = String(roster.indexOf(opponent) + 1).padStart(2, "0") + " / " + roster.length;
+    $("prisoner-focus").textContent = "Try with " + schemeNames[opponent.focus];
+    $("foe-name").textContent = aiEnabled ? opponent.label : "Dummy";
     hype = 0;
     hitstop = 0;
     shake = 0;
+    shakeX = shakeY = 0;
     floaters = [];
     particles = [];
     pending = null;
+    mouse.left = mouse.right = mouse.leftEdge = mouse.rightEdge = false;
+    inputStamp = lastLatencyMs = null;
+    $("latency-readout").textContent = "—";
     statusText = "";
     time = 0;
     motion?.reset?.();
-    setStatus("Scheme " + scheme, 1);
+    setStatus(schemeNames[scheme], 1);
+  }
+
+  function selectOpponent(id) {
+    const choice = roster.find((entry) => entry.id === id);
+    if (!choice) return;
+    opponent = choice;
+    resetFight();
+  }
+
+  function cycleOpponent(delta) {
+    selectOpponent(roster[(roster.indexOf(opponent) + delta + roster.length) % roster.length].id);
+  }
+
+  function clearEnemyIntent() {
+    enemy.pattern = null;
+    enemy.guarding = enemy.parryOpen = false;
+    enemy.counterReady = enemy.reactCd = enemy.readSpam = 0;
+    enemy.thinkT = .55;
+    player.moveHistory = [];
+    player.swings = [];
+  }
+
+  function setAi(enabled) {
+    aiEnabled = !!enabled;
+    clearEnemyIntent();
+    $("foe-name").textContent = aiEnabled ? opponent.label : "Dummy";
+    $("btn-dummy").textContent = aiEnabled ? "Pause AI" : "Resume AI";
+    setStatus(aiEnabled ? "AI on" : "Dummy", 1);
   }
 
   function applySchemeDefaults(id) {
@@ -222,7 +261,7 @@
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
     applySchemeDefaults(id);
-    // Keep positions/HP so Easton can A/B mid-fight, but clear locks.
+    // Keep positions and health for mid-fight comparisons.
     if (player) {
       player.action = "none";
       player.actionT = 0;
@@ -232,21 +271,22 @@
       player.attackCd = 0;
       player.finisherOpen = 0;
       player.staggered = 0;
+      player.broken = false;
+      player.hitstun = 0;
       player.guardLock = 0;
       player.iFrames = 0;
     }
     if (enemy) {
       enemy.action = "none";
-      enemy.pattern = null;
-      enemy.guarding = false;
+      clearEnemyIntent();
+      enemy.hitstun = 0;
       enemy.posture = Math.min(enemy.posture, 35);
       enemy.staggered = 0;
       enemy.broken = false;
       enemy.finisherOpen = 0;
-      enemy.counterReady = 0;
     }
     pending = null;
-    setStatus("Scheme " + id, 1.1);
+    setStatus(schemeNames[id], 1.1);
   }
 
   function syncSliders() {
@@ -410,14 +450,11 @@
   function beginBlock(ent) {
     if (ent.action !== "block") {
       ent.blockStart = time;
-      if (enemy && enemy.parryOpen && ent === player) {
-        // Armed for a reactive parry when their tell flashes.
-      }
+      recordMove(ent, "block");
     }
     if (pending?.move === "block") pending = null;
     ent.action = "block";
     if (usesStamina()) ent.stamDelay = 0.2;
-    recordMove(ent, "block");
   }
 
   function beginAttack(ent, heavy) {
@@ -430,8 +467,6 @@
     }
     pending = null;
     const move = heavy ? "heavy" : "attack";
-    ent.repeatedTool = ent.lastTool === "attack" || ent.lastTool === "heavy";
-    ent.lastTool = move;
     recordMove(ent, move);
     applyMomentum(ent, move);
     ent.action = "attack";
@@ -452,11 +487,13 @@
       ent.momentum = Math.max(0, ent.momentum - 18 * rate);
       hype = Math.max(0, hype - 4);
       floater(ent.x, ent.y - 28, "READABLE", "#ff6a7a");
-      enemy.readSpam = Math.min(3, enemy.readSpam + 1);
-      enemy.counterReady = Math.max(enemy.counterReady, 0.55);
+      if (aiEnabled) {
+        enemy.readSpam = Math.min(3, enemy.readSpam + 1);
+        enemy.counterReady = .55;
+      }
     } else if (same >= 2) {
       ent.momentum = Math.max(0, ent.momentum - 6 * rate);
-      enemy.readSpam = Math.min(3, enemy.readSpam + 0.5);
+      if (aiEnabled) enemy.readSpam = Math.min(3, enemy.readSpam + .5);
     } else {
       const gain = (move === "heavy" ? 14 : move === "dodge" || move === "block" ? 10 : 8) * rate;
       ent.momentum = Math.min(ent.momentumMax, ent.momentum + gain);
@@ -477,7 +514,7 @@
       target.actionT = 0;
       target.guarding = false;
       floater(target.x, target.y - 30, "POSTURE BREAK", "#2ef0e0");
-      setStatus("Finisher open — heavy attack", 1.6);
+      setStatus(target === player ? "Guard broken" : "Finisher open — heavy attack", 1.6);
       bump(0.1, 0.7);
       hype = Math.min(100, hype + 12);
     } else if (reason) {
@@ -509,13 +546,13 @@
     return Math.abs(angDiff(to, blocker.facing)) < 1.35;
   }
 
-  function damageMul(attacker) {
+  function damageMul(attacker, finisher) {
     let mul = 1;
     if (scheme === "C" && attacker === player) {
       mul += attacker.momentum / 100 * 0.85;
     }
     if (attacker.heavy) mul *= 1.55;
-    if (scheme === "A" && attacker.finisherOpen > 0 && attacker.heavy) mul *= 2.4;
+    if (finisher) mul *= 2.4;
     return mul;
   }
 
@@ -523,22 +560,21 @@
     try { motion?.impact?.(a, b, kind, power); } catch (err) { /* visual only */ }
   }
 
-  function hitTarget(attacker, target) {
+  function hitTarget(attacker, target, hit) {
     if (!target.alive || target.iFrames > 0) return;
+    if (hit && !inArc(attacker, target, hit.range, hit.arc)) return;
+    const heavy = hit ? hit.heavy : attacker.heavy;
+    const finisher = scheme === "A" && attacker === player && target.finisherOpen > 0 && heavy;
 
-    // Scheme A: hitting a raised guard builds their posture and can get you punished.
-    if (scheme === "A" && target.guarding && facingGuard(target, attacker)) {
+    // Shields block from the front in every scheme. Only A adds posture.
+    if (target === enemy && target.guarding && facingGuard(target, attacker)) {
       safeImpact(attacker, target, "guard", 0.9);
       bump(0.04, 0.25);
       burst(target.x, target.y - 10, "#9ad0ff", 7, 36);
       addPosture(target, attacker.heavy ? 22 : 14, "block");
       addPosture(attacker, attacker.heavy ? 8 : 12, "whiff-guard");
       floater(target.x, target.y - 24, "GUARDED", "#9ad0ff");
-      // Spam into guard → riposte.
-      if (attacker === player && recentSame(player, "attack") + recentSame(player, "heavy") >= 3) {
-        startEnemyPattern("riposte");
-        floater(target.x, target.y - 36, "PUNISH", "#ff2d4a");
-      }
+      if (opponent.id === "reply" || rapidSwings()) tryRiposte();
       return;
     }
 
@@ -564,14 +600,11 @@
     }
 
     // Momentum scheme: readable spam gets auto-countered.
-    if (scheme === "C" && target === enemy && enemy.counterReady > 0 && recentSame(player, player.lastMove) >= 3) {
-      enemy.counterReady = 0;
-      startEnemyPattern("riposte");
-      floater(enemy.x, enemy.y - 34, "READ YOU", "#ffe14a");
-      return;
-    }
+    if (scheme === "C" && target === enemy && enemy.counterReady > 0 &&
+        recentSame(player, player.lastMove) >= 3 && tryRiposte()) return;
 
-    const raw = Math.round(attacker.dmg * damageMul(attacker));
+    // Pattern damage already includes the weight of the weapon.
+    const raw = hit ? hit.dmg : Math.round(attacker.dmg * damageMul(attacker, finisher));
     let dmg = raw;
     if (target.action === "block" && facingGuard(target, attacker)) {
       const perfect = (time - target.blockStart) <= parryWindow();
@@ -580,6 +613,7 @@
         bump(tune.hitstopMs / 1000, 0.5);
         floater(target.x, target.y - 26, "PARRY", "#2ef0e0");
         attacker.hitstun = Math.max(attacker.hitstun, 0.35);
+        attacker.pattern = null;
         attacker.action = "hurt";
         attacker.actionT = 0;
         if (scheme === "B" && target === player) {
@@ -595,35 +629,39 @@
       }
       dmg = Math.max(1, Math.round(dmg * 0.28));
       if (usesStamina() && target === player) {
-        target.stam = Math.max(0, target.stam - (attacker.heavy ? 16 : 10));
+        target.stam = Math.max(0, target.stam - (heavy ? 16 : 10));
         if (target.stam <= 0) {
           target.guardLock = 0.55;
           target.action = "hurt";
           floater(target.x, target.y - 24, "GUARD BREAK", "#ff6a7a");
         }
       }
-      if (scheme === "A") addPosture(attacker, 12, "chip-block");
+      if (scheme === "C" && target === player) applyMomentum(target, "block");
       safeImpact(attacker, target, "guard", 0.7);
     } else {
-      safeImpact(attacker, target, "hit", attacker.heavy ? 1.2 : 0.85);
+      safeImpact(attacker, target, "hit", heavy ? 1.2 : 0.85);
     }
 
     target.hp = Math.max(0, target.hp - dmg);
     target.flash = 1;
     const ang = Math.atan2(target.y - attacker.y, target.x - attacker.x);
-    target.vx += Math.cos(ang) * (attacker.heavy ? 120 : 80);
-    target.vy += Math.sin(ang) * (attacker.heavy ? 120 : 80);
-    target.hitstun = Math.max(target.hitstun, attacker.heavy ? 0.28 : 0.14);
-    if (target.pattern && !target.broken) target.pattern = null;
-    floater(target.x, target.y - 20, String(dmg), attacker.heavy ? "#ffe14a" : "#f4efe6");
-    burst(target.x, target.y - 8, attacker.heavy ? "#ffe14a" : "#f4efe6", attacker.heavy ? 10 : 6, 40);
-    bump(tune.hitstopMs / 1000 * (attacker.heavy ? 1.35 : 1), attacker.heavy ? 0.55 : 0.32);
-    hype = Math.min(100, hype + (attacker.heavy ? 5 : 3));
+    const knockback = hit?.knockback ?? (heavy ? 120 : 80);
+    target.vx += Math.cos(ang) * knockback;
+    target.vy += Math.sin(ang) * knockback;
+    target.hitstun = Math.max(target.hitstun, heavy ? 0.28 : 0.14);
+    if (target.pattern && !target.broken) {
+      target.pattern = null;
+      target.guarding = target.parryOpen = false;
+    }
+    floater(target.x, target.y - 20, String(dmg), heavy ? "#ffe14a" : "#f4efe6");
+    burst(target.x, target.y - 8, heavy ? "#ffe14a" : "#f4efe6", heavy ? 10 : 6, 40);
+    bump(tune.hitstopMs / 1000 * (heavy ? 1.35 : 1), heavy ? 0.55 : 0.32);
+    hype = Math.min(100, hype + (heavy ? 5 : 3));
 
     if (scheme === "A") {
-      addPosture(target, attacker.heavy ? 18 : 10, "hit");
-      if (attacker.finisherOpen > 0 && attacker.heavy) {
-        attacker.finisherOpen = 0;
+      addPosture(target, heavy ? 18 : 10, "hit");
+      if (finisher) {
+        target.finisherOpen = 0;
         target.hp = Math.max(0, target.hp - 18);
         floater(target.x, target.y - 38, "FINISHER", "#ff3db8");
         bump(0.12, 0.85);
@@ -704,9 +742,13 @@
     if (player.staggered > 0 || player.hitstun > 0) {
       player.action = "hurt";
       player.actionT += dt;
-      if (player.hitstun <= 0 && player.staggered <= 0) player.action = "none";
       return;
     }
+    if (player.broken) {
+      player.broken = false;
+      player.posture = 0;
+    }
+    if (player.action === "hurt" && !player.guardLock) player.action = "none";
 
     if (player.action === "dodge") {
       const dur = 0.28;
@@ -752,9 +794,6 @@
           floater(player.x, player.y - 22, "GUARD BREAK", "#ff6a7a");
         }
       }
-      if (scheme === "A" && enemy.parryOpen) {
-        // Holding early is soft; a fresh press inside the window is the parry.
-      }
     } else {
       if (player.action === "block") player.action = "none";
       applyMove(player, inp, dt, 1);
@@ -770,160 +809,127 @@
     }
   }
 
-  /* ---------- enemy AI (spam-punishing dummy) ---------- */
-  const PATTERNS = {
-    swing: {
-      id: "swing",
-      phases: [
-        { t: 0.42, tag: "windup", flare: 0.16, track: 0.28, telegraph: true },
-        { t: 0.12, tag: "strike", hit: { range: 32, arc: 1.4, dmg: 12, heavy: false } },
-        { t: 0.34, tag: "recover" },
-      ],
-    },
-    heavy: {
-      id: "heavy",
-      phases: [
-        { t: 0.62, tag: "windup", flare: 0.2, track: 0.4, telegraph: true },
-        { t: 0.14, tag: "strike", hit: { range: 36, arc: 1.6, dmg: 20, heavy: true } },
-        { t: 0.46, tag: "recover" },
-      ],
-    },
-    guard: {
-      id: "guard",
-      phases: [
-        { t: 0.2, tag: "windup", guardRaise: true },
-        { t: 0.95, tag: "guard" },
-        { t: 0.2, tag: "recover" },
-      ],
-    },
-    riposte: {
-      id: "riposte",
-      phases: [
-        { t: 0.12, tag: "windup", flare: 0.12, cock: true },
-        { t: 0.1, tag: "strike", hit: { range: 34, arc: 1.5, dmg: 16, heavy: false } },
-        { t: 0.28, tag: "recover" },
-      ],
-    },
-  };
-
+  /* ---------- prisoner AI ---------- */
   function startEnemyPattern(id) {
-    const src = PATTERNS[id];
-    if (!src || !enemy.alive) return;
-    enemy.pattern = {
-      id: src.id,
-      phases: src.phases.map((p) => Object.assign({}, p, { hit: p.hit ? Object.assign({}, p.hit) : null })),
-    };
-    enemy.phase = 0;
-    enemy.phaseT = 0;
-    enemy.phaseEntered = false;
-    enemy.didHit = false;
-    enemy.parryOpen = false;
-    enemy.thinkT = 0.15;
+    const e = enemy;
+    if (!aiEnabled || !e.alive || e.staggered > 0 || e.hitstun > 0 || e.broken) return false;
+    e.pattern = { id, phases: patterns[id] };
+    e.phase = e.phaseT = 0;
+    e.phaseEntered = e.parryOpen = e.guarding = false;
+    if (id === "circle") e.stepSide *= -1;
+    return true;
+  }
+
+  function rapidSwings() {
+    return player.swings.length >= 3 && time - player.swings.at(-3) < 1.15;
+  }
+
+  function tryRiposte() {
+    if (enemy.reactCd > 0 || !startEnemyPattern("riposte")) return false;
+    enemy.reactCd = 2.5;
+    enemy.counterReady = 0;
+    return true;
   }
 
   function tickEnemyPattern(dt) {
     const e = enemy;
-    if (!e.pattern) return;
     const pat = e.pattern;
     const ph = pat.phases[e.phase];
-    if (!ph) { e.pattern = null; return; }
+    e.guarding = ph.tag === "guard";
     if (!e.phaseEntered) {
       e.phaseEntered = true;
-      if (ph.guardRaise || ph.tag === "guard") e.guarding = true;
-      if (ph.tag === "strike" && ph.hit && !ph.hit.persist) {
-        e.didHit = true;
-        if (player.alive) hitTarget(e, player);
+      if (ph.tag === "strike") {
+        hitTarget(e, player, ph.hit);
+        if (e.pattern !== pat) return; // Parry or posture break interrupted the move.
       }
     }
-    if (ph.tag === "windup" && e.phaseT < (ph.track ?? 0)) {
+
+    // Once a weapon is committed, the player can step out of its line.
+    const remain = ph.t - e.phaseT;
+    if (ph.tag === "side" || (ph.tag === "windup" && e.phaseT < ph.track)) {
       e.facing = Math.atan2(player.y - e.y, player.x - e.x);
     }
-    if (ph.tag === "guard") e.guarding = true;
-    const remain = ph.t - e.phaseT;
-    e.parryOpen = !!(ph.tag === "windup" && ph.flare && remain <= ph.flare);
+    e.parryOpen = ph.tag === "windup" && remain <= ph.flare;
+    if (ph.tag === "back" || ph.tag === "side") {
+      const turn = ph.tag === "side" ? e.stepSide * Math.PI / 2 : Math.PI;
+      const dir = e.facing + turn;
+      applyMove(e, { mx: Math.cos(dir), my: Math.sin(dir) }, Math.min(dt, remain), ph.speed / e.speed);
+    } else if (ph.tag === "windup" && ph.step) {
+      // Only the part of this frame inside the final flash counts toward a lunge.
+      const travelT = Math.max(0, Math.min(ph.flare, remain) - Math.max(0, remain - dt));
+      const amt = Math.min(ph.step * travelT / ph.flare, Math.max(0, dist(e, player) - 15));
+      tryMove(e, Math.cos(e.facing) * amt, Math.sin(e.facing) * amt);
+    }
+
     e.phaseT += dt;
     if (e.phaseT >= ph.t) {
-      e.phase += 1;
+      e.phase++;
       e.phaseT = 0;
-      e.phaseEntered = false;
-      e.didHit = false;
-      e.parryOpen = false;
-      if (ph.tag === "guard" || ph.guardRaise) e.guarding = false;
+      e.phaseEntered = e.guarding = e.parryOpen = false;
       if (e.phase >= pat.phases.length) {
         e.pattern = null;
-        e.guarding = false;
-        e.thinkT = 0.22 / tune.aiAggression;
+        e.thinkT = opponent.pause / tune.aiAggression;
       }
     }
-  }
-
-  function chooseEnemyAction() {
-    const d = dist(enemy, player);
-    const swings = player.swings.filter((t) => time - t < 1.15).length;
-    const same = Math.max(recentSame(player, "attack"), recentSame(player, "heavy"));
-    const agg = tune.aiAggression;
-
-    // Obvious spam → guard or riposte so scheme differences read clearly.
-    if (swings >= 3 || same >= 3 || player.repeatedTool) {
-      enemy.readSpam = Math.min(3, enemy.readSpam + 1);
-      if (d < 40) return Math.random() < 0.55 * agg ? "riposte" : "guard";
-      return "guard";
-    }
-    if (player.action === "attack" && d < 36 && player.actionT < windup()) {
-      if (Math.random() < 0.45 * agg) return "guard";
-    }
-    if (d > 40) return "approach";
-    if (d < 18) return Math.random() < 0.4 ? "swing" : "space";
-    if (Math.random() < 0.18 * agg) return "heavy";
-    return "swing";
   }
 
   function stepEnemy(dt) {
     const e = enemy;
+    e.moving = false;
     e.flash = Math.max(0, e.flash - dt * 7);
     e.hitstun = Math.max(0, e.hitstun - dt);
     e.staggered = Math.max(0, e.staggered - dt);
     e.iFrames = Math.max(0, e.iFrames - dt);
     e.finisherOpen = Math.max(0, e.finisherOpen - dt);
     e.counterReady = Math.max(0, e.counterReady - dt);
-    e.vx *= Math.pow(0.02, dt);
-    e.vy *= Math.pow(0.02, dt);
+    e.reactCd = Math.max(0, e.reactCd - dt);
+    e.readSpam = Math.max(0, e.readSpam - dt * .55);
+    e.vx *= Math.pow(.02, dt);
+    e.vy *= Math.pow(.02, dt);
     tryMove(e, e.vx * dt, e.vy * dt);
-    if (scheme === "A" && e.posture > 0 && !e.broken && e.action !== "block" && !e.guarding) {
+    if (scheme === "A" && !e.broken && !e.guarding) {
       e.posture = Math.max(0, e.posture - dt * 6);
     }
     if (e.broken && e.staggered <= 0) {
       e.broken = false;
       e.posture = 0;
     }
-    if (!e.alive || !aiEnabled) return;
+    if (!e.alive) return;
     if (e.staggered > 0 || e.hitstun > 0) {
       e.action = "hurt";
       return;
     }
+    e.action = "none";
+    if (!aiEnabled) return;
     if (e.pattern) {
       tickEnemyPattern(dt);
       return;
     }
-    e.guarding = false;
+    if (!player.alive) return;
     const dx = player.x - e.x;
     const dy = player.y - e.y;
-    const d = Math.hypot(dx, dy) || 1;
+    const d = Math.hypot(dx, dy);
     e.facing = Math.atan2(dy, dx);
     e.thinkT -= dt;
-    const prefer = 28;
-    if (d > prefer + 4) tryMove(e, (dx / d) * e.speed * dt, (dy / d) * e.speed * dt);
-    else if (d < prefer - 14) tryMove(e, (-dx / d) * e.speed * 0.7 * dt, (-dy / d) * e.speed * 0.7 * dt);
-
-    if (e.thinkT > 0) return;
-    const choice = chooseEnemyAction();
-    if (choice === "approach") e.thinkT = 0.2;
-    else if (choice === "space") {
-      tryMove(e, (-dy / d) * e.speed * 0.4, (dx / d) * e.speed * 0.4);
-      e.thinkT = 0.25;
-    } else {
-      startEnemyPattern(choice);
+    if (d > opponent.distance + 2) {
+      applyMove(e, { mx: dx, my: dy }, dt, 1);
+      return;
     }
+    if (d < 16) applyMove(e, { mx: -dx, my: -dy }, dt, .7);
+    if (e.thinkT > 0) return;
+
+    // A short-lived response to rapid attacks, never a permanent change of style.
+    if (d <= 32 && rapidSwings() && e.reactCd <= 0) {
+      if (opponent.gear === "shield") {
+        startEnemyPattern("guard");
+        e.reactCd = 1.4;
+      } else {
+        tryRiposte();
+      }
+      return;
+    }
+    startEnemyPattern(opponent.cycle[e.cycle]);
+    e.cycle = (e.cycle + 1) % opponent.cycle.length;
   }
 
   function stepWorld(dt) {
@@ -950,7 +956,6 @@
     $("ehp-fill").style.transform = "scaleX(" + ehp + ")";
     $("hype-value").textContent = String(Math.round(hype));
     $("status-tag").textContent = statusText;
-    $("foe-name").textContent = aiEnabled ? "Sparring AI" : "Dummy";
 
     let pLabel = "—", eLabel = "—", pVal = 0, eVal = 0;
     if (scheme === "A") {
@@ -960,7 +965,7 @@
     } else if (scheme === "B") {
       pLabel = "STAMINA"; eLabel = "GUARD";
       pVal = player.stam / player.stamMax;
-      eVal = enemy.guarding || enemy.pattern?.id === "guard" ? 1 : enemy.posture / 100;
+      eVal = enemy.guarding ? 1 : 0;
     } else {
       pLabel = "MOMENTUM"; eLabel = "READ";
       pVal = player.momentum / player.momentumMax;
@@ -987,7 +992,13 @@
       return art?.get?.("hero") ? "hero" : null;
     }
     const ph = ent.pattern?.phases?.[ent.phase];
-    if (ph?.tag === "strike" && art?.get?.(ent.kind + "Strike")) return ent.kind + "Strike";
+    let pose = "";
+    if (!ent.alive) pose = "Down";
+    else if (ent.action === "hurt" || ent.hitstun > 0) pose = "Hurt";
+    else if (ph?.tag === "strike") pose = "Strike";
+    else if (ph?.tag === "windup") pose = "Load";
+    else if (ent.moving) pose = Math.floor(ent.walked / 8) % 2 ? "Run" : "Pass";
+    if (pose && art?.get?.(ent.kind + pose)) return ent.kind + pose;
     if (art?.get?.(ent.kind)) return ent.kind;
     return art?.get?.("enemyFast") ? "enemyFast" : null;
   }
@@ -1025,6 +1036,7 @@
         tint: ent.staggered > 0 ? "#2ef0e0" : null,
         tintAlpha: ent.staggered > 0 ? 0.2 : 0,
       });
+      if (!isPlayer) window.drawLabGear(g, key, ent.x, ent.y + bob, faceRight, opponent.gear, ent.guarding);
     } else if (window.GS_SPRITES) {
       window.GS_SPRITES.draw(g, isPlayer ? "hero" : "prisoner", ent.x, ent.y + bob, {
         scale: 2,
@@ -1036,6 +1048,19 @@
       g.beginPath();
       g.arc(ent.x, ent.y - 8, ent.r, 0, Math.PI * 2);
       g.fill();
+    }
+
+    const strike = ent.pattern?.phases[ent.phase];
+    if (strike?.tag === "strike") {
+      const { range, arc, heavy } = strike.hit;
+      g.save();
+      g.globalAlpha = .62 * (1 - ent.phaseT / strike.t);
+      g.strokeStyle = heavy ? "#ffe14a" : "#f4efe6";
+      g.lineWidth = heavy ? 1.3 : .8;
+      g.beginPath();
+      g.arc(ent.x, ent.y - 8, range, ent.facing - arc / 2, ent.facing + arc / 2);
+      g.stroke();
+      g.restore();
     }
 
     // Guard ring / posture flash
@@ -1146,7 +1171,12 @@
 
   function bindInput() {
     window.addEventListener("keydown", (e) => {
-      if (e.repeat) return;
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target?.tagName === "SELECT") return;
+      if (e.code === "BracketLeft" || e.code === "BracketRight") {
+        cycleOpponent(e.code === "BracketLeft" ? -1 : 1);
+        e.preventDefault();
+        return;
+      }
       key[e.code] = true;
       if (e.code === "Digit1" || e.code === "Numpad1") { setScheme("A"); e.preventDefault(); }
       if (e.code === "Digit2" || e.code === "Numpad2") { setScheme("B"); e.preventDefault(); }
@@ -1161,6 +1191,7 @@
     window.addEventListener("keyup", (e) => { delete key[e.code]; });
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("pointerdown", (e) => {
+      canvas.focus?.();
       canvas.setPointerCapture?.(e.pointerId);
       const w = canvasToWorld(e.clientX, e.clientY);
       mouse.wx = w.x; mouse.wy = w.y; mouse.aimOk = true;
@@ -1195,12 +1226,21 @@
     document.querySelectorAll(".scheme-switch button").forEach((btn) => {
       btn.addEventListener("click", () => setScheme(btn.dataset.scheme));
     });
-    $("btn-reset").addEventListener("click", resetFight);
-    $("btn-dummy").addEventListener("click", () => {
-      aiEnabled = !aiEnabled;
-      setStatus(aiEnabled ? "AI on" : "Dummy (no AI)", 1);
-      $("btn-dummy").textContent = aiEnabled ? "Toggle AI" : "AI paused";
+    const select = $("prisoner-select");
+    roster.forEach((entry) => {
+      const option = document.createElement("option");
+      option.value = entry.id;
+      option.textContent = entry.label + " · " + gearNames[entry.gear];
+      select.append(option);
     });
+    select.addEventListener("change", () => {
+      selectOpponent(select.value);
+      select.blur();
+    });
+    $("prisoner-prev").addEventListener("click", () => cycleOpponent(-1));
+    $("prisoner-next").addEventListener("click", () => cycleOpponent(1));
+    $("btn-reset").addEventListener("click", resetFight);
+    $("btn-dummy").addEventListener("click", () => setAi(!aiEnabled));
     const map = {
       "t-buffer": "bufferMs",
       "t-windup": "windupMs",
@@ -1228,6 +1268,9 @@
 
   // Test / debug surface — no career hooks.
   window.__COMBAT_LAB__ = {
+    get opponents() { return roster; },
+    get opponent() { return opponent; },
+    selectOpponent,
     get scheme() { return scheme; },
     setScheme,
     resetFight,
@@ -1237,7 +1280,7 @@
     get hype() { return hype; },
     get latencyMs() { return lastLatencyMs; },
     get aiEnabled() { return aiEnabled; },
-    setAi(v) { aiEnabled = !!v; },
+    setAi,
     hints: HINTS,
     // Prove we never touch career keys from this page.
     saveKeysTouched: () => {

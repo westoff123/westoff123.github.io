@@ -4,6 +4,55 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
+async function checkPrisoners(page) {
+  const picker = page.locator("#prisoner-select");
+  const roster = await page.evaluate(() => __COMBAT_LAB__.opponents.map(({ id, label }) => ({ id, label })));
+  assert.equal(new Set(roster.map(p => p.id)).size, 10);
+  assert.equal(new Set(roster.map(p => p.label)).size, 10);
+  assert.deepEqual(await picker.locator("option").evaluateAll(opts => opts.map(o => o.value)), roster.map(p => p.id));
+
+  async function selected({ id, label }, scheme) {
+    await page.waitForFunction(text => document.getElementById("foe-name").textContent.includes(text), label);
+    assert.equal(await picker.inputValue(), id);
+    assert.deepEqual(await page.evaluate(() => [__COMBAT_LAB__.opponent.id, __COMBAT_LAB__.scheme]), [id, scheme]);
+  }
+
+  for (const [key, scheme] of [["1", "A"], ["2", "B"], ["3", "C"]]) {
+    const prior = await picker.inputValue();
+    await page.keyboard.press(key);
+    await selected(roster.find(p => p.id === prior), scheme);
+    for (const prisoner of roster) {
+      await picker.selectOption(prisoner.id);
+      await selected(prisoner, scheme);
+    }
+  }
+
+  await page.click("#prisoner-prev");
+  await selected(roster[8], "C");
+  await page.click("#prisoner-next");
+  await selected(roster[9], "C");
+  await page.keyboard.press("[");
+  await selected(roster[8], "C");
+  await page.keyboard.press("]");
+  await selected(roster[9], "C");
+
+  await page.evaluate(() => {
+    __COMBAT_LAB__.enemy.hp = 17;
+    __COMBAT_LAB__.player.hp = 29;
+  });
+  await page.keyboard.press("r");
+  await selected(roster[9], "C");
+  assert.ok(await page.evaluate(() => {
+    const { enemy, player } = __COMBAT_LAB__;
+    return player.hp === player.hpMax && enemy.hp === enemy.hpMax;
+  }));
+  await page.click("#btn-dummy");
+  await page.waitForFunction(() => !__COMBAT_LAB__.aiEnabled && document.getElementById("foe-name").textContent === "Dummy");
+  await page.click("#btn-dummy");
+  await selected(roster[9], "C");
+  assert.ok(await page.evaluate(() => __COMBAT_LAB__.aiEnabled));
+}
+
 test("Combat lab loads, switches schemes, and ignores career saves", async (t) => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || "/usr/local/bin/google-chrome",
@@ -88,6 +137,8 @@ test("Combat lab loads, switches schemes, and ignores career saves", async (t) =
     __COMBAT_LAB__.scheme,
   ]);
   assert.deepEqual(reset, [100, 100, "A"]);
+
+  await t.test("all ten prisoners support all three schemes, cycling, reset and dummy mode", () => checkPrisoners(page));
 
   const saves = await page.evaluate(() => ({
     run: localStorage.getItem("gs-run-v2"),
