@@ -3,291 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101012">
-<title>Easton’s Games · Rome Wants Blood, Odd Duck and Pocket Rivals</title>
-<meta name="description" content="Fight for freedom in Rome Wants Blood, bluff with friends in Odd Duck or challenge a friend in six two-player phone games in Pocket Rivals.">
+<meta name="theme-color" content="#120b19">
+<title>Easton’s Games · Rome Wants Blood</title>
+<meta name="description" content="Rome doesn’t know your name. Fight for freedom in Rome Wants Blood — an early-build gladiator career from Easton’s Games.">
 <link rel="icon" href="eastons-zine/assets/pad.svg">
-<link rel="stylesheet" href="eastons-zine/zine.css?v=smith-armory">
-<link rel="stylesheet" href="eastons-zine/comic.css?v=sunday-03">
-<link rel="stylesheet" href="eastons-zine/party.css">
-<link rel="stylesheet" href="eastons-zine/rivals.css">
-<script defer src="eastons-zine/menu.js"></script>
-<script defer src="eastons-zine/stands.js"></script>
+<link rel="stylesheet" href="eastons-zine/poster.css?v=poster-01">
+<script defer src="eastons-zine/stands.js?v=poster-01"></script>
+<script defer src="eastons-zine/poster.js?v=poster-01"></script>
 </head>
-<body>
-<a href="#lineup" class="skip">Skip to game</a>
-<header>
-  <div class="wrap top">
-    <a class="brand" href="./" aria-label="Easton’s Games home"><img src="eastons-zine/assets/pad.svg" alt=""><span>Easton’s <em>Games</em></span></a>
-    <button id="toggle" type="button" aria-expanded="false" aria-controls="nav" hidden>Menu <svg width="19" height="15" viewBox="0 0 19 15" aria-hidden="true"><path d="M0 2h19M0 8h19M4 14h15" stroke="currentColor" stroke-width="2"/></svg></button>
-    <nav aria-label="Main" id="nav">
-      <a href="#lineup" aria-current="page">Play</a>
-      <a class="duck-link" href="odd-duck/"><img src="odd-duck/duck.svg" alt="" width="23" height="21"> Odd Duck</a>
-      <a class="rivals-link" href="pocket-rivals/">Pocket Rivals</a>
-      <a href="comic.html">Comic</a>
-      <a href="gladiator/lab.html">Combat Lab <span class="nav-tag">prototype</span></a>
-      <a href="#seats">The Six Seats</a>
-      <a href="#crowd">The Stands</a>
-      <a href="gladiator/feedback.html">Feedback <svg viewBox="0 0 15 15" width="14" height="14" aria-hidden="true"><path d="M2 13L13 2M3 2h10v10" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></a>
-    </nav>
-  </div>
-</header>
+<body class="poster" id="top">
+<a href="#game" class="skip">Skip to the game</a>
+
 <main>
-<div class="phone-games">
-  <a class="party-shortcut" href="odd-duck/"><img src="odd-duck/duck.svg" alt="" width="28" height="26"><div>Odd Duck <span>3–12 players →</span></div></a>
-  <a class="rivals-shortcut" href="pocket-rivals/"><img src="pocket-rivals/cup.svg" alt="" width="42" height="27"><div>Pocket Rivals <span>2 players →</span></div></a>
+<section class="hero" aria-labelledby="title">
+<header>
+  <a class="brand" href="./" aria-label="Easton’s Games home"><img src="eastons-zine/assets/pad.svg" alt="" width="27" height="27">Easton’s Games</a>
+  <nav aria-label="Main">
+    <a href="#game">The Game</a>
+    <a href="#crowd">The Stands</a>
+    <a href="comic.html">Comic</a>
+    <a href="gladiator/">Play</a>
+  </nav>
+</header>
+
+<div class="art" id="arena-art">
+  <picture>
+    <source type="image/webp" srcset="eastons-zine/assets/hero-arena.webp?v=poster-01">
+    <img src="eastons-zine/assets/hero-arena.jpg?v=poster-01" width="1280" height="720" alt="A wide Roman colosseum at dusk. One tiny prisoner stands alone in the sand, surrounded by a vast crowd, beneath a high golden imperial box.">
+  </picture>
+  <button class="hotspot shackle" type="button" aria-label="Something half-buried in the sand" data-toy="shackle"></button>
+  <button class="hotspot chair" type="button" aria-label="Look up at the imperial box" data-toy="chair"></button>
+  <button class="hotspot prisoner" type="button" aria-label="Judge the prisoner" data-toy="prisoner" aria-expanded="false" aria-controls="verdict-panel"></button>
+  <div class="secret-note" id="toy-note" role="status" hidden></div>
+  <div class="verdict-panel" id="verdict-panel" hidden>
+    <p>How does the crowd call it?</p>
+    <div class="verdict-moves" role="group" aria-label="Crowd verdict">
+      <button type="button" data-vote="up">Thumbs up</button>
+      <button type="button" data-vote="down">Thumbs down</button>
+    </div>
+  </div>
+  <div class="sand-toys" aria-label="Toss into the sand">
+    <button type="button" data-toss="coin">Toss a coin</button>
+    <button type="button" data-toss="rose">Toss a rose</button>
+    <span class="bet" id="bet-line" aria-live="polite">Bets in the sand: 0</span>
+  </div>
 </div>
-<section class="cover" id="lineup" aria-labelledby="title">
-  <div class="wrap layout">
-    <div class="lead">
-      <div class="tag">Early build · Prototype</div>
-      <h1 id="title"><span>Rome Wants</span> <img src="eastons-zine/assets/blood.svg" alt="Blood" width="431" height="150"></h1>
-      <p>They paid to see you die. Make them chant your name.</p>
-      <p class="build-note" role="status"><b>Early build.</b> What you play today is a mock-up — the main game is still being forged.</p>
-      <div class="actions">
-        <a class="play" href="gladiator/" aria-label="Play Rome Wants Blood now"><svg width="19" viewBox="0 0 18 20" fill="currentColor" aria-hidden="true"><path d="M1 0h3v2h4v2h3v2h3v2h3v4h-3v2h-3v2H8v2H4v2H1z"/></svg>Play now</a>
-        <a class="ghost comic-ghost" href="comic.html">Read the Comic</a>
-        <div class="platform"><svg viewBox="0 0 44 24" width="43" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 2h24v15H2zM14 17v5M8 22h12M32 3h10v19H32zM36 19h2"/></g></svg><span>Desktop · Keyboard &amp; mouse</span></div>
+
+<div class="hero-band">
+  <div class="band-main">
+    <h1 id="title">Rome Wants <em>Blood</em></h1>
+    <div class="band-action">
+      <p class="tagline">Rome doesn’t know your name.</p>
+      <div class="action-line">
+        <a class="play" href="gladiator/" aria-label="Play Rome Wants Blood now">Play now <span class="arrow" aria-hidden="true">→</span></a>
+        <div class="secondary">
+          <a href="comic.html">Comic</a>
+          <a href="gladiator/lab.html">Combat Lab</a>
+          <a href="gladiator/feedback.html">Feedback</a>
+        </div>
       </div>
     </div>
-    <figure class="poster">
-      <div class="print"><img src="eastons-zine/assets/arena.webp" width="1536" height="1024" alt="Cover art of a silver-haired gladiator in spiked armor facing the crowd in a torchlit arena."></div>
-      <span class="tape"></span>
-      <figcaption class="sticker">
-        <div><span class="rating" aria-label="One star out of five">★☆☆☆☆</span><strong>“This is unfair.”</strong><span>– Brandon</span></div>
-      </figcaption>
-    </figure>
   </div>
-</section>
-<aside class="bulletin">
-  <div class="wrap">
-    <b><svg viewBox="0 0 14 19" aria-hidden="true"><path fill="currentColor" d="M7 0h7L8 7h6L2 19l3-9H0z"/></svg>Breaking</b>
-    <span>Smith &amp; Armory overhauled. Eight fighting styles. Named Steel for every rival fate. Rome still wants blood.</span>
-    <i aria-hidden="true"></i>
+  <div class="band-bottom">
+    <p class="build"><b>Early build.</b> What you play today is a mock-up — the main game is still being forged.</p>
+    <span class="platform">Desktop · Keyboard &amp; mouse</span>
   </div>
-</aside>
-
-<section id="odd-duck" class="party" aria-labelledby="party-title">
-  <div class="wrap">
-    <div class="party-info">
-      <div class="tag">Game 02 · Party game · 3–12 players</div>
-      <h2 id="party-title"><img src="odd-duck/logo.svg" alt="Odd Duck" width="885" height="198"></h2>
-      <p>Everyone sees the category. The imposter has to bluff without the secret word. Take turns giving clues and vote for the odd duck.</p>
-      <div class="actions">
-        <a class="play" href="odd-duck/">Play Odd Duck →</a>
-        <span class="platform">Join on your phones<br>or pass one around</span>
-      </div>
-    </div>
-    <img class="pond-flock" src="odd-duck/flock.svg" alt="Two ducks side-eye a third in a suspicious disguise." width="600" height="308">
-  </div>
+</div>
 </section>
 
-<section id="pocket-rivals" aria-labelledby="rivals-title">
-  <div class="wrap">
-    <h2 id="rivals-title"><img src="pocket-rivals/rivals.svg" alt="Pocket Rivals" width="960" height="350"></h2>
+<section class="intro" id="game" aria-labelledby="intro-title">
+  <div class="wrap intro-grid">
     <div>
-      <div class="tag">Game 03 · Arcade · 2 players</div>
-      <p>Send a puck flying onto your friend’s phone or race them over hurdles. Choose from six duels or try the Shuffle Cup. First to three wins.</p>
-      <div class="actions">
-        <a class="play" href="pocket-rivals/">Play Pocket Rivals →</a>
-        <span class="platform">Two phones<br>or share one</span>
+      <p class="eyebrow">Enter the pit</p>
+      <h2 id="intro-title">Every death<br>leaves a mark.</h2>
+      <p class="copy">Your prisoner dies in the sand. The Brotherhood remembers. Fallen rivals stay dead and new champions take their Seats.</p>
+      <p class="copy">Spare or execute your rivals. Both choices pay off, and both haunt the district.</p>
+      <a class="quiet-link" href="gladiator/">Enter the arena →</a>
+      <div class="ledger">
+        <button type="button" id="ledger-stamp">Lanista ledger</button>
+        <p class="ledger-out" id="ledger-out" role="status" aria-live="polite">Names are for the sand.</p>
       </div>
     </div>
-  </div>
-</section>
-
-<aside class="comic-teaser" aria-labelledby="comic-teaser-title">
-  <div class="wrap teaser-row">
-    <img class="thumb" src="eastons-zine/assets/comic/rome-wants-blood-05.png?v=1" width="192" height="192" alt="Rome Wants Blood Sunday comic strip preview: New Year, New Prisoner!">
-    <div class="teaser-copy">
-      <span class="eyebrow">Free Sunday comics · Strips #1–#3</span>
-      <h2 id="comic-teaser-title">Newest: New Year, New Prisoner!</h2>
-      <p>Three bright Colosseum funnies — Strip #1 “New Prisoner, New Season!”, Strip #2 “You Made the Playoffs!”, and newest Strip #3 “New Year, New Prisoner!” — party hats, playoffs, and no freedom in sight.</p>
+    <div class="gallery">
+      <img class="gallery-main" id="gallery-image" src="eastons-zine/assets/shot-arena.webp" width="1280" height="800" alt="Torchlit arena combat against Sabina.">
+      <div class="gallery-tabs" role="group" aria-label="Choose a game screenshot">
+        <button type="button" data-src="eastons-zine/assets/shot-arena.webp" data-caption="Arena Combat — dodge the Needle, feed the Crowd Hype." aria-pressed="true">Arena</button>
+        <button type="button" data-src="eastons-zine/assets/shot-barracks.webp" data-caption="The Prisoner Barracks — six stations, one Brotherhood." aria-pressed="false">Barracks</button>
+        <button type="button" data-src="eastons-zine/assets/shot-blood-games.webp" data-caption="The Blood Games — thumbs down. Rome wants a body." aria-pressed="false">Blood Games</button>
+      </div>
+      <p class="gallery-caption" id="gallery-caption" aria-live="polite">Arena Combat — dodge the Needle, feed the Crowd Hype.</p>
     </div>
-    <a class="play" href="comic.html">Open the Comics →</a>
-  </div>
-</aside>
-
-<section class="ink" id="features" aria-labelledby="features-title">
-  <div class="wrap">
-    <div class="row light"><h2 id="features-title">Why Rome Wants Blood</h2><span>Four reasons to enter</span></div>
-    <ul class="pitch">
-      <li>
-        <h3>Every Death Leaves a Mark</h3>
-        <p>Your prisoner dies in the sand. The Brotherhood remembers. Fallen rivals stay dead and new champions take their Seats.</p>
-      </li>
-      <li>
-        <h3>Brutal Directional Combat</h3>
-        <p>Eight fighting styles, weapon refits, and rival Named Steel—plus directional dodges, perfect blocks, ripostes, and Crowd Hype that feeds gifts or Blood.</p>
-      </li>
-      <li>
-        <h3>The Blood Games</h3>
-        <p>Spare or execute your rivals. Both choices pay off, and both haunt the district.</p>
-      </li>
-      <li>
-        <h3>A Five-Act Conspiracy</h3>
-        <p>Forge, Clinic, Tavern, rigged bets, and a secret sitting in the High Box.</p>
-      </li>
-    </ul>
   </div>
 </section>
 
-<section class="paper shots" id="screenshots" aria-labelledby="shots-title">
-  <div class="wrap">
-    <div class="row"><h2 id="shots-title">In the Pit</h2><span>Real captures</span></div>
-    <p class="dek-line">Four frames from a live run. No staged renders. No mercy for the camera.</p>
-    <ul class="gallery">
-      <li>
-        <figure>
-          <img src="eastons-zine/assets/shot-arena.webp" width="1280" height="800" loading="lazy" alt="Torchlit arena combat against Sabina with directional attack cones, Crowd Hype HUD, and mid-fight dare timer.">
-          <figcaption>Arena Combat — dodge the Needle, feed the Crowd Hype.</figcaption>
-        </figure>
-      </li>
-      <li>
-        <figure>
-          <img src="eastons-zine/assets/shot-barracks.webp" width="1168" height="744" loading="lazy" alt="Illustrated Prisoner Barracks hub with six stations: Fallen Wall, Armory, Training Yard, Conspiracy Board, Brotherhood Chest, and Journal.">
-          <figcaption>The Prisoner Barracks — six stations, one Brotherhood.</figcaption>
-        </figure>
-      </li>
-      <li>
-        <figure>
-          <img src="eastons-zine/assets/shot-blood-games.webp" width="1280" height="800" loading="lazy" alt="Crowd verdict overlay reading Blood after a victory, with the defeated rival on the arena floor.">
-          <figcaption>The Blood Games — thumbs down. Rome wants a body.</figcaption>
-        </figure>
-      </li>
-      <li>
-        <figure>
-          <img src="eastons-zine/assets/shot-district.webp" width="1280" height="800" loading="lazy" alt="High Box dialogue with the Leader of Rome revealing a scarred palm after removing a gilded glove.">
-          <figcaption>The High Box — the Chair never claps. He watches.</figcaption>
-        </figure>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<section class="ink seats" id="seats" aria-labelledby="seats-title">
-  <div class="wrap">
-    <div class="row light"><h2 id="seats-title">The Six Seats of Rome</h2><span>Original rivals</span></div>
-    <p class="dek-line light">Six Seats. Every death is permanent—and Rome always finds a replacement.</p>
-    <ul class="roster">
-      <li>
-        <img src="gladiator/assets/portraits/sabina.webp" width="256" height="256" loading="lazy" alt="Portrait of Sabina">
-        <div>
-          <h3>Sabina</h3>
-          <span class="epithet">The Needle</span>
-          <p>Fast, dry, fighting for her family’s house.</p>
-        </div>
-      </li>
-      <li>
-        <img src="gladiator/assets/portraits/titus.webp" width="256" height="256" loading="lazy" alt="Portrait of Titus">
-        <div>
-          <h3>Titus</h3>
-          <span class="epithet">The Rat</span>
-          <p>Scrappy street kid gunning for your rung.</p>
-        </div>
-      </li>
-      <li>
-        <img src="gladiator/assets/portraits/decimus.webp" width="256" height="256" loading="lazy" alt="Portrait of Decimus">
-        <div>
-          <h3>Decimus</h3>
-          <span class="epithet">The Iron Wall</span>
-          <p>Scarred old veteran who wants a clean exit.</p>
-        </div>
-      </li>
-      <li>
-        <img src="gladiator/assets/portraits/quintus.webp" width="256" height="256" loading="lazy" alt="Portrait of Quintus">
-        <div>
-          <h3>Quintus</h3>
-          <span class="epithet">The Architect</span>
-          <p>Geometry fighter who reads every guard.</p>
-        </div>
-      </li>
-      <li>
-        <img src="gladiator/assets/portraits/drusus.webp" width="256" height="256" loading="lazy" alt="Portrait of Drusus">
-        <div>
-          <h3>Drusus</h3>
-          <span class="epithet">The Peacock</span>
-          <p>Gilded crowd darling with rigged odds.</p>
-        </div>
-      </li>
-      <li>
-        <img src="gladiator/assets/portraits/aurelius.webp" width="256" height="256" loading="lazy" alt="Portrait of Aurelius">
-        <div>
-          <h3>Aurelius</h3>
-          <span class="epithet">The Golden Son</span>
-          <p>Imperial steel and High Box entitlement.</p>
-        </div>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<section class="paper reviews" id="reviews" aria-labelledby="reviews-title">
-  <div class="wrap">
-    <div class="row"><h2 id="reviews-title">Reviews From the Stands</h2><span>Verified? Debatable.</span></div>
-    <ul class="quotes">
-      <li>
-        <span class="rating" aria-label="Five stars out of five">★★★★★</span>
-        <blockquote>“I saluted the crowd. They threw a sword. Then they screamed for Blood anyway.”</blockquote>
-        <cite>– Arena playtester</cite>
-      </li>
-      <li class="roast">
-        <span class="rating" aria-label="One star out of five">★☆☆☆☆</span>
-        <blockquote>“He parried me once, clearly rigged.”</blockquote>
-        <cite>– Brandon</cite>
-      </li>
-      <li>
-        <span class="rating" aria-label="Five stars out of five">★★★★★</span>
-        <blockquote>“Spared a rival. Met their replacement. Rome does not do soft endings.”</blockquote>
-        <cite>– Brotherhood recruit</cite>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<div class="paper">
-  <section class="wrap layout" id="crowd" aria-labelledby="crowd-title">
-    <div class="invite">
-      <div class="tag">Live in the pit</div>
+<section class="crowd" id="crowd" aria-labelledby="crowd-title">
+  <div class="wrap crowd-grid">
+    <div>
+      <p class="eyebrow">The stands</p>
       <h2 id="crowd-title">Join the crowd</h2>
-      <p>The crowd decides the loser’s fate. Prisoners always get Blood. Earn your freedom, take a bet at the Tavern and press Q to salute the stands. Even at full Hype, Rome still calls for Blood 60% of the time.</p>
+      <p class="copy">They paid to see you die. Make them chant your name.</p>
+      <p class="hint">Hold the stands to keep them roaring.</p>
       <div class="moves" role="group" aria-label="Make some noise in the stands">
-        <button type="button" data-move="cheer">Cheer</button>
-        <button type="button" data-move="boo">Boo</button>
-        <button type="button" data-move="rate">Scores</button>
+        <button type="button" data-move="cheer" aria-pressed="false">Cheer</button>
+        <button type="button" data-move="boo" aria-pressed="false">Boo</button>
+        <button type="button" data-move="rate" aria-pressed="false">Scores</button>
       </div>
       <noscript>Enable JavaScript to join the crowd.</noscript>
     </div>
-    <div class="stands">
+    <div class="stands" id="stands">
       <canvas id="fans" width="360" height="116" role="img" aria-label="Pixel spectators in a torchlit Roman arena"></canvas>
-      <div class="chant" role="status" aria-live="polite" aria-atomic="true">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="25" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h6L18 4v15L8 14H2zM6 14l2 7h3l-2-6M8 9v5M21 8q3 3 0 7"/></svg><span id="line">“Who let Brandon in?”</span>
-      </div>
+      <div class="chant" role="status" aria-live="polite" aria-atomic="true"><span id="line">“Who’s this one? Doesn’t matter.”</span></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="wrap updates" id="updates" aria-labelledby="updates-title">
-    <div class="row"><h2 id="updates-title">In This Build</h2><span>Playable prototype</span></div>
-    <ul class="changelog">
-      <li class="lead-update"><strong>Smith Overhaul</strong> — <strong>8 Distinct Fighting Styles</strong> (Gladius &amp; Shield, Dual Daggers, Spear, Trident &amp; Net, Greatsword, War Hammer, Curved Blade, Bare Knuckles—each with its own F-key special), <strong>Weapon Refits</strong> (Original / Light / Weighted), and <strong>Blood Games Named Steel</strong> (permanent Brotherhood unlocks for sparing or killing rivals).</li>
-      <li><strong>Illustrated Prisoner Barracks</strong> — six stations, one Brotherhood chest.</li>
-      <li><strong>Six Seats &amp; Successors</strong> — kill a rival, meet who takes the chair.</li>
-      <li><strong>Betting &amp; Dives</strong> — Tavern odds, Felix’s fix, and dirty money.</li>
-      <li><strong>Multiple Endings &amp; NG+</strong> — crown the Chair, then run it back masked.</li>
-    </ul>
-  </section>
-</div>
-
-<section class="cta-bar" aria-label="Play Rome Wants Blood">
-  <div class="wrap cta-row">
-    <p>The sand is wet. The High Box is lit. Your name is next.</p>
-    <div class="cta-actions">
-      <a class="play" href="gladiator/">Play Rome Wants Blood</a>
-      <a class="ghost" href="gladiator/feedback.html">Leave Playtest Feedback</a>
+<section class="links-section">
+  <div class="wrap">
+    <div class="explore">
+      <a href="comic.html">Read the comic</a>
+      <a href="gladiator/lab.html">Combat Lab</a>
+      <a href="gladiator/feedback.html">Leave feedback</a>
+    </div>
+    <div class="more">
+      <span class="more-label">More games</span>
+      <a class="party-shortcut" href="odd-duck/">Odd Duck</a>
+      <a class="rivals-shortcut" href="pocket-rivals/">Pocket Rivals</a>
     </div>
   </div>
 </section>
 </main>
-<footer><div class="wrap"><span>Made by Easton · 2026 · Officially unsupervised</span><a href="./">Home</a><a href="#features">Features</a><a href="https://brandon-games-2026.github.io">See the competition ↗</a></div></footer>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>Made by Easton · 2027</span>
+    <p class="joke"><span class="stars" aria-label="One star out of five">★☆☆☆☆</span>“This is unfair.” – Brandon</p>
+    <a class="competition" href="https://brandon-games-2026.github.io">See the competition ↗</a>
+  </div>
+</footer>
 </body>
 </html>

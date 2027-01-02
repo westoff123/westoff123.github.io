@@ -1,17 +1,21 @@
 // A short website reaction. No player data or connection to the game.
 (() => {
   const canvas = document.querySelector('#fans');
+  if (!canvas) return;
+  const stands = document.querySelector('#stands') || canvas.parentElement;
   const c = canvas.getContext('2d');
   const {width:w,height:h} = canvas;
   const lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
   const buttons = Array.from(document.querySelectorAll('.moves button'));
   const black = '#110d1b', bone='#fff3d5', pink='#ff3185', lime='#d8fc41';
   const lines = {
-    cheer:['“EAS-TON! EAS-TON!”','“One more fight! One more fight!”','“We came for the lion!”'],
+    cheer:['“EAS-TON! EAS-TON!”','“One more fight! One more fight!”','“We came for the lion!”','“LOUDER! LOUDER!”'],
     boo:['“BOOO! Bring back the candle!”','“The lion was robbed!”','“We want a rematch!”'],
-    rate:['“All tens! Wait… Brandon gave it a one.”','“Brandon, turn your sign around.”','“Still a one. Unbelievable.”']
+    rate:['“All tens! Wait… someone gave it a one.”','“That was a nine. I’m merciful.”','“We want a rematch!”'],
   };
+  const holdLines = ['“EAS-TON! EAS-TON!”','“Don’t stop! Don’t stop!”','“Make them hear it in the High Box!”'];
   const taps = {cheer:0,boo:0,rate:0};
+  let holdTap = 0;
   let seed = 48;
   const rnd = max => Math.floor(((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296*max);
   function block(x,y,b,d,fill){
@@ -63,21 +67,21 @@
       fans.push({x,y:(row?81:58)+rnd(7),row,skin:skins[rnd(5)],coat:cloth[rnd(7)],hair:[black,'#512833','#802c29','#e8bd72','#292135'][rnd(5)],style:rnd(6),phase:rnd(18)});
     }
   }
-  function fan(f,index,mode,time){
+  function fan(f,index,mode,time,loud){
     const {x,row,skin:[skin,shade],hair,coat,phase,style}=f;
-    const active=time<1;
-    const up=mode==='cheer';
-    const boo=mode==='boo';
-    const card=mode==='rate' && row && index%3===0;
-    const jump=Math.max(0,Math.sin(19*time-.027*x+phase*.2));
-    const y=f.y-(active?Math.round((up?9:4)*jump):0);
+    const active=time<1 || loud;
+    const up=mode==='cheer' || loud;
+    const boo=mode==='boo' && !loud;
+    const card=mode==='rate' && row && index%3===0 && !loud;
+    const jump=Math.max(0,Math.sin((loud?28:19)*time-.027*x+phase*.2));
+    const y=f.y-(active?Math.round(((up?9:4)+(loud?4:0))*jump):0);
     c.save();c.translate(x,y);
     if(!row)c.scale(.78,.78);
     for(const sign of [-1,1]){
       c.save();c.scale(sign,1);
       const raised=card||up||(!mode&&(index+sign*3)%4===0)||(!boo&&phase%5===0&&sign===1);
       const end=raised? -6:boo?10:22;
-      const delta=active?Math.round(Math.cos(21*time+phase+sign)*3):0;
+      const delta=active?Math.round(Math.cos((loud?30:21)*time+phase+sign)*3):0;
       const hand=card?7:raised?9+delta:11;
       line(5,13,10,13,5,black);line(10,13,hand,end,5,black);
       line(6,14,11,14,3,shade);line(11,14,hand+1,end+1,3,skin);
@@ -110,36 +114,74 @@
     }
     c.restore();
   }
-  function render(mode,time){
+  function render(mode,time,loud){
     c.putImageData(background,0,0);
-    fans.forEach((f,i)=>fan(f,i,mode,time));
+    fans.forEach((f,i)=>fan(f,i,mode,time,loud));
     block(0,102,w,14,'#382638');block(0,102,w,2,'#a9625b');block(0,107,w,1,black);
     for(let x=0;x<w;x+=21)block(x,108,1,8,black);
     for(const x of [32,328]){block(x-6,95,12,21,'#241725');torch(x,91)}
-    if(mode==='cheer'||mode==='boo'){
-      for(let k=0;k<14;k++){
+    if(mode==='cheer'||mode==='boo'||loud){
+      const count=loud?22:14;
+      for(let k=0;k<count;k++){
         const x=(k*93+16)%350;
-        const y=time<1?88-((time*184+k*31)%96):13+(k*29)%41;
-        c.fillStyle=mode==='boo'?lime:pink;
-        c.font='bold 15px monospace';c.fillText(mode==='boo'?'!':'♥',x,y);
+        const y=time<1||loud?88-((time*184+k*31)%96):13+(k*29)%41;
+        c.fillStyle=mode==='boo'&&!loud?lime:pink;
+        c.font='bold 15px monospace';c.fillText(mode==='boo'&&!loud?'!':'♥',x,y);
       }
     }
   }
   let current=0;
-  for(const b of buttons){
-    b.addEventListener('click',()=>{
-      cancelAnimationFrame(current);
-      const mode=b.dataset.move;
-      for(const el of buttons)el.setAttribute('aria-pressed',String(el===b));
-      document.querySelector('#line').textContent=lines[mode][taps[mode]++%lines[mode].length];
-      const start=performance.now();
-      function frame(now){
-        const elapsed=lessMotion.matches?1:Math.min(1,(now-start)/1850);
-        render(mode,elapsed);
-        if(elapsed<1)current=requestAnimationFrame(frame);
+  let holding=false;
+  let holdStart=0;
+  function play(mode,{hold=false,line}={}){
+    cancelAnimationFrame(current);
+    for(const el of buttons)el.setAttribute('aria-pressed',String(!hold && el.dataset.move===mode));
+    if(line) document.querySelector('#line').textContent=line;
+    else if(!hold) document.querySelector('#line').textContent=lines[mode][taps[mode]++%lines[mode].length];
+    const start=performance.now();
+    function frame(now){
+      if(hold && !holding){
+        render('',1,false);
+        return;
       }
-      frame(start);
-    });
+      const elapsed=lessMotion.matches?1:hold?((now-start)/900)%1:Math.min(1,(now-start)/1850);
+      render(hold?'cheer':mode,elapsed,hold);
+      if(hold || elapsed<1) current=requestAnimationFrame(frame);
+    }
+    frame(start);
   }
+  for(const b of buttons){
+    b.addEventListener('click',()=>play(b.dataset.move));
+  }
+  function startHold(e){
+    if(e.button!=null && e.button!==0) return;
+    holding=true;
+    stands.classList.add('holding');
+    holdStart=performance.now();
+    play('cheer',{hold:true,line:holdLines[holdTap++%holdLines.length]});
+  }
+  function endHold(){
+    if(!holding) return;
+    holding=false;
+    stands.classList.remove('holding');
+    cancelAnimationFrame(current);
+    if(lessMotion.matches || performance.now()-holdStart<120){
+      render('',1,false);
+      return;
+    }
+    const start=performance.now();
+    function settle(now){
+      const elapsed=Math.min(1,(now-start)/700);
+      render('cheer',elapsed,false);
+      if(elapsed<1) current=requestAnimationFrame(settle);
+      else render('',1,false);
+    }
+    settle(start);
+  }
+  stands.addEventListener('mousedown',startHold);
+  stands.addEventListener('touchstart',startHold,{passive:true});
+  window.addEventListener('mouseup',endHold);
+  window.addEventListener('touchend',endHold);
+  window.addEventListener('blur',endHold);
   render('',1);
 })();

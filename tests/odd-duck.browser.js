@@ -93,7 +93,7 @@ test("Odd Duck on phones",async t=>{
     const p=await phone(320);
     try {
       await p.goto(website+"/");
-      assert.equal(await p.getAttribute(".cover a.play","href"),"gladiator/");
+      assert.equal(await p.getAttribute("a.play","href"),"gladiator/");
       await p.tap(".party-shortcut");
       await onScreen(p,"home");
       await act(p,"help");

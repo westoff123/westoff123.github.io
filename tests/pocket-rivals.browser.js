@@ -113,7 +113,7 @@ test("Pocket Rivals on one screen",async t=>{
     await phone.close();
     const desktop=await open(1440,900,false);
     await desktop.goto(site+"/");
-    await desktop.click("#pocket-rivals .play");
+    await desktop.click(".rivals-shortcut");
     await desktop.waitForURL(arcade);
     await checkMenu(desktop);
     await desktop.close();
