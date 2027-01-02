@@ -567,9 +567,13 @@ test("Rome Wants Blood with native browser storage", async t => {
     await page.goto(url+"feedback.html");
     await page.evaluate(() => {
       window.submissions = [];
-      window.fetch = async (_,options) => {
-        submissions.push(JSON.parse(options.body));
-        return Response.json({success:true});
+      window.fetch = async (requestUrl, options) => {
+        submissions.push({
+          url: requestUrl,
+          headers: options.headers,
+          body: JSON.parse(options.body)
+        });
+        return Response.json({ success: true, message: "ok" });
       };
     });
     await click("#send");
@@ -585,7 +589,20 @@ test("Rome Wants Blood with native browser storage", async t => {
     await click("#send");
     await page.locator("#confirm").waitFor();
     assert.match(await page.innerText("#confirm-text"),/Thanks, Vera/);
-    assert.deepEqual(await page.evaluate(() => [submissions.length,Object.values(submissions[0]).includes("Shield bash")]),[1,true]);
+    const submission = await page.evaluate(() => submissions[0]);
+    assert.equal(await page.evaluate(() => submissions.length), 1);
+    assert.equal(submission.url, "https://api.web3forms.com/submit");
+    assert.equal(submission.headers["Content-Type"], "application/json");
+    assert.equal(submission.headers.Accept, "application/json");
+    assert.equal(submission.body.access_key, "e531b341-774b-4875-8782-b4ed8ea9bdeb");
+    assert.equal(submission.body.subject, "Rome Wants Blood Playtest Feedback");
+    assert.equal(submission.body.from_name, "Rome Wants Blood Playtest");
+    assert.equal(submission.body.botcheck, "");
+    assert.equal(submission.body._subject, undefined);
+    assert.equal(submission.body._template, undefined);
+    assert.equal(submission.body._captcha, undefined);
+    assert.equal(submission.body._honey, undefined);
+    assert.equal(Object.values(submission.body).includes("Shield bash"), true);
     assert.deepEqual(errors, []);
   });
 });

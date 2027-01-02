@@ -122,10 +122,8 @@
 
   <form id="request-form" novalidate>
     <div class="hp" aria-hidden="true">
-      <label>Leave this field blank<input type="text" name="_honey" tabindex="-1" autocomplete="off" value=""></label>
+      <label>Leave this field blank<input type="text" name="botcheck" tabindex="-1" autocomplete="off" value=""></label>
     </div>
-    <input type="hidden" name="_subject" value="New request from Easton's website">
-    <input type="hidden" name="_template" value="table">
 
     <div class="field">
       <label for="req-name">Name <span class="tag">Required</span></label>
@@ -167,9 +165,10 @@
 <footer>Happy holidays · Easton · 2026</footer>
 
 <script>
-// Swap FORMSUBMIT_ENDPOINT for a masked FormSubmit hash later, for example:
-// "https://formsubmit.co/ajax/yourRandomHash"
-var FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
+var WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+var WEB3FORMS_ACCESS_KEY = "e531b341-774b-4875-8782-b4ed8ea9bdeb";
+var REQUEST_SUBJECT = "New request from Easton's website";
+var REQUEST_EMAIL = "erenyart@gmail.com";
 
 // Easton's 2026 Christmas list, in the order it should appear.
 // Each item has a name, a note, and an optional emoji.
@@ -304,21 +303,40 @@ var CHRISTMAS_LIST = [
 
   function showError(message) {
     errorEl.hidden = false;
-    errorEl.textContent = message;
+    errorEl.replaceChildren(document.createTextNode(message));
     announce(message);
   }
 
   function clearError() {
     errorEl.hidden = true;
-    errorEl.textContent = "";
+    errorEl.replaceChildren();
   }
 
-  function formatFormError(message) {
-    var text = String(message || "Something went wrong sending this request.");
-    if (/activat|confirm your email/i.test(text)) {
-      return "FormSubmit still needs this form activated before it can deliver requests. " + text;
-    }
-    return text;
+  function requestBody(name, request, email, link, notes) {
+    var lines = [
+      "Name: " + name,
+      "What are you requesting?: " + request
+    ];
+    if (email) lines.push("Email: " + email);
+    if (link) lines.push("Link: " + link);
+    if (notes) lines.push("Notes / details: " + notes);
+    return lines.join("\n\n");
+  }
+
+  function showNetworkError(name, request, email, link, notes) {
+    var mailto = "mailto:" + REQUEST_EMAIL
+      + "?subject=" + encodeURIComponent(REQUEST_SUBJECT)
+      + "&body=" + encodeURIComponent(requestBody(name, request, email, link, notes));
+    errorEl.hidden = false;
+    errorEl.replaceChildren();
+    errorEl.appendChild(document.createTextNode(
+      "Couldn't reach the form service. Check your connection and try again. Your answers are still here. "
+    ));
+    var fallback = document.createElement("a");
+    fallback.href = mailto;
+    fallback.textContent = "Or email it to Easton";
+    errorEl.appendChild(fallback);
+    announce(errorEl.textContent);
   }
 
   function setSending(on) {
@@ -377,22 +395,23 @@ var CHRISTMAS_LIST = [
       return;
     }
 
-    if (form.elements._honey.value) {
-      form.elements._honey.value = "";
+    if (form.elements.botcheck.value) {
+      form.elements.botcheck.value = "";
       showError("That didn't go through. Please try sending it again.");
       return;
     }
 
     var payload = {
+      access_key: WEB3FORMS_ACCESS_KEY,
+      subject: REQUEST_SUBJECT,
+      from_name: "Easton's Christmas List",
+      botcheck: "",
       Name: name,
-      "What are you requesting?": request,
-      _subject: form.elements._subject.value,
-      _template: form.elements._template.value,
-      _honey: ""
+      "What are you requesting?": request
     };
     if (email) {
       payload.Email = email;
-      payload._replyto = email;
+      payload.replyto = email;
     }
     if (link) payload.Link = link;
     if (notes) payload["Notes / details"] = notes;
@@ -400,7 +419,7 @@ var CHRISTMAS_LIST = [
     setSending(true);
     announce("Sending your request.");
 
-    fetch(FORMSUBMIT_ENDPOINT, {
+    fetch(WEB3FORMS_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -409,18 +428,15 @@ var CHRISTMAS_LIST = [
       body: JSON.stringify(payload)
     }).then(function (response) {
       return response.json().catch(function () { return null; }).then(function (data) {
-        var message = data && (data.message || data.error) || "";
-        var successFlag = data && (data.success === true || data.success === "true");
-        var needsActivation = /activat|confirm your email/i.test(String(message));
-        if (response.ok && successFlag && !needsActivation) {
+        if (data && data.success === true) {
           showSuccess(name, request);
           return;
         }
-        var fallback = message || ("The form service returned an error (" + response.status + ").");
-        showError(formatFormError(fallback));
+        var fallback = (data && data.message) || ("The form service returned an error (" + response.status + ").");
+        showError(fallback);
       });
     }).catch(function () {
-      showError("Couldn't reach the form service. Check your connection and try again.");
+      showNetworkError(name, request, email, link, notes);
     }).then(function () {
       setSending(false);
     });
@@ -438,7 +454,7 @@ var CHRISTMAS_LIST = [
   window.EastonChristmas = {
     list: CHRISTMAS_LIST,
     renderList: renderList,
-    endpoint: FORMSUBMIT_ENDPOINT
+    endpoint: WEB3FORMS_ENDPOINT
   };
 
   renderList();

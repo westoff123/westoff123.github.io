@@ -34,7 +34,7 @@
 
   <form id="feedback-form" novalidate>
     <div class="hp" aria-hidden="true">
-      <label>Leave this field blank<input type="text" name="_honey" tabindex="-1" autocomplete="off" value=""></label>
+      <label>Leave this field blank<input type="text" name="botcheck" tabindex="-1" autocomplete="off" value=""></label>
     </div>
 
     <fieldset class="q check" data-name="platform" id="q1">
@@ -275,9 +275,10 @@
 </main>
 
 <script>
-// Swap FORMSUBMIT_ENDPOINT for a masked FormSubmit hash later, for example:
-// "https://formsubmit.co/ajax/yourRandomHash"
-const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
+const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+const WEB3FORMS_ACCESS_KEY = "e531b341-774b-4875-8782-b4ed8ea9bdeb";
+const FEEDBACK_SUBJECT = "Rome Wants Blood Playtest Feedback";
+const FEEDBACK_EMAIL = "erenyart@gmail.com";
 
 (function () {
   var QUESTIONS = [
@@ -332,21 +333,37 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
 
   function showError(message) {
     errorEl.hidden = false;
-    errorEl.textContent = message;
+    errorEl.replaceChildren(document.createTextNode(message));
     announce(message);
   }
 
   function clearError() {
     errorEl.hidden = true;
-    errorEl.textContent = "";
+    errorEl.replaceChildren();
   }
 
-  function formatFormError(message) {
-    var text = String(message || "Something went wrong sending this feedback.");
-    if (/activat|confirm your email/i.test(text)) {
-      return "FormSubmit still needs this form activated before it can deliver feedback. " + text;
-    }
-    return "Couldn't send your feedback. " + text + " Your answers are still here — please try again.";
+  function answersBody() {
+    return QUESTIONS.map(function (question) {
+      var value = answerFor(question);
+      if (!value) return null;
+      return question.label + ": " + (question.scale ? value + " / 5" : value);
+    }).filter(Boolean).join("\n\n");
+  }
+
+  function showNetworkError() {
+    var mailto = "mailto:" + FEEDBACK_EMAIL
+      + "?subject=" + encodeURIComponent(FEEDBACK_SUBJECT)
+      + "&body=" + encodeURIComponent(answersBody());
+    errorEl.hidden = false;
+    errorEl.replaceChildren();
+    errorEl.appendChild(document.createTextNode(
+      "Couldn't reach the form service. Check your connection and try again. Your answers are still here. "
+    ));
+    var link = document.createElement("a");
+    link.href = mailto;
+    link.textContent = "Or email it to Easton";
+    errorEl.appendChild(link);
+    announce(errorEl.textContent);
   }
 
   function setSending(on) {
@@ -444,28 +461,29 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
       return;
     }
 
-    if (form.elements._honey.value) {
-      form.elements._honey.value = "";
+    if (form.elements.botcheck.value) {
+      form.elements.botcheck.value = "";
       showError("That didn't go through. Please try sending it again.");
       return;
     }
 
-    var payload = {};
+    var payload = {
+      access_key: WEB3FORMS_ACCESS_KEY,
+      subject: FEEDBACK_SUBJECT,
+      from_name: "Rome Wants Blood Playtest",
+      botcheck: ""
+    };
     QUESTIONS.forEach(function (question) {
       var value = answerFor(question);
       if (!value) return;
       payload[question.label] = question.scale ? value + " / 5" : value;
     });
-    payload._subject = "Rome Wants Blood Playtest Feedback";
-    payload._template = "table";
-    payload._captcha = "false";
-    payload._honey = "";
 
     var handle = textValue("handle");
     setSending(true);
     announce("Sending your feedback.");
 
-    fetch(FORMSUBMIT_ENDPOINT, {
+    fetch(WEB3FORMS_ENDPOINT, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -474,18 +492,15 @@ const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/erenyart@gmail.com";
       body: JSON.stringify(payload)
     }).then(function (response) {
       return response.json().catch(function () { return null; }).then(function (data) {
-        var message = data && (data.message || data.error) || "";
-        var successFlag = data && (data.success === true || data.success === "true");
-        var needsActivation = /activat|confirm your email/i.test(String(message));
-        if (response.ok && successFlag && !needsActivation) {
+        if (data && data.success === true) {
           showSuccess(handle);
           return;
         }
-        var fallback = message || ("The form service returned an error (" + response.status + ").");
-        showError(formatFormError(fallback));
+        var fallback = (data && data.message) || ("The form service returned an error (" + response.status + ").");
+        showError(fallback);
       });
     }).catch(function () {
-      showError("Couldn't reach the form service. Check your connection and try again. Your answers are still here.");
+      showNetworkError();
     }).then(function () {
       setSending(false);
     });
